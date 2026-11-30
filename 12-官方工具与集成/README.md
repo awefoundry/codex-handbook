@@ -50,3 +50,4 @@
 - [Codex 桌面端项目怎么用：ChatGPT 项目和本地项目的区别，一个项目接多个文件夹、锁定对话与 Quick chat](./35-Codex桌面端项目-ChatGPT项目与本地项目-多文件夹锁定对话与Quick-chat.md)（按 Projects and chats 整理。Linux 上 `codex-cli 0.172.0` 核对了 `--cd` / `-C`。没有打开桌面应用，没有配图）
 - [Codex 用 Sites 做网站并发布：一句话描述需求，先存版本再上线，设置谁能访问，托管怎么计费](./36-Codex用Sites做网站并发布-描述需求保存版本设置访问权限与托管计费.md)（按 Sites 一组官方文档和帮助中心整理。没有登录，没有创建站点，没有配图）
 - [Codex 浏览器批注 API：用 oai-annotation 属性让网页里的卡片、文字和 canvas 对象能被精确批注，并带上额外上下文](./38-Codex浏览器批注API-用oai-annotation属性让网页元素可被精确批注.md)（按 Annotations Extensibility、Browser 的 Comment on the page 和 DevDay 2026 的 Website annotations 整理。没有登录桌面端，没有配图）
+- [Codex 图片输入：截图和设计稿怎么发给 Codex，App、IDE 按住 Shift 拖入，CLI 用 codex -i 一次传多张，提示词怎么围绕图片写](./39-Codex图片输入-截图和设计稿怎么发给Codex-codex-i与按住Shift拖入.md)（2026-11-28。按 Image inputs、Prompting、Developer commands 和 Appshots 整理。没有打开桌面端或 IDE，没有配图）
