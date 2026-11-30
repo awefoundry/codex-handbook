@@ -20,7 +20,7 @@
 - [Codex 插件安全检查：HOL Guard 拦截高风险操作，plugin-scanner 发布前扫描](./02-Codex插件安全检查-HOL-Guard.md)
 - [Codex 使用 Archify 生成架构图：新装法、10 种图表和 doctor 校验](./04-Codex使用Archify生成架构图.md)
 - [Codex 使用 Text-to-Lottie 制作界面动效](./05-Codex使用Text-to-Lottie制作动效.md)
-- [Codex 连接 ChatCut 剪视频（2026-11 更新）：按仓库当前方式装好 ChatCut Desktop，先粗剪再加字幕，导出前逐项检查](./06-Codex连接ChatCut剪辑视频.md)
+- [Codex 连接 ChatCut 剪视频：按仓库当前方式装好 ChatCut Desktop，先粗剪再加字幕，导出前逐项检查](./06-Codex连接ChatCut剪辑视频.md)
 - [Codex 接入 ACP：在 Zed 和 JetBrains 里从 ACP Registry 安装 Codex，其他客户端用 codex-acp](./07-Codex接入ACP.md)
 - [Codex 使用 Remotion 和 HyperFrames 制作视频](./08-Codex使用Remotion和HyperFrames制作视频.md)
 - [Codex 安装 Google 官方 Android Skills 插件](./09-Codex安装Google官方Android-Skills插件.md)
