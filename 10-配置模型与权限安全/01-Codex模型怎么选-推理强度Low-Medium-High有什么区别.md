@@ -23,7 +23,7 @@ tested_cli_version: 0.169.1
 models: [gpt-6.2-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-6.1-sol, gpt-6-luna, gpt-6-astra]
 official_ref: https://learn.chatgpt.com/docs/models
 keywords: [Codex 模型怎么选, GPT-6.2 Sol, GPT-6.2 Astra, 推理强度, Codex 速度档]
-related: [codex-gpt-6-2-astra-sol, usage-limits-credits, codex-gpt-6-1-terra, codex-prompting-guide]
+related: [codex-gpt-6-2-astra-sol, codex-usage-limits-credits, codex-prompting-gpt-6-2, codex-gpt-6-1-terra]
 faq:
   - q: 用 API Key 登录的 Codex 还要换掉 GPT-5.5 吗？
     a: 不用。官方写明 OpenAI API，以及用 API Key 认证的 Codex 会话，不受这次退役影响。

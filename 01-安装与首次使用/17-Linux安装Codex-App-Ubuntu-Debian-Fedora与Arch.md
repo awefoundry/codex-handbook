@@ -21,7 +21,7 @@ date_modified: 2026-11-03
 verified_on: 2026-11-03
 official_ref: https://learn.chatgpt.com/docs/linux/linux-app
 keywords: [Codex Linux, Codex App Linux 安装, ChatGPT 桌面端 Linux, Codex Ubuntu, Codex Arch, Codex Wayland]
-related: [macos-install-codex-app, codex-doctor]
+related: [codex-install-path-overview, deng-lu-codex, codex-install-login-troubleshooting, codex-doctor]
 faq:
   - q: Linux 上还有单独的 Codex App 安装包吗？
     a: 官方 Linux 文档让你安装的是 ChatGPT 桌面端，包名是 chatgpt。装好后从应用菜单打开，或在终端运行 chatgpt，登录后使用其中的 Codex。
