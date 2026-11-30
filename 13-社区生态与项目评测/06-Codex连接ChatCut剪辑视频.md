@@ -1,6 +1,6 @@
 ---
 id: codex-chatcut-video-editing
-title: "Codex 连接 ChatCut 剪视频（2026-11 更新）：按仓库当前方式装好 ChatCut Desktop，先粗剪再加字幕，导出前逐项检查"
+title: "Codex 连接 ChatCut 剪视频：按仓库当前方式装好 ChatCut Desktop，先粗剪再加字幕，导出前逐项检查"
 description: "ChatCut 是第三方 Apache-2.0 项目。按当前 README，在 Codex 里用一行说明安装 ChatCut Desktop，并连上本机 chatcut_desktop。本文保留粗剪、字幕和导出前检查的顺序，并写明桌面版素材留在本地、生成会用额度。没有 ChatCut 账号。"
 lede: "先装桌面版并只做粗剪。字幕、生成和导出都排在时间线被人看过之后。Linux 上的远程代理装不了 Desktop。"
 url: /guides/codex-chatcut-video-editing
@@ -33,7 +33,7 @@ faq:
     a: "不是。ChatCut 改的是素材时间线。Remotion 和 HyperFrames 是把视频写成代码再预览。本地 FFmpeg 一类 Skill 是在本机转码或粗切文件，仓库当前的 Desktop 安装并不把这三件事并成一步。"
 ---
 
-# Codex 连接 ChatCut 剪视频（2026-11 更新）：按仓库当前方式装好 ChatCut Desktop，先粗剪再加字幕，导出前逐项检查
+# Codex 连接 ChatCut 剪视频：按仓库当前方式装好 ChatCut Desktop，先粗剪再加字幕，导出前逐项检查
 
 > 本文在线版：[codexguide.io/guides/codex-chatcut-video-editing](https://codexguide.io/guides/codex-chatcut-video-editing)
 
