@@ -32,7 +32,7 @@ faq:
     a: 不能。每期额度在该订阅计费周期结束时过期，不结转。
   - q: 额度用完以后会自动扣我的钱吗？
     a: 不会自动扣。如果组织里还有自己买的 API 额度，就接着用买的；如果什么额度都没有了，API 请求会返回 HTTP 429，错误码 credit_balance_exhausted。领取和使用这笔额度都不需要绑定 API 付款方式。
-related: [usage-limits-credits, codex-openai-developers-plugin, codex-cli-multi-entry-setup, codex-developers-plugin-showcase-api-credits]
+related: [codex-usage-limits-credits, codex-openai-developers-plugin, codex-cli-multi-entry-setup, codex-developers-plugin-showcase-api-credits]
 ---
 
 # Codex 与 ChatGPT 订阅 API 额度：Pro 和 Business 每月最高 500 美元怎么领，能不能用在 Codex
