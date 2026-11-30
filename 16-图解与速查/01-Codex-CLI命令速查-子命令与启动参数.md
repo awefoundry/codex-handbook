@@ -331,7 +331,7 @@ touch: cannot touch '/etc/zz_codex_test': Read-only file system
 | `codex cloud list` / `status` / `diff` / `apply` | 查看云端任务、看改动、应用到本地 |
 | `codex cloud exec` | 不打开终端界面，提交一个新的云端任务。`cloud` 在帮助里标着实验性 |
 
-`migrate-rollouts` 查看或迁移旧的本地会话。`migrate-nfs-db` 标着实验性，帮助写的是把配置的 SQLite 数据库就地迁到 DELETE 模式。
+`migrate-rollouts` 查看或迁移旧的本地会话。`migrate-nfs-db` 标着实验性，帮助写的是把配置的 SQLite 数据库就地迁到 DELETE 模式。多台主机共享 NFS 上的 Codex home 时，迁移前要先停掉所有 Codex，步骤见 [Codex 共享 NFS 主目录怎么配](../15-故障排查与常见问题/07-Codex共享NFS主目录-SQLite损坏风险与migrate-nfs-db迁移.md)。
 
 ## 常用组合
 
