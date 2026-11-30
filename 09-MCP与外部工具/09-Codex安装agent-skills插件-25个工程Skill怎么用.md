@@ -17,12 +17,12 @@ order: 9
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-31
-date_modified: 2026-10-31
+date_modified: 2026-11-30
 verified_on: 2026-10-31
 tested_cli_version: 0.166.0
 official_ref: https://learn.chatgpt.com/docs/plugins
 keywords: [Codex agent-skills, addyosmani agent-skills, codex plugin marketplace add, Codex Skill 插件, Codex 工程 Skill]
-related: [codex-superpowers-plugin, create-codex-skill, codex-chrome-devtools-mcp]
+related: [codex-skills-install-guide, codex-superpowers-plugin, create-codex-skill]
 howto: false
 faq:
   - q: agent-skills 是 OpenAI 官方插件吗？
@@ -40,6 +40,8 @@ faq:
 > 核对依据：第三方仓库 [addyosmani/agent-skills](https://github.com/addyosmani/agent-skills) 的 [docs/codex-setup.md](https://github.com/addyosmani/agent-skills/blob/main/docs/codex-setup.md)、根目录 `plugin.json` 和各 `SKILL.md` 的 frontmatter。GitHub API 2026-10-31 返回 112,007 星、MIT、默认分支 `main`，最新提交 `eb07f19` 的说明是 “chore(release): bump plugin manifests to 0.6.14”，提交时间 2026-10-29 05:06 UTC（北京时间 13:06）。官方文档用了 [Plugins](https://learn.chatgpt.com/docs/plugins)、[Skills & Plugins](https://learn.chatgpt.com/docs/skills-and-plugins) 和 [Build skills](https://learn.chatgpt.com/docs/build-skills)。实测环境是 Linux 上的 `codex-cli 0.166.0`，`CODEX_HOME` 指向临时目录，**没有登录**。安装、`plugin list` 和卸载的退出码都是 0。没有打开已登录会话，所以没有验证对话里的 `@` 或 `$` 补全。
 
 agent-skills 把软件工程里反复做的一类动作写成 Skill：写规格、拆任务、按测试实现、审查、加固、准备上线。它不是 OpenAI 的产品。作者是 Addy Osmani，许可证是 MIT，仓库简介是 “Production-grade engineering skills for AI coding agents”。
+
+本文只讲 agent-skills 这一个插件。想先弄清 Codex 里安装 Skill 的通用办法（`$skill-installer`、手动放 `SKILL.md`、`codex plugin marketplace`），先看 [Codex Skills 怎么安装](../07-Skills实战/11-Codex-Skills怎么安装-三种方式完整流程.md)。
 
 和 [Superpowers](../08-插件工作流/07-Codex安装Superpowers插件-需求计划TDD工作流.md) 的差别在粒度。Superpowers 把“先问清需求、再写计划、测试先行”收成一套流程。agent-skills 按环节拆开，你可以点名其中一个，也可以让 Codex 按描述自己选。
 
@@ -227,7 +229,7 @@ codex plugin marketplace remove agent-skills
 
 ## 下一步
 
-想先做一条自己的 Skill，而不是装一整套，从 [从零创建 Codex Skill](../07-Skills实战/04-从零创建Codex-Skill.md) 开始。想要一套固定的需求到测试流程，看 [Superpowers](../08-插件工作流/07-Codex安装Superpowers插件-需求计划TDD工作流.md)。
+还没装过任何 Skill，先按 [Codex Skills 怎么安装](../07-Skills实战/11-Codex-Skills怎么安装-三种方式完整流程.md) 走一遍。想先做一条自己的 Skill，而不是装一整套，从 [从零创建 Codex Skill](../07-Skills实战/04-从零创建Codex-Skill.md) 开始。想要一套固定的需求到测试流程，看 [Superpowers](../08-插件工作流/07-Codex安装Superpowers插件-需求计划TDD工作流.md)。
 
 ## 参考资料
 
