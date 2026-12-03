@@ -1,8 +1,8 @@
 ---
 id: codex-openai-developers-plugin
-title: Codex 安装 OpenAI Developers 插件：安全创建 API Key、写入 .env.local 与排查 API 报错
+title: Codex 安装 OpenAI Developers 插件（2026-12 更新）：创建 API Key、把旧应用迁移到 Responses API、排查 API 报错
 seo_title: Codex OpenAI Developers 插件：创建 API Key 与排查 API 报错
-description: OpenAI Developers 是官方 Codex 插件，能在对话里创建 OpenAI 项目 API Key，加密传到本机写进 .env.local，还能判断 API 报错的原因。本文讲安装步骤、Key 的创建流程、本地写入规则和已知问题，并附插件自带测试和假 Key 的本地实测结果。
+description: OpenAI Developers 是官方 Codex 插件。本文保留创建 API Key、写入 .env.local 和排查报错的步骤，并按 2026-12 官方页补上迁移到 Responses API 的提示词和检查清单。迁移 Skill 是否包含在安装里，以你的插件版本为准。
 lede: 想让 Codex 帮你做一个调用 OpenAI API 的应用，又不想把 API Key 贴进对话，就用这个插件。
 url: /guides/codex-openai-developers-plugin
 status: published
@@ -17,11 +17,11 @@ order: 8
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-29
-date_modified: 2026-11-07
-verified_on: 2026-10-29
+date_modified: 2026-12-03
+verified_on: 2026-12-03
 tested_cli_version: 0.165.0
 official_ref: https://developers.openai.com/learn/developers-codex-plugin
-keywords: [Codex OpenAI Developers 插件, Codex 创建 API Key, OPENAI_API_KEY .env.local, Codex 插件, OpenAI API 报错排查]
+keywords: [Codex OpenAI Developers 插件, Codex 创建 API Key, OPENAI_API_KEY .env.local, Responses API 迁移, OpenAI API 报错排查]
 howto: true
 faq:
   - q: 插件创建的 API Key 会出现在对话里吗？
@@ -31,17 +31,29 @@ faq:
   - q: 用 API Key 登录的 Codex 能用这个插件吗？
     a: 官方文档写，用 API Key 登录时可以安装和使用支持的 OpenAI 官方插件，但有些插件的连接流程需要 API Key 登录不支持的 OAuth 能力。这个插件要连接 OpenAI Platform 应用，本文没有在 API Key 登录下验证。
   - q: 桌面端确认保存位置时直接被拒绝了怎么办？
-    a: 这是已知问题 openai/codex#30978（截至 2026-10-29 仍未关闭）：桌面端会自动拒绝插件弹出的保存位置表单。可以改用 Codex CLI 走同样的流程。
+    a: 这是已知问题 openai/codex#30978。2026-12-03 用 GitHub API 读到 state 仍是 open，标题是 Codex Desktop auto-declines OpenAI Developers API-key destination elicitation，updated_at 为 2026-12-02T10:52:09Z，closed_at 为空。可以改用 Codex CLI 走同样的流程。
   - q: ChatGPT 订阅送的 API 额度能用在这把 Key 上吗？
     a: 可以用在你应用自己的 API 调用上，前提是这把 Key 属于关联了订阅额度的那个 API 组织。但不能用来支付「用 API Key 登录 Codex」的费用。
-related: [mcp-getting-started, codex-chatgpt-subscription-api-credits, codex-developers-plugin-showcase-api-credits]
+  - q: 2026-12 的迁移 Skill 一定已经装在我这边了吗？
+    a: 不一定。官方插件页把迁移写在 “when your installation includes the migration skill” 下面。2026-12-03 核对 openai/plugins 的 plugins/openai-developers/skills/ 时，目录里没有迁移 Skill。是否带这份 Skill，以你安装到的插件版本为准。
+related: [mcp-getting-started, codex-chatgpt-subscription-api-credits, codex-developers-plugin-showcase-api-credits, codex-chajian-rukou-yu-gongzuoliu, codex-custom-model-provider]
 ---
 
-# Codex 安装 OpenAI Developers 插件：安全创建 API Key、写入 .env.local 与排查 API 报错
+# Codex 安装 OpenAI Developers 插件（2026-12 更新）：创建 API Key、把旧应用迁移到 Responses API、排查 API 报错
 
 > 本文在线版：[codexguide.io/guides/codex-openai-developers-plugin](https://codexguide.io/guides/codex-openai-developers-plugin)
 
-> 核对依据：OpenAI 官方插件页 [OpenAI Developers plugin](https://developers.openai.com/learn/developers-codex-plugin)、官方文档 [Plugins](https://learn.chatgpt.com/docs/plugins) 和 [Authentication](https://learn.chatgpt.com/docs/auth)，以及插件源码 [openai/plugins · plugins/openai-developers](https://github.com/openai/plugins/tree/main/plugins/openai-developers)（版本 1.2.3，提交 `0722921`）。「本地实测」一节在 Linux 上用 Node.js 20.19.2 和一把**假的** Key 跑插件自带的脚本和测试；本机 Codex CLI 0.165.0 没有登录，也没有桌面 App，所以没有在 `/plugins` 里真实安装，也没有截图。核对日期 2026-10-29（北京时间）。
+> 核对依据：OpenAI 官方插件页 [OpenAI Developers plugin](https://developers.openai.com/learn/developers-codex-plugin)（2026-12-03 再读）、官方文档 [Plugins](https://learn.chatgpt.com/docs/plugins)，迁移指南 [Migrate to the Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses)，以及插件仓库 [openai/plugins · plugins/openai-developers](https://github.com/openai/plugins/tree/main/plugins/openai-developers)。2026-12-03 的 `.codex-plugin/plugin.json` 仍是版本 1.2.3，`license` 字段为 Proprietary。该路径最近一次提交是 `b767f8fa3be1`（2026-11-03T23:23:35Z）。`skills/` 下有 `agents-sdk`、`build-chatgpt-app`、`chatgpt-app-submission`、`openai-api-troubleshooting`、`openai-platform-api-key`，没有迁移 Skill 目录。背景帖是 OpenAI Developers 在 X 的 [status/2128203645791641664](https://x.com/OpenAIDevs/status/2128203645791641664)，`created_at` 为 `2026-12-02T19:04:23.000Z`（北京时间 2026-12-03 03:04）。「本地实测」一节仍是 2026-10-29 的记录：Linux、Node.js 20.19.2、一把假的 Key；当时的 Codex CLI 是 0.165.0，没有登录，也没有桌面 App，所以没有在 `/plugins` 里真实安装。这次没有重跑那些脚本，也没有新增图片。
+
+## 先说结论
+
+2026-12 这次更新补上的是「把已有应用迁到 Responses API」。官方插件页把 **API migration** 写成：当你的安装包含迁移 Skill 时，把现有 LLM 应用和代理迁到 OpenAI，或改进它们的 Responses API 集成；改动要保住行为，并提高性能和效率；按已经说好的改动逐步做，不要求一次重写。页内提示词是 `Migrate this app to use OpenAI Responses API best practices.`
+
+同一天的公开仓库 `plugins/openai-developers/skills/` 里仍然没有这份迁移 Skill 的源码。是否带迁移 Skill，以你安装的插件版本为准。本文不写 Skill 内部的文件名、流程或输出。
+
+X 上的那条帖子只作背景。帖文是：“The easiest way to build with OpenAI APIs is now also the easiest way to migrate to them.” 以及 “The OpenAI Developers plugin for ChatGPT and Codex now has a new skill built in to migrate existing LLM apps to the OpenAI Responses API.” 帖文没有给出仓库路径。公开仓库对不上的部分，以你本机安装结果为准。
+
+创建 API Key、写入 `.env.local` 和排查 API 报错的步骤还在。下面的 0.165.0 与假 Key 记录没有重跑。
 
 ## 这篇适合谁
 
@@ -57,19 +69,32 @@ related: [mcp-getting-started, codex-chatgpt-subscription-api-credits, codex-dev
 
 ## 插件里有什么
 
-插件 1.2.3 包含：
+2026-12-03 的官方插件页把内容写成六项：
 
-| 组成 | 作用 |
+| 官方页上的项 | 页内说明 |
 |---|---|
-| OpenAI Platform 应用（连接器） | 连接你的 OpenAI API Platform 账号，在指定组织和项目下创建 API Key |
-| 本地 MCP 服务器 `openai-api-key-local-confirmation` | 弹出表单，让你确认或修改 Key 的保存位置 |
-| Skill `openai-platform-api-key` | API Key 的检查、创建和写入流程 |
-| Skill `openai-api-troubleshooting` | API 请求报错的分类和处理 |
-| Skill `agents-sdk` | 用 OpenAI Agents SDK 搭建、运行、部署和评估 Agent 应用 |
-| Skill `build-chatgpt-app` | 搭建和排查 ChatGPT Apps SDK 项目 |
-| Skill `chatgpt-app-submission` | 生成 ChatGPT App 提交用的 `chatgpt-app-submission.json` |
+| OpenAI API Platform | 把 ChatGPT 或 Codex 连到 OpenAI API Platform |
+| OpenAI Docs MCP | 在 Claude Code 或 Cursor 里使用当前的 OpenAI 文档 |
+| API key setup | 在 Codex 里创建、保存并接上项目 API Key；在 Claude Code 和 Cursor 里则是引导你在本地设置 `OPENAI_API_KEY` |
+| Agents SDK | 从一个想法、一个仓库或上一次 Codex 任务，搭建并部署 OpenAI Agents SDK 应用 |
+| API migration | 安装里包含迁移 Skill 时，把现有 LLM 应用迁到 OpenAI，或改进 Responses API 集成；逐步改，不要求整页重写 |
+| Troubleshooting | 识别常见的 OpenAI API 失败，并指向下一步 |
 
-在 Codex 里，它和 Codex 自带的 OpenAI Docs Skill 配合使用，查官方文档。
+同一页写：ChatGPT 和 Codex 共用通用插件目录里的这一条。Claude Code 和 Cursor 的适配包带可移植的开发 Skill 和公开的 OpenAI Docs MCP，不带 Codex 专用的 Platform 连接器。在 Codex 里，插件和安装自带的 OpenAI Docs Skill 一起用。
+
+公开仓库同一天能对上的组成，和 2026-10 这篇文章已经写过的一致，版本号仍是 1.2.3：
+
+| 仓库里的组成 | 作用 |
+|---|---|
+| OpenAI Platform 应用（`.app.json` 的连接器） | 连接 Platform，供创建项目 API Key |
+| 本地 MCP（`.mcp.json` 与 `mcp/server.mjs`） | README 写它提供可编辑的本地表单，用来确认 API Key 的保存位置 |
+| Skill `openai-platform-api-key` | API Key 的检查、创建和写入 |
+| Skill `openai-api-troubleshooting` | 给常见 API 失败分类，并指向下一步 |
+| Skill `agents-sdk` | 搭建、运行、部署和评估 Agents SDK 应用 |
+| Skill `build-chatgpt-app` | 搭建和排查 ChatGPT Apps SDK 项目 |
+| Skill `chatgpt-app-submission` | 生成提交用的 `chatgpt-app-submission.json` |
+
+官方页的六项里有 API migration。`skills/` 目录里没有同名的迁移 Skill。`build-chatgpt-app` 和 `chatgpt-app-submission` 在仓库 README 里，不在那六条列表的标题上。两边都照 2026-12-03 读到的原文保留，不把仓库里没有的目录写成已经发布的源码。
 
 ## 步骤 1：安装插件
 
@@ -124,7 +149,9 @@ Save the new key to <path>? Reply yes to continue, another workspace-relative en
 
 ## 本地实测：插件脚本到底做了什么
 
-本机没有登录 Codex，没法走连接器创建真 Key，所以只测插件自带的本地部分：在插件目录跑自带测试，再用一把假的 `sk-proj-` Key 模拟「连接器返回的密文」，交给插件脚本解密写入。
+下面的命令和输出是 2026-10-29 的记录，环境是 Linux、Node.js 20.19.2、Codex CLI 0.165.0、未登录。2026-12-03 没有重跑。
+
+当时本机没有登录 Codex，没法走连接器创建真 Key，所以只测插件自带的本地部分：在插件目录跑自带测试，再用一把假的 `sk-proj-` Key 模拟「连接器返回的密文」，交给插件脚本解密写入。
 
 **插件自带测试**（Node.js 20.19.2）：
 
@@ -194,16 +221,50 @@ node scripts/openai-platform-api-key.mjs decrypt \
 
 Skill 特别提醒：`insufficient_quota` 和普通限流都可能是 `429`，要看具体的错误码。用订阅送的 API 额度时，额度用完返回的是 HTTP `429`、错误码 `credit_balance_exhausted`。
 
+## 把现有应用迁移到 Responses API
+
+官方插件页在 “Migrate an existing app” 下写：当迁移 Skill 已安装时，可以试这句提示词：
+
+```text
+Migrate this app to use OpenAI Responses API best practices.
+```
+
+公开仓库没有这份 Skill 的源码，所以下面不是插件内部步骤，只是建议的使用方式。先确认你安装的版本里确实有迁移 Skill，再把这句交给 Codex。没有这份 Skill 时，不要假设它会按某个未公开的流程改仓库。
+
+建议分成几步，而不是一次说「全部迁完」：
+
+1. 让 Codex 先读代码，列出仍然调用 Chat Completions 的文件和函数，不要立刻改。
+2. 让它对照下面的检查清单写出要改的点和顺序。你确认范围之后再改。
+3. 一次只改一条调用路径，改完跑这个路径已有的测试。
+4. 测试不过就停在这一处，不要带着失败接着改下一条。
+
+检查清单的每一条都能在 [Migrate to the Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses) 里找到原文。2026-12-03 读到的对应关系是：
+
+| 要核对的点 | 迁移指南里的说法 |
+|---|---|
+| 端点 | 把生成请求从 `post /v1/chat/completions` 改到 `post /v1/responses` |
+| 输入 | Chat Completions 用 `messages`。Responses 用 `input`，可以是字符串，或一组 input Item。不用函数、也不用多模态时，纯文本的 message 输入可以沿用 |
+| 输出 | 不要再读 `choices[0].message.content`。Responses 返回的是带类型的 `output` 数组。只要最终文本时，用 SDK 的 `output_text`。推理、工具和多模态要按 Item 的 `type` 逐项处理 |
+| 状态管理 | 三种常见做法：用 `previous_response_id` 让 OpenAI 保管先前上下文；自己把上一次的 `output` Item 放进下一次的 `input`；需要一份持久会话对象时用 Conversations API |
+| `store` | Responses 默认存储。Chat Completions 对新账号默认存储。两边都用 `store: false` 关闭存储 |
+| 函数定义 | 请求里的函数配置，以及响应里的函数调用，形状都不同。工具或函数调用是 `function_call` 这种 output Item；结果是带 `call_id` 的 `function_call_output` input Item |
+| 常见错误 | 仍去读 `choices[0].message.content`；把每条 `output` 都当成 message；手动续上下文时丢掉 reasoning、函数调用或函数结果；函数结果没有匹配的 `call_id`；在 Responses 请求里继续用 `response_format` 而不是 `text.format`；用旧的 Chat Completions 流式处理去接 Responses 的分类型事件；以为 `previous_response_id` 会让先前上下文不再计输入 token |
+
+指南还写：Chat Completions 仍受支持，可以一次迁一条用户路径。同页建议逐步把各条路径迁到 Responses API，以便用上较新的能力。这是指南自己的建议。自定义网关如果仍只提供 Chat Completions，先看 [自定义模型提供商](../10-配置模型与权限安全/11-Codex自定义模型提供商-model_providers与openai_base_url.md)，不要假设这份迁移 Skill 会改你的网关配置。
+
 ## 已知问题：桌面端确认保存位置被自动拒绝
 
-GitHub issue [openai/codex#30978](https://github.com/openai/codex/issues/30978)（截至 2026-10-29 仍未关闭）：在 macOS 桌面端走这个流程时，插件弹出的「确认保存位置」表单没有显示出来，桌面端直接返回了「拒绝」，插件因此按设计停止创建 Key。报告者的环境是桌面端自带 CLI 0.142.5、插件 1.2.3。
+GitHub issue [openai/codex#30978](https://github.com/openai/codex/issues/30978)：在 macOS 桌面端走这个流程时，插件弹出的「确认保存位置」表单没有显示出来，桌面端直接返回了「拒绝」，插件因此按设计停止创建 Key。报告者的环境是桌面端自带 CLI 0.142.5、插件 1.2.3。这是 2026-10-29 文章里已有的描述。
+
+2026-12-03 用 GitHub API 再次读取：`state` 为 `open`，`closed_at` 为空，`updated_at` 为 `2026-12-02T10:52:09Z`，评论数 4。标题是 “Codex Desktop auto-declines OpenAI Developers API-key destination elicitation”。问题仍开着。本文没有桌面端，没有复现这条拒绝。
 
 遇到同样的情况，可以先在终端里用 Codex CLI 走一遍。
 
 ## 在 Claude Code 和 Cursor 里用
 
-官方也做了这两个工具的版本，包含可移植的 Skill 和公开的 OpenAI Docs MCP，但**没有** Codex 版的 OpenAI Platform 连接器，所以 API Key 部分是引导你在本地设置 `OPENAI_API_KEY`，而不是直接帮你创建。
+官方插件页写：Claude Code 和 Cursor 的适配包含可移植的 Skill 和公开的 OpenAI Docs MCP，没有 Codex 版的 OpenAI Platform 连接器。API Key 部分是引导你在本地设置 `OPENAI_API_KEY`，而不是直接创建。2026-12-03 再读，这段和原来的文章一致，并多了一条 Claude 应用里的安装路径。本文没有在 Claude Code 或 Cursor 里执行这些步骤。
 
+- Claude 应用：打开 Settings，然后 Plugins；右上角 Add，再选 Add Marketplace；在窗口里选 Add from a repository；填入 `https://github.com/openai/openai-developers-for-claude`，不要加 `.git` 后缀；出现 OpenAI Developers 后安装。
 - Claude Code：
 
   ```text
@@ -212,18 +273,21 @@ GitHub issue [openai/codex#30978](https://github.com/openai/codex/issues/30978)�
   ```
 
   然后新开一个会话。
-- Cursor：在 Settings → Plugins 的搜索框里粘贴 `https://github.com/openai/openai-developers-for-cursor`，找到 OpenAI Developers 后安装。
+- Cursor：打开 Settings，然后 Plugins；把 `https://github.com/openai/openai-developers-for-cursor` 粘贴进插件搜索框；出现 OpenAI Developers 后安装。
 
 ## 下一步
 
 - MCP 的基本概念和权限边界：[Codex MCP 入门](./01-Codex-MCP入门-config与mcp-login.md)
 - 插件的安装、调用和权限：[Codex 插件入口与工作流](../08-插件工作流/04-Codex插件入口与工作流.md)
+- 网关或自定义供应商仍走自己的基址时：[Codex 自定义模型提供商](../10-配置模型与权限安全/11-Codex自定义模型提供商-model_providers与openai_base_url.md)
 - 订阅送的 API 额度怎么领、能用在哪：[Codex 与 ChatGPT 订阅 API 额度](../10-配置模型与权限安全/16-Codex与ChatGPT订阅API额度-Pro和Business每月额度怎么领能不能用在Codex.md)
 - 插件里的 Showcase 标签，以及去 billing 领取 API 额度：[Codex 用 OpenAI Developers 插件 Showcase](./14-Codex-OpenAI-Developers插件Showcase与领取API额度.md)
 
 ## 参考资料
 
 - OpenAI 官方插件页：[OpenAI Developers plugin](https://developers.openai.com/learn/developers-codex-plugin)
-- OpenAI 官方文档：[Plugins](https://learn.chatgpt.com/docs/plugins)、[Authentication](https://learn.chatgpt.com/docs/auth)
+- 迁移指南：[Migrate to the Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses)
+- OpenAI 官方文档：[Plugins](https://learn.chatgpt.com/docs/plugins)
 - 插件源码：[openai/plugins · plugins/openai-developers](https://github.com/openai/plugins/tree/main/plugins/openai-developers)
+- 背景帖：[OpenAI Developers 于 2026-12-02T19:04:23Z 的帖子](https://x.com/OpenAIDevs/status/2128203645791641664)
 - 已知问题：[openai/codex#30978](https://github.com/openai/codex/issues/30978)
