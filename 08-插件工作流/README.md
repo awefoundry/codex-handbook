@@ -13,7 +13,7 @@
 
 ## 已上线文章
 
-1. [在 Codex 中连接 Notion：把调研结果写入数据库](./01-Codex连接Notion并写入数据库.md)
+1. [在 Codex 中连接 Notion（2026-12 更新）：先限授权范围、用测试页验证读取，再把调研写入数据库](./01-Codex连接Notion并写入数据库.md)
 2. [Codex 生成文档、表格、幻灯片和 PDF：桌面端预览与批注、官方用例里的 Skill，以及交付前怎么验收](./02-Codex文档交付工作流.md)
 3. [Codex 内容生产工作流](./03-Codex内容生产工作流.md)
 4. [Codex 插件入口怎么用：桌面端 Plugins 目录、CLI /plugins 与权限边界](./04-Codex插件入口与工作流.md)
