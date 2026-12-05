@@ -25,7 +25,7 @@
 - [Codex 接入飞书：用 feishu-codex-bridge 在群里派任务，安装、三档权限和后台服务](./10-Codex飞书集成实战.md)（第三方项目 feishu-codex-bridge，不是 OpenAI 或飞书官方集成；文章保留在本目录）
 - [Codex 常用功能清单：更新到 CLI 0.171，终端工作区、Sol 默认模型和 /side 等每天都会用到的入口](./11-Codex常用功能清单.md)
 - [Codex Cloud 云端环境配置：发布可复用环境、设置联网与网络密钥](./12-Codex-Cloud云端环境-创建发布环境-联网与密钥设置.md)
-- [Codex 接入 Google Cloud Vertex AI：0.165.0 内置 gcp provider，项目、区域、gcloud 凭证怎么配](./13-Codex接入Google-Cloud-Model-Garden.md)
+- [Codex 接入 Google Cloud Vertex AI：终端登录现在默认给出引导设置，按官方专页完成项目、区域和凭证](./13-Codex接入Google-Cloud-Model-Garden.md)
 - [Codex Composer Predictions 怎么用：桌面端 Tab 接受下一步提示、Settings 开关，以及为什么不占用量额度](./14-Codex-Composer-Predictions桌面端Tab提示.md)
 - [Codex CLI /presets 预设与内联 /model、/permissions：0.164.0 一条命令切换模型、推理强度和权限](./15-Codex-CLI-presets预设与内联model-permissions命令.md)
 - [Codex 接入 Amazon Bedrock：CLI 登录向导、Runtime 与 Mantle 怎么选，以及 API Key 和 AWS 凭证怎么配](./16-Codex接入Amazon-Bedrock-登录向导与配置.md)
@@ -52,3 +52,4 @@
 - [Codex 浏览器批注 API：用 oai-annotation 属性让网页里的卡片、文字和 canvas 对象能被精确批注，并带上额外上下文](./38-Codex浏览器批注API-用oai-annotation属性让网页元素可被精确批注.md)（按 Annotations Extensibility、Browser 的 Comment on the page 和 DevDay 2026 的 Website annotations 整理。没有登录桌面端，没有配图）
 - [Codex 图片输入：截图和设计稿怎么发给 Codex，App、IDE 按住 Shift 拖入，CLI 用 codex -i 一次传多张，提示词怎么围绕图片写](./39-Codex图片输入-截图和设计稿怎么发给Codex-codex-i与按住Shift拖入.md)（2026-11-28。按 Image inputs、Prompting、Developer commands 和 Appshots 整理。没有打开桌面端或 IDE，没有配图）
 - [Codex Micro 怎么用：连上 ChatGPT 桌面端，用 Agent Keys 查看和切换对话，自定义 Command Keys、旋钮和摇杆，常见连接问题怎么排](./40-Codex-Micro怎么用-连接桌面端Agent-Keys切换对话与自定义Command-Keys.md)（按 Codex Micro 功能页整理。没有这块硬件，没有打开桌面应用，没有新增图片）
+- [Codex CLI 0.174.0：在终端用 codex --cloud 开 Cloud 对话，任务列表可和对话并排，/status 能看实时用量和权限](./43-Codex-CLI-0.174-终端用codex-cloud开Cloud对话-并排任务列表与tabbed-status.md)（2026-12-05。依据更新日志和 GitHub Release rust-v0.174.0。Linux 上未登录的 `codex-cli 0.174.0` 核对了 `--cloud`、`--env` 和子命令列表。没有打开 Cloud 对话，没有新增图片）
