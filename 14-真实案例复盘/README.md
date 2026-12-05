@@ -18,3 +18,4 @@
 - [用一个 Skill 做出可发布的食物广告](./01-食物广告.md)
 - [用 HIAPI 中文图标 Skill，做一套真正统一的产品图标](./02-HIAPI中文图标生成Skill.md)
 - [用 Codex 做出海 SEO 外链：第一次购买客座文章，含 Google 付费链接规范](./03-Codex协助客座文章外链实验.md)
+- [Codex 在 Sierra 内部平台 Pinecone 的实践：官方案例里一周跑通 cloud agent，两天完成权限改造](./06-Codex在Sierra内部平台Pinecone的实践-一周跑通cloud-agent与两天权限改造.md)（2026-12-05。只依据 OpenAI 客户故事页。没有复现 Sierra 的环境，没有新增图片）
