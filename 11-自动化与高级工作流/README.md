@@ -23,7 +23,7 @@
 - [Codex 使用 Goal 模式运行长任务：/goal 启动、暂停恢复，和 Plan、长任务工作流怎么分工](./08-Codex使用Goal模式运行长任务.md)
 - [Codex 使用 Subagents 并行处理任务：/subagents、继承沙箱，和主会话怎么分工](./09-Codex使用Subagents并行处理任务.md)
 - [Codex Worktree 教程：用 Git worktree 并行跑多个任务，并把结果交回本地](./10-Codex用Worktree并行运行多个任务.md)
-- [Codex Hooks 入门：hooks.json 放在哪、怎么用 /hooks 信任](./11-Codex-Hooks入门-hooks.json配置-信任审核与常用场景.md)
+- [Codex Hooks 入门（2026-12 更新）：补上后台 async hook、PreModelRequest／PostModelRequest 和过大输出的处理，再写 PreToolUse 与 Stop](./11-Codex-Hooks入门-hooks.json配置-信任审核与常用场景.md)
 - [Codex Memories 记忆功能：开启方式、存储位置（memories 与 memories_v2）、/memories 按对话控制与额度](./12-Codex-Memories记忆功能-开启方式-存储位置与按对话控制.md)
 - [Codex Rules 怎么写：用 prefix_rule 设置命令白名单和黑名单](./13-Codex-Rules命令规则-用prefix_rule控制沙箱外命令.md)
 - [Codex 访问令牌和服务账号：在 CI 和定时任务里不用浏览器登录运行 codex exec（Business / Enterprise）](./14-Codex访问令牌与服务账号-CI和定时任务免浏览器登录.md)
