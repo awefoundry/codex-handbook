@@ -44,3 +44,4 @@
 - [Codex sandbox 命令：用权限 profile 在沙箱里试跑任意命令，验证 profile 拦不拦得住，并给 MCP 服务器套上沙箱](./31-Codex-sandbox命令-用权限profile测试脚本和MCP服务器的沙箱.md)
 - [Codex 额度重置怎么用：banked reset 在哪看、怎么兑换，80% 门槛和下次刷新时间为什么会变](./32-Codex额度重置怎么用-banked-reset在哪看怎么兑换与刷新时间变化.md)（按帮助中心整理三种重置、80% 门槛和刷新时间。Linux 上未登录的 codex-cli 0.172.0 只核对了帮助文本，没有打开 /usage 菜单，没有配图）
 - [Codex Auto-review 怎么用：哪些审批会交给审阅者、会拦什么、看得到什么，被拒绝后怎么重试，怎么调策略](./33-Codex-Auto-review怎么用-哪些审批会交给审阅者-拦什么-被拒绝后怎么办与策略调整.md)（按 Auto-review、Permissions、Rules 和 Managed configuration 整理。没有登录桌面端，没有打开 TUI，没有配图）
+- [Codex 下线 GPT-5.6 Sol 和 Terra：选择器里已经没有，12 月 23 日起旧线程自动换到 GPT-6.2 Sol 和 GPT-6.1 Terra，怎么提前迁移](./34-Codex下线GPT-5.6-Sol和Terra-12月23日旧线程自动切换与提前迁移.md)（2026-12-04 按 Changelog、Models、Model Release Notes 和 Pricing 整理。Linux 上未登录的 codex-cli 0.173.0 只核对了 -m/--model，没有打开选择器，没有新增图片）
