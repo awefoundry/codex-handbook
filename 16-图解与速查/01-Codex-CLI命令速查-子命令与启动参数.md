@@ -1,9 +1,9 @@
 ---
 id: codex-cli-commands-cheatsheet
-title: Codex CLI 命令速查：补上 --trust、终端工作区、任务搜索和本地诊断包
+title: "Codex CLI 命令速查：补上 0.174.0 的 codex --cloud、resume --cloud 和 --env，并核对现行子命令"
 seo_title: Codex CLI 命令速查：子命令与启动参数一览
-description: 按用途整理 Codex CLI 0.169.0 的子命令和常用启动参数。2026-11-15 在 Linux 上重数 codex --help，除 help 外仍是 26 个。这一版要补上的是 codex exec / review 的 --trust、命令中心里搜索旧任务、终端工作区，以及 Ctrl+S 保存诊断 ZIP。
-lede: 子命令还是 26 个。0.169.0 要单独记住的是 --trust，以及命令中心搜索、终端工作区和本地诊断包这三件终端里的事。
+description: "Codex CLI 0.174.0 起可以用 codex --cloud 在终端打开 Cloud 对话，用 resume --cloud 重开，并用 --env 选择环境。本文按 Release 和本机帮助更新命令速查，说明这几个参数放在哪，以及现行子命令仍以 help 为准怎么核对。"
+lede: "子命令数量没有变。0.174.0 要补上的是 codex --cloud、codex resume --cloud 和 --env，界面细节不在这张表里展开。"
 url: /guides/codex-cli-commands-cheatsheet
 status: published
 section: guides
@@ -17,44 +17,61 @@ order: 1
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-26
-date_modified: 2026-11-15
-verified_on: 2026-11-15
-tested_cli_version: 0.169.0
+date_modified: 2026-12-05
+verified_on: 2026-12-05
+tested_cli_version: 0.174.0
 official_ref: https://learn.chatgpt.com/docs/developer-commands
-keywords: [Codex CLI 命令, codex 子命令, Codex CLI 0.169.0, codex exec --trust, codex doctor, Ctrl+S 诊断包]
-related: [codex-doctor, codex-automation-ci-scheduled-tasks, codex-update-uninstall, codex-cli-0-167-agent-command-center]
+keywords: [Codex CLI 命令速查, codex --cloud, codex resume --cloud, codex --env, Codex CLI 参数]
+related: [codex-cli-0-174-cloud-from-terminal-status-reasoning, cloud-environments, codex-cli-tui-customization, codex-doctor]
 faq:
   - q: codex 和 codex exec 有什么区别？
-    a: 直接运行 codex 会打开交互式终端界面；codex exec（简写 codex e）跑完就退出，适合脚本和 CI。0.169.0 的顶层帮助仍有 --search，codex exec --help 里没有这个旗标。
-  - q: 怎么继续上一次的 Codex 会话？
-    a: 用 codex resume --last。它默认只在当前目录的会话里找最近一次，想跨目录找就加 --all。非交互任务用 codex exec resume --last。
+    a: 直接运行 codex 会打开交互式终端界面；codex exec（简写 codex e）跑完就退出，适合脚本和 CI。2026-12-05 的 0.174.0 顶层帮助仍有 --search，这次的 codex exec --help 里没有 --search。
+  - q: 怎么在终端打开 Cloud 对话？
+    a: 0.174.0 的 Release 写 codex --cloud 开新的 Cloud 对话，codex resume --cloud 重开。--env <ENV_ID> 在帮助里的说明是，和 --cloud 一起启动线程时使用已保存的 Cloud 环境。这和实验性子命令 codex cloud 不是同一条入口。
   - q: 为什么 codex exec 提示 Not inside a trusted directory？
-    a: 这句是「当前目录不是 Git 仓库」。0.169.0 在一个非 Git 目录里的原文仍是 Not inside a trusted directory and --skip-git-repo-check was not specified.，退出码 1。项目配置和 MCP 没加载是另一句警告，那个要用 --trust，见正文。
+    a: 这句是「当前目录不是 Git 仓库」。2026-12-05 在 0.174.0、一个非 Git 目录里，原文仍是 Not inside a trusted directory and --skip-git-repo-check was not specified.，退出码 1。项目配置和 MCP 没加载是另一句警告，那个要用 --trust，见正文。
   - q: codex mcp-server 命令去哪了？
-    a: 官方命令文档写明，codex mcp-server 和单独的 codex-mcp-server 程序已经移除，改用 codex app-server。
+    a: 官方命令文档写明，codex mcp-server 和单独的 codex-mcp-server 程序已经移除，改用 codex app-server。2026-12-05 的 0.174.0 上，codex help mcp-server 输出 error: unrecognized subcommand 'mcp-server'，退出码 2。
 ---
 
-# Codex CLI 命令速查：补上 --trust、终端工作区、任务搜索和本地诊断包
+# Codex CLI 命令速查：补上 0.174.0 的 codex --cloud、resume --cloud 和 --env，并核对现行子命令
 
 > 本文在线版：[codexguide.io/guides/codex-cli-commands-cheatsheet](https://codexguide.io/guides/codex-cli-commands-cheatsheet)
 
-> 核对依据：OpenAI 官方文档 [Command line options](https://learn.chatgpt.com/docs/developer-commands)（2026-11-15 抓取；旗标表里还没有 `--trust`），GitHub Release [rust-v0.169.0](https://github.com/openai/codex/releases/tag/rust-v0.169.0)（2026-11-13T08:37:05Z），以及 Linux 上 npm 安装的 `@openai/codex@0.169.0`。`codex --version` 为 `codex-cli 0.169.0`。npm 上这个版本的发布时间是 2026-11-13T08:43:21.818Z。`codex --help`、`exec --help`、`review --help`、`doctor --help`、`queue --help` 和 `login --help` 都跑过。登录状态、沙箱、非 Git 目录和 `--trust` 用的是独立 `CODEX_HOME`，没有登录账号。没有打开终端界面，没有截图。不同版本的命令会有差异，以你本机 `codex --help` 为准。
+> 核对依据：2026-12-05 打开的 [Command line options](https://learn.chatgpt.com/docs/developer-commands)、[更新日志](https://learn.chatgpt.com/docs/changelog) 2026-12-04 的 Codex CLI 0.174.0，以及 GitHub Release [rust-v0.174.0](https://github.com/openai/codex/releases/tag/rust-v0.174.0)（2026-12-04T02:05:06Z）。同一天在 Linux x86_64、Node.js v22.23.5、独立 `HOME` 与 `CODEX_HOME`、未登录的环境里安装 `@openai/codex@0.174.0`。`codex --version` 为 `codex-cli 0.174.0`。跑过顶层 `--help`、`resume --help`、`exec --help`、`login --help`、`update --help`、`features list`，以及 `codex help mcp-server`。在一个非 Git 目录里跑了 `codex exec`，看到信任目录那句报错。没有登录，没有打开 TUI，没有执行 `codex --cloud`。文中标成 2026-11-15、0.169.0 的输出没有重跑。不同版本的命令会有差异，以你本机 `codex --help` 为准。Release 没有列出的旗标，本文不新增。
 
 这篇是给已经装好 Codex CLI 的人查命令用的。按要做的事分组，每组只列常用写法。第一次安装和登录请先看 [Codex 安装登录常见问题](../01-安装与首次使用/13-安装登录常见问题.md)。终端里以 `/` 开头的斜杠命令见 [斜杠命令与快捷键](../01-安装与首次使用/14-斜杠命令与快捷键.md)。
 
-## 0.169.0 要补上的五件事
+## 这次补上什么
 
-发布说明里和查命令直接相关的内容。菜单名只写发布说明里有的词。没有打开 TUI。
+0.174.0 新增的是启动 Cloud 对话的参数，不是新的子命令。Release 的原文是：
 
-| 变化 | 发布说明怎么写 | 本文写到哪 |
+> Start a Cloud chat with `codex --cloud`, or reopen one with `codex resume --cloud`. Use `--env <ENV_ID>` to choose an environment for a new chat. The terminal also remembers the environment you select for each project.
+
+2026-12-05 的 `codex --help` 和 `codex resume --help` 都有：
+
+| 参数 | 帮助原文 |
+|---|---|
+| `--cloud` | Open the session on Codex Cloud |
+| `--env <ENV_ID>` | Use this saved Cloud environment when starting a thread with --cloud |
+
+帮助没有写「终端会记住每个项目的选择」。那句只出现在 Release 和更新日志里。本文没有登录，没有选过环境。同一天的命令文档仍只写实验性子命令 `codex cloud`，没有写 `--cloud` 旗标。旗标以 Release 和本机帮助为准。
+
+`codex cloud` 子命令还在。0.174.0 的顶层帮助把它标成 `[EXPERIMENTAL]`，说明是 “Browse tasks from Codex Cloud and apply changes locally”。它和 `codex --cloud` 不是同一条入口。
+
+界面怎么并排、`/status` 的标签页、推理摘要选项，不在这张速查里展开，见 [Codex CLI 0.174.0](../12-官方工具与集成/43-Codex-CLI-0.174-终端用codex-cloud开Cloud对话-并排任务列表与tabbed-status.md)。环境怎么创建见 [Codex Cloud 云端环境](../12-官方工具与集成/12-Codex-Cloud云端环境-创建发布环境-联网与密钥设置.md)。终端外观见 [终端界面设置速查](./03-Codex-CLI终端界面设置速查-主题补全编辑器状态栏与改键.md)。
+
+更早版本里已经写进这张表、现在仍然能对上帮助或文档的入口：
+
+| 变化 | 当时的依据 | 本文现在怎么放 |
 |---|---|---|
-| `--trust` | 未信任目录里，`codex exec` 不加载项目配置和 MCP，即使 `--sandbox workspace-write`。用 `codex exec` 或 `codex review` 的 `--trust` 明确保存项目信任 | 见「非交互执行」。CI 里怎么用，见 [自动化与 CI](../11-自动化与高级工作流/07-Codex自动化与定时任务-从手动流程到稳定执行.md) |
-| 终端工作区 | 可选的 terminal workspace 支持多个 side-chat 标签，可用键盘或鼠标切换，重启后重新打开已保存的本地 side chat | 发布说明没有写开关名和按键。0.169.0 的 `codex features list` 里有一行 `tui_workspace    under development  false`。本文不把这一行写成已经核对过的开启步骤。逐步操作在待合并的[终端工作区](https://codexguide.io/guides/codex-terminal-workspace-side-chat) |
-| 命令中心搜索 | 在 agent command center 里按名称、提示词预览或工作目录搜索更早的任务 | 命令中心本身从 0.167.0 的 `codex agents` 开始，见 [0.167 命令中心](../12-官方工具与集成/22-Codex-CLI-0.167-agent命令中心本机图片与GCP登录.md)。0.169 的搜索步骤在待合并的 [0.169 专文](https://codexguide.io/guides/codex-cli-0-169-side-chat-cloud-connection) |
-| 本地诊断包 | 在终端 report editor 按 `Ctrl+S`，即使关闭上传，也可以把诊断 ZIP 存到本地 | 见 [doctor 自检](../15-故障排查与常见问题/04-Codex-doctor自检-安装配置登录与网络排查.md)。本文没有打开这个编辑器 |
-| 终端里的模型供应商 | 可以在终端里添加或编辑自定义模型供应商。打开 custom gateway onboarding 后，登录时可以创建供应商，并在 SSH 或没有本地浏览器时，对支持的网关使用设备码 | 发布说明没有写菜单名。配置字段见 [自定义模型提供商](../10-配置模型与权限安全/11-Codex自定义模型提供商-model_providers与openai_base_url.md)。0.169 的终端入口细节在尚未合并的更新里，main 上的那篇还没有这段操作 |
+| `--trust` | 0.169.0 的发布说明。2026-12-05 的 `codex exec --help` 仍有这个旗标 | 见「非交互执行」。CI 里怎么用，见 [自动化与 CI](../11-自动化与高级工作流/07-Codex自动化与定时任务-从手动流程到稳定执行.md) |
+| 终端工作区 | 0.169.0 当时是可选工作区。0.171 起默认开启 | 逐步操作见 [终端工作区](../12-官方工具与集成/27-Codex终端工作区-并排side-chat多标签页与重启后恢复.md)。2026-12-05 的空配置里，`tui_workspace` 是 `stable`、有效状态 `true` |
+| 命令中心搜索 | 0.169.0 的发布说明 | 见 [Codex CLI 0.169.0](../12-官方工具与集成/25-Codex-CLI-0.169-侧边对话标签页任务搜索与终端Cloud连接.md) 和 [0.167 命令中心](../12-官方工具与集成/22-Codex-CLI-0.167-agent命令中心本机图片与GCP登录.md) |
+| 本地诊断包 | 0.169.0：终端 report editor 按 `Ctrl+S` 可把诊断 ZIP 存到本地 | 见 [doctor 自检](../15-故障排查与常见问题/04-Codex-doctor自检-安装配置登录与网络排查.md)。本文没有打开这个编辑器 |
+| 终端里的模型供应商 | 0.169.0 的发布说明。0.174.0 另写终端登录默认提供自定义网关引导 | 字段见 [自定义模型提供商](../10-配置模型与权限安全/11-Codex自定义模型提供商-model_providers与openai_base_url.md)。0.174.0 的引导不在这篇展开 |
 
-升级和卸载按安装来源处理，见 [Codex 怎么更新和卸载](../01-安装与首次使用/12-Codex更新与卸载.md)。上面两篇「待合并」的专文，仓库 main 里还没有对应文件，链接是预定的在线地址。
+升级和卸载按安装来源处理，见 [Codex 怎么更新和卸载](../01-安装与首次使用/12-Codex更新与卸载.md)。
 
 ## 0.166.0 起就有、0.169.0 帮助里仍在的旗标
 
@@ -71,9 +88,9 @@ faq:
 
 0.164.0 的速查没有写 `codex login --with-access-token`。0.166.0 的 `codex login --help` 有这个旗标。用法见 [访问令牌与服务账号](../11-自动化与高级工作流/14-Codex访问令牌与服务账号-CI和定时任务免浏览器登录.md)。
 
-## 先看全貌：0.169.0 重数仍然是 26 个
+## 先看全貌：0.174.0 的帮助里，除 help 外仍是 26 个
 
-2026-11-15 在这台 Linux 上运行 `codex --help`，Commands 里除 `help` 外是 26 个。名字和 0.166.0 那次记录的是同一组，没有新增或消失的子命令。按用途分组：
+2026-12-05 在 0.174.0 上运行 `codex --help`。Commands 里把 `help` 算进去是 27 行，去掉 `help` 仍是 26 个。名字和 2026-11-15、0.169.0 那次记录的是同一组，没有新增或消失的子命令。`codex --cloud` 和 `--env` 写在 Options 里，不占子命令的名额。按用途分组：
 
 | 用途 | 子命令 |
 |---|---|
@@ -88,12 +105,12 @@ faq:
 
 `app-server`、`remote-control`、`migrate-nfs-db` 标着 `[experimental]`，`cloud`、`exec-server` 标着 `[EXPERIMENTAL]`。
 
-官方文档里还有两个命令不在这台 Linux 的 `codex --help` 列表里：
+官方文档里还有两个命令不在 2026-12-05 这台 Linux 的 `codex --help` 列表里：
 
-- `codex app`：在 macOS 或 Windows 上从终端打开 ChatGPT 桌面端，没装时会启动安装程序。这台 Linux 上 `codex help app` 的原文是 `unrecognized subcommand 'app'`，退出码 2。
-- `codex execpolicy check`：检查 `.rules` 规则文件，文档写明目前是 preview。`codex execpolicy --help` 可以运行，但它不在 `codex --help` 的列表里。
+- `codex app`：文档写它在 macOS 或 Windows 上打开已安装的 ChatGPT 桌面端，没装时会启动安装程序。同一天的 `codex help app` 原文是 `error: unrecognized subcommand 'app'`，退出码 2。
+- `codex execpolicy check`：文档写它检查规则文件，目前是 preview。`codex execpolicy --help` 可以运行，列出子命令 `check`，但它不在 `codex --help` 的列表里。
 
-`codex mcp-server` 和单独的 `codex-mcp-server` 程序已经移除，官方文档建议改用 `codex app-server`。
+`codex mcp-server` 和单独的 `codex-mcp-server` 程序，文档写已经移除，改用 `codex app-server`。2026-12-05 的 `codex help mcp-server` 输出 `error: unrecognized subcommand 'mcp-server'`，退出码 2。
 
 ## 开始和继续会话
 
@@ -108,13 +125,16 @@ faq:
 | `codex resume <SESSION_ID>` | 按会话 ID 或会话名继续。帮助写明能解析成 UUID 时，UUID 优先 |
 | `codex fork --last` | 把当前目录最近一次会话复制成新会话。原会话不变 |
 | `codex fork <SESSION_ID> --worktree` | 把指定会话分叉到新的受管 Git worktree |
-| `codex agents` | 打开命令中心，浏览并切换会话。0.169.0 起可以按名称、提示词预览或工作目录搜索更早的任务。搜索的按键发布说明没有写 |
+| `codex --cloud` | 按 0.174.0 的帮助，在 Codex Cloud 上打开这次会话。Release 写这是开一条 Cloud 对话 |
+| `codex resume --cloud` | 按 Release，重开一条 Cloud 对话。`resume --help` 里的 `--cloud` 说明与顶层相同 |
+| `codex --cloud --env <ENV_ID>` | 帮助写：和 `--cloud` 一起启动线程时，使用这个已保存的 Cloud 环境。Release 另写终端会记住每个项目的选择 |
+| `codex agents` | 打开命令中心，浏览并切换会话。0.169.0 起可以按名称、提示词预览或工作目录搜索更早的任务。0.174.0 起，Release 写命令中心可以同时看本地任务和已连接的 Cloud 任务。搜索和停靠的按键本文不补 |
 
 几点以官方文档和 `--help` 为准：
 
 - `codex resume --last` 默认只在当前目录找。加 `--all` 才跨目录。非交互会话要加 `--include-non-interactive` 才会出现在选择器和 `--last` 里。
 - 当前目录和会话保存时的目录不一样时，Codex 会问用哪个。`tui.resume_cwd` 设为 `"current"` 或 `"session"` 可以不再问。命令行写了 `-C` 时，以 `-C` 为准。`codex fork` 使用同一套询问。
-- **`--worktree` 仍有两处说法不一致。** 0.169.0 的 `codex resume --help` 列出了 `--worktree`。2026-11-15 的命令文档仍写：`codex resume` 接受模型和沙箱覆盖，但不接受 `--worktree`；分叉到 worktree 用 `codex fork --worktree`。本文没有拿已有会话试这两种组合，所以不把帮助里多出来的旗标写成已经可用。`codex exec --help` 也有 `--worktree`。文档写它不能和 `resume`、`review`、`--ephemeral`、`--ignore-user-config` 一起用。
+- **`--worktree` 仍有两处说法不一致。** 2026-12-05 的 `codex resume --help` 仍列出 `--worktree`，说明是在新的受管 Git worktree 里运行。同一天的命令文档仍写：`codex resume` 接受模型和沙箱覆盖，但不接受 `--worktree`；分叉到 worktree 用 `codex fork --worktree`。本文没有拿已有会话试这两种组合，所以不把帮助里多出来的旗标写成已经可用。`codex exec --help` 也有 `--worktree`。文档写它要求本地执行，并且不要和 `resume`、`review`、`--ephemeral`、`--ignore-user-config` 一起用。
 
 长任务中断后怎么接着做，见 [Codex CLI 恢复长任务](../11-自动化与高级工作流/04-CodexCLI恢复长任务.md) 和 [管理多条任务线](../11-自动化与高级工作流/03-CodexCLI管理多条任务线.md)。
 
@@ -149,7 +169,7 @@ codex queue --thread <SESSION_ID> --message "Run the remaining checks"
 | `codex exec --worktree "实现下一步"` | 在新的受管 Git worktree 里跑。文档写这要求本地执行 |
 | `codex exec fork <SESSION_ID> "试另一种做法"` | 把已保存会话复制成新会话再执行 |
 
-在不是 Git 仓库的目录里直接运行 `codex exec`，0.169.0 会拒绝，退出码 1，原文是：
+在不是 Git 仓库的目录里直接运行 `codex exec`，2026-12-05 的 0.174.0 仍会拒绝，退出码 1，原文是：
 
 ```text
 Not inside a trusted directory and --skip-git-repo-check was not specified.
@@ -216,7 +236,13 @@ Untrusted project-local configuration is disabled. Run `codex exec --trust` to a
 
 `codex mcp add` 还有 `--env KEY=VALUE`（只给 stdio 服务器）和 `--bearer-token-env-var`（只给 streamable HTTP）。帮助里另有 `--oauth-client-id`、`--oauth-client-secret`、`--oauth-client-registration`、`--oauth-resource`。本文没有配过 OAuth 客户端。一个接入例子见 [Chrome DevTools MCP](../09-MCP与外部工具/06-Codex接入Chrome-DevTools-MCP-控制台网络与性能排查.md)。
 
-`codex features list` 每行三列：功能名、阶段、当前是否启用。2026-11-15 在 0.169.0 上重跑，这次输出 215 行。下面前五行和旧文相同，阶段和开关状态没有变；最后一行 `tui_workspace` 是这次多摘的，默认 false。这不是开启终端工作区的步骤：
+`codex features list` 每行三列：功能名、阶段、当前是否启用。2026-11-15 在 0.169.0 上是 215 行，当时摘下的 `tui_workspace` 是 `under development`、`false`。2026-12-05 在 0.174.0、独立空配置上重跑，输出 234 行。同一行变成：
+
+```text
+tui_workspace                            stable             true
+```
+
+这只说明空配置下开关的阶段和有效状态。宽终端上怎样把任务列表停在对话旁边，见 [Codex CLI 0.174.0](../12-官方工具与集成/43-Codex-CLI-0.174-终端用codex-cloud开Cloud对话-并排任务列表与tabbed-status.md)。下面五行是 0.169.0 那次摘录，2026-12-05 没有逐行再对：
 
 ```text
 hooks                                    stable             true
@@ -224,7 +250,6 @@ memories                                 stable             false
 standalone_web_search                    under development  false
 web_search_cached                        deprecated         false
 web_search_request                       deprecated         false
-tui_workspace                            under development  false
 ```
 
 `enable` / `disable` 会写进配置，对以后的会话生效。网页搜索的现行写法是顶层 `web_search`，不要再靠这两个 deprecated 开关。见 [网页搜索设置](../10-配置模型与权限安全/18-Codex网页搜索设置-cached-indexed-live与allowed_domains.md)。
@@ -275,7 +300,7 @@ tui_workspace                            under development  false
 
 | 命令 | 作用 |
 |---|---|
-| `codex --version` | 查看版本。本文环境是 `codex-cli 0.169.0` |
+| `codex --version` | 查看版本。2026-12-05 这次是 `codex-cli 0.174.0`。下文标成 0.169.0 或 0.166.0 的输出是当时的记录 |
 | `codex doctor` | 检查安装、配置、登录、运行环境、Git、终端、后台服务和会话目录 |
 | `codex doctor --summary` | 只看每项一行的摘要 |
 | `codex doctor --json` | 输出经过打码的 JSON 报告 |
@@ -357,7 +382,8 @@ codex resume --all
 ## 小结
 
 - 日常三个入口：`codex`（交互）、`codex exec`（非交互）、`codex resume --last`（继续）。给已经在跑的会话补消息，用 `codex queue`。
-- 0.169.0 要单独记住的是 `codex exec --trust` / `codex review --trust`。`codex queue --resume` 和 `codex doctor --network-only` 仍在帮助里。
-- 终端里的新入口：命令中心可以搜索旧任务；可选的终端工作区有多个 side chat；报告编辑器里 `Ctrl+S` 保存诊断 ZIP。按键和菜单以发布说明里写出的为准。
+- 0.174.0 要单独记住的是 `codex --cloud`、`codex resume --cloud` 和 `--env <ENV_ID>`。实验性子命令 `codex cloud` 仍在，用来浏览 Cloud 任务并把改动应用到本地。
+- `codex exec --trust` / `codex review --trust` 仍在。2026-12-05 的 `exec --help` 还能看到 `--trust`。`codex queue --resume` 和 `codex doctor --network-only` 的说明没有在这次逐条重读，仍按上文已核对过的帮助记录使用。
+- 终端里的界面：命令中心、工作区和 `/status` 的新报告见 0.174.0 专文。按键和菜单以发布说明里写出的为准。
 - 权限从严到宽：`-s read-only`，然后 `-s workspace-write` 加 `--add-dir`，再是 `danger-full-access`。`--approve-for-me` 单独使用。带 `dangerously` 的参数只在隔离环境里用。
 - 遇到问题先跑 `codex --version` 和 `codex doctor`，再查具体子命令的 `--help`。升级见 [更新与卸载](../01-安装与首次使用/12-Codex更新与卸载.md)。
