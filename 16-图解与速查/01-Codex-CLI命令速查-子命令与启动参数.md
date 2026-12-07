@@ -31,7 +31,7 @@ faq:
   - q: 为什么 codex exec 提示 Not inside a trusted directory？
     a: 这句是「当前目录不是 Git 仓库」。2026-12-05 在 0.174.0、一个非 Git 目录里，原文仍是 Not inside a trusted directory and --skip-git-repo-check was not specified.，退出码 1。项目配置和 MCP 没加载是另一句警告，那个要用 --trust，见正文。
   - q: codex mcp-server 命令去哪了？
-    a: 官方命令文档写明，codex mcp-server 和单独的 codex-mcp-server 程序已经移除，改用 codex app-server。2026-12-05 的 0.174.0 上，codex help mcp-server 输出 error: unrecognized subcommand 'mcp-server'，退出码 2。
+    a: "官方命令文档写明，codex mcp-server 和单独的 codex-mcp-server 程序已经移除，改用 codex app-server。2026-12-05 的 0.174.0 上，codex help mcp-server 输出 error: unrecognized subcommand 'mcp-server'，退出码 2。"
 ---
 
 # Codex CLI 命令速查：补上 0.174.0 的 codex --cloud、resume --cloud 和 --env，并核对现行子命令
