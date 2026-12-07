@@ -13,9 +13,9 @@
 | 顺序 | 内容 | 状态 |
 |---|---|---|
 | 1 | [Codex 安装教程：按 Windows、macOS、Linux 选 App、CLI 或 IDE](./01-安装路线总览.md) | 已发布 |
-| 2 | [macOS 安装 Codex App：下载、安装、首次登录与进入 Codex 工作区](./02-macOS安装Codex-App.md) | 已收入 |
+| 2 | [macOS 安装 Codex App：从官网下载整合了 Codex 的 ChatGPT 桌面端，确认 macOS 14 和芯片要求后再登录进入 Codex](./02-macOS安装Codex-App.md) | 已收入 |
 | 3 | [Windows 安装 Codex App：Microsoft Store、winget 和离线 MSIX，原生与 WSL2 怎么选](./03-Windows安装Codex-App.md) | 已上线 |
-| 4 | [macOS 安装 Codex CLI：官方脚本、npm、Homebrew，装完用 codex update 升级](./04-macOS安装Codex-CLI.md) | 已上线 |
+| 4 | [macOS 安装 Codex CLI：官方脚本、npm 或 Homebrew Cask 三选一，装完用 codex update 升级](./04-macOS安装Codex-CLI.md) | 已上线 |
 | 5 | [Windows 和 WSL 安装 Codex CLI：签名 PowerShell 安装脚本、npm 与 WSL2 怎么选](./05-Windows和WSL安装Codex-CLI.md) | 已上线 |
 | 6 | [VS Code、Cursor 和 Windsurf 安装 Codex：核对官方扩展 openai.chatgpt、登录与首次设置](./06-VS-Code和兼容编辑器安装Codex.md) | 已上线 |
 | 7 | [登录 Codex：ChatGPT 账号、API Key、Sign in another way 与凭据存储方式](./07-登录Codex.md) | 已上线 |

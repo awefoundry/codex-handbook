@@ -54,3 +54,4 @@
 - [Codex 帮你写可审查的 Commit 和 PR：按主题拆分提交、commit Skill、/review 自查与 PR 描述模板](./05-怎样写出可审查的Commit和PR-范围验证证据与风险.md)
 - [Codex 本地代码审查：用 /review 与 codex review 审未提交改动、分支和单个 commit](./07-Codex本地代码审查-review命令与codex-review.md)
 - [Codex 审查 GitLab 合并请求：@codex review、自动审查、自建 GitLab 服务账号与 AGENTS.md 审查规则](./09-Codex审查GitLab合并请求-自动审查与AGENTS.md审查规则.md)
+- [Codex Code Review 自定义规则：把仓库里反复出现的审查意见写进 AGENTS.md，审查时按规则指出问题并引用依据](./10-Codex-Code-Review自定义规则-把仓库约定写进AGENTS.md并在审查时引用.md)（2026-12-07。按开发者博客和 GitHub 审查说明整理。博客引用的 AGENTS.md 是提交 5c18cc0；当天 main 根目录已经没有这份文件。没有对真实 PR 跑过审查，没有新增图片）
