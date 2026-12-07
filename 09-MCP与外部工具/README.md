@@ -24,7 +24,7 @@
 
 - [Codex 接入 Chrome DevTools MCP：读控制台、网络请求和性能轨迹，再装官方 7 个 Skills 和 chrome-devtools CLI](./06-Codex接入Chrome-DevTools-MCP-控制台网络与性能排查.md)
 - [Codex 安装第三方 Skill 前先扫描：用 NVIDIA SkillSpector 查提示注入和数据外泄](./07-Codex用SkillSpector扫描第三方Skill-提示注入与数据外泄检查.md)
-- [Codex 安装 OpenAI Developers 插件：安全创建 API Key、写入 .env.local 与排查 API 报错](./08-Codex安装OpenAI-Developers插件-创建API-Key与排查API报错.md)
+- [Codex 安装 OpenAI Developers 插件（2026-12 更新）：创建 API Key、把旧应用迁移到 Responses API、排查 API 报错](./08-Codex安装OpenAI-Developers插件-创建API-Key与排查API报错.md)
 - [Codex 安装 agent-skills 插件：用 codex plugin 装上 Addy Osmani 的 25 个工程 Skill](./09-Codex安装agent-skills插件-25个工程Skill怎么用.md)
 - [Codex 安装 Google EGM 插件：先写设计文档，再让零上下文子代理审稿](./10-Codex安装Google-EGM插件-设计文档与子代理审稿.md)
 - [Codex 接入 Mobile MCP：让 Codex 操作 iOS 模拟器、Android 模拟器和真机](./11-Codex接入Mobile-MCP-操作iOS模拟器与Android设备.md)（第三方项目 mobile-next/mobile-mcp，不是 OpenAI 官方服务器）
@@ -50,3 +50,6 @@
 - [Codex 安装 Compound Engineering 插件：用 codex plugin marketplace add 装好 38 个 Skills，按头脑风暴、计划、实现、审查、沉淀走一轮](./31-Codex安装Compound-Engineering插件-装好38个Skills走完头脑风暴计划实现审查与沉淀.md)（第三方项目 EveryInc/compound-engineering-plugin，MIT。CLI 0.172.0 上装过 compound-engineering 3.38.3，skills 目录 38 个。没有在会话里跑技能，没有配图）
 - [Codex 安装 ffmpeg-skill：用 npx 或插件市场装好本地剪辑 Skill，让 Codex 剪片、加字幕、导出竖屏并自己检查成片](./32-Codex安装ffmpeg-skill-本地剪视频加字幕导出竖屏并自检成片.md)（第三方项目 kajisho5/ffmpeg-skill，MIT。CLI 0.172.0 上未登录装了插件 4.27.0，并用 npx --codex 装进独立 HOME。doctor 退出码 0。没有在会话里剪片，没有配图）
 - [Codex 接入 CodeGraph：用 codegraph install 装好 MCP，建本地代码图谱，让 Codex 一次 codegraph_explore 就查清调用路径和影响范围](./33-Codex接入CodeGraph-用codegraph-install装好MCP建本地代码图谱并查调用路径与影响范围.md)（第三方项目 colbymchenry/codegraph，MIT。2026-11-30 GitHub API 为 79,170 star。Linux、独立 HOME 与 CODEX_HOME、未登录，npm 装了 1.6.5，跑了 `--print-config codex` 和 `install --yes`。对 gin 的浅克隆跑了 `init` 和 `explore`。没有打开 Codex 会话，没有新增图片）
+- [Codex 安装 wshobson/agents 插件市场：用 codex plugin marketplace add 装好原生技能插件，分清原生安装和生成安装两条路线](./34-Codex安装wshobson-agents插件市场-用codex-plugin-marketplace-add装原生技能插件并分清生成安装路线.md)（第三方项目 wshobson/agents，MIT。2026-12-01 GitHub API 为 43,088 star。Linux、独立 HOME 与 CODEX_HOME、未登录，`codex-cli 0.172.0` 上跑了 `plugin marketplace add` 和 `plugin add`，装上 python-development 1.2.4。原生清单 52 个。`prompt-input` 列出 16 个技能。没有打开交互会话调用技能，没有跑 `make generate`，没有新增图片）
+- [Codex SVG & 3D Design 插件怎么用：先让 GPT Image 出参考图，再做可编辑图标、SVG 动画和 3D 场景](./35-Codex-SVG与3D-Design插件-用GPT-Image参考图做可编辑图标-SVG动画与3D场景.md)（官方插件。2026-12-02 阅读了指南和 Plugins 文档。GitHub API 列出的 openai/plugins `plugins/` 目录里没有这个插件，没有安装，没有打开桌面端，没有新增图片）
+- [Codex 安装 planning-with-files：用 Skill 加 Hooks 让长任务把计划、发现和进度写进 task_plan.md](./36-Codex安装planning-with-files-用Skill加Hooks让长任务把计划发现和进度写进task_plan-md.md)（第三方项目 OthmanAdi/planning-with-files，MIT。2026-12-03 GitHub API 为 28,340 star。Linux、独立 HOME 与 CODEX_HOME、未登录，codex-cli 0.173.0 上按 docs/codex.md 把 Skill 和 Hook 复制进空 Git 仓库，并执行了 `codex plugin marketplace add` 与 `codex plugin add`。`prompt-input` 列出了这个 Skill。没有打开会话，没有在 /hooks 里点信任，没有新增图片）
