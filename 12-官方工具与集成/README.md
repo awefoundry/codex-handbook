@@ -16,7 +16,7 @@
 
 - [Codex 远程连接：用手机或另一台电脑控制 Mac / Windows，SSH 远程项目和跨设备交接](./01-Codex远程控制另一台Mac.md)
 - [Codex 浏览器操作与登录态：内置浏览器、浏览器扩展和 Computer Use 怎么选](./02-Codex浏览器操作与登录态功能.md)
-- [Codex 使用 Computer Use 操作桌面应用：安装授权、Win/macOS 差异，以及高风险场景的停手规则](./03-Codex使用Computer-Use操作桌面应用.md)
+- [Codex 使用 Computer Use 操作桌面应用：按现行文档完成授权，视觉判断任务改用 GPT-6.2 Astra](./03-Codex使用Computer-Use操作桌面应用.md)（2026-12-07 按 Computer Use 文档改了推荐模型和 Settings > Computer use 的 Any App。2026-10 的插件页截图保留。没有新增图片）
 - [Codex 连接 Sentry 排查线上错误：官方插件、远程 MCP 和自建 Sentry 三种接法](./04-Codex连接Sentry排查线上错误.md)
 - [Codex 桌宠怎么用：桌面端悬浮宠物、终端宠物和网页宠物怎么选，/pet 开关、状态提示和自制 hatch-pet 宠物](./05-Codex创建自定义桌宠.md)
 - [Codex 定时任务（Scheduled tasks）怎么用：创建、查看结果，以及和 codex exec + cron 怎么分工](./06-Codex-Automations定时任务.md)

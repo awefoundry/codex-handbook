@@ -1,9 +1,9 @@
 ---
 id: macos-install-codex-app
-title: macOS 安装 Codex App：下载、安装、首次登录与进入 Codex 工作区
+title: "macOS 安装 Codex App：从官网下载整合了 Codex 的 ChatGPT 桌面端，确认 macOS 14 和芯片要求后再登录进入 Codex"
 seo_title: macOS 安装 Codex App：官方下载、拖入应用程序与首次登录
-description: 在 Mac 上从 chatgpt.com/download 安装整合了 Codex 的 ChatGPT 桌面端：核对 macOS 14 与芯片、安装到「应用程序」、用 ChatGPT 登录，再切换到 Codex 并打开本地文件夹。本稿未在真机 Mac 复验，配图待补。
-lede: Codex 已并入 ChatGPT 桌面端。在 Mac 上只要走官方下载、装进「应用程序」、完成浏览器登录，就能进 Codex 工作区打开本地项目。
+description: "在 Mac 上从 chatgpt.com/download 安装整合了 Codex 的 ChatGPT 桌面端。先确认 macOS 14 和 Apple Silicon 或 Intel，再用 ChatGPT 账号登录，进入 Codex 并打开本地文件夹。旧桌面端会改名为 ChatGPT Classic。"
+lede: "第一次安装，从 chatgpt.com/download 下载新的 ChatGPT 桌面端。Codex 在这个应用里面，不必再找一份独立的 Codex 安装包。"
 url: /guides/macos-install-codex-app
 status: published
 section: guides
@@ -17,160 +17,150 @@ order: 2
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-22
-date_modified: 2026-10-22
+date_modified: 2026-12-07
+verified_on: 2026-12-07
 official_ref: https://help.openai.com/en/articles/9275200-downloading-the-chatgpt-macos-app
-keywords: [macOS 安装 Codex, Codex App 安装, ChatGPT 桌面端 macOS, Codex 首次登录, 打开本地文件夹]
-related: [login-codex, open-first-local-project, app-cli-ide-cloud-choice, desktop-crashpad-disk-space]
+keywords: [macOS 安装 Codex, ChatGPT 桌面端 macOS, ChatGPT Classic, Codex App 安装, 打开本地文件夹]
+related: [deng-lu-codex, da-kai-di-yi-ge-ben-di-xiang-mu, codex-install-path-overview, desktop-crashpad-disk-space, codex-computer-use-desktop-apps]
 howto: true
 faq:
-  - q: 现在还有单独的「Codex App」安装包吗？
-    a: 没有必要再找旧的独立 Codex 安装包。自 2026-07-09 起，Codex 已并入 ChatGPT 桌面端（macOS／Windows）。已有 Codex 用户按应用内更新即可；首次安装从 chatgpt.com/download 下载新的 ChatGPT 桌面端，登录后在左上角切到 Codex。
-  - q: 必须用付费套餐才能装桌面端吗？
-    a: 官方说明更新后的桌面端可在各 ChatGPT 套餐使用（含 Free），但可用模型、额度与部分能力仍随套餐、工作区与 rollout 变化。能打开应用不等于某项 Codex 云功能一定可用。
-  - q: 登录要用 API Key 还是 ChatGPT？
-    a: 第一次本地练习优先用 ChatGPT 登录（未登录页选 Continue to sign in，走浏览器授权）。需要按量计费时再选 Sign in another way 填 API Key；API Key 路径下部分依赖 ChatGPT 工作区／云服务的功能会受限或不可用。
+  - q: 现在还有单独的 Codex App 安装包要下载吗？
+    a: 帮助中心写，自 7 月 9 日起新的 ChatGPT 桌面端把 Chat、Work 和 Codex 放在一起。已经装了 Codex 应用的，按应用内更新，更新后会变成这个新桌面端。第一次安装从 chatgpt.com/download 下载。
+  - q: 下载页有没有要求先买某个套餐？
+    a: 2026-12-07 打开的 macOS 下载说明没有把付费套餐写成下载条件。登录之后能用哪些能力，以 Pricing 的功能表和账号里实际出现的入口为准。功能表把桌面端本地对话列在 Plus、Pro、Business、Enterprise／Education 和 API Key，表上没有 Free 和 Go 这两列。
+  - q: 登录用 ChatGPT 还是 API Key？
+    a: 第一次做本地练习，用 ChatGPT。未登录页选择 Continue to sign in，在浏览器里完成授权。要按量计费时，选择 Sign in another way，输入 API Key 再点 Continue。API Key 可以做本地 Codex，依赖 ChatGPT 工作区或云服务的能力会受限或不可用。
+  - q: 同时看到 ChatGPT 和 ChatGPT Classic 是不是装错了？
+    a: 帮助中心写，新应用可能和旧桌面端并存。新的叫 ChatGPT，含 Chat、Work 和 Codex。旧的改称 ChatGPT Classic，仍会收到模型更新、缺陷修复、安全补丁，以及它已有的 Enterprise 能力。新的 agent 能力可能只在新应用里。
 ---
 
-# macOS 安装 Codex App：下载、安装、首次登录与进入 Codex 工作区
+# macOS 安装 Codex App：从官网下载整合了 Codex 的 ChatGPT 桌面端，确认 macOS 14 和芯片要求后再登录进入 Codex
 
 > 本文在线版：[codexguide.io/guides/macos-install-codex-app](https://codexguide.io/guides/macos-install-codex-app)
 
-> 核对依据：OpenAI Help Center《[Downloading the ChatGPT macOS app](https://help.openai.com/en/articles/9275200-downloading-the-chatgpt-macos-app)》《[Moving to the new ChatGPT desktop app](https://help.openai.com/en/articles/20001276-moving-to-the-new-chatgpt-desktop-app)》；learn.chatgpt.com《[ChatGPT desktop app](https://learn.chatgpt.com/docs/app)》《[Authentication](https://learn.chatgpt.com/docs/auth)》《[Projects and chats](https://learn.chatgpt.com/docs/projects)》《[Commands](https://learn.chatgpt.com/docs/reference/commands)》；changelog 中 2026-07-09「Use Codex in the ChatGPT desktop app」说明。**本预览在 Linux 箱完成，没有真机 macOS 截图与安装包形态复验**。下文不编造未见于官方文档的菜单文案；安装包若为磁盘映像，按 macOS 常见「拖入应用程序」流程描述，以你本机下载结果为准。
+> 核对依据：2026-12-07 打开的帮助中心 [Downloading the ChatGPT macOS app](https://help.openai.com/en/articles/9275200-downloading-the-chatgpt-macos-app) 和 [Moving to the new ChatGPT desktop app](https://help.openai.com/en/articles/20001276-moving-to-the-new-chatgpt-desktop-app)。两页都显示 Updated: 5 days ago，页面没有给出日历日期，本文不把「5 days ago」换算成某一天。[ChatGPT desktop app](https://learn.chatgpt.com/docs/app)、[Quickstart](https://learn.chatgpt.com/docs/quickstart)、[Authentication](https://learn.chatgpt.com/docs/auth)、[Projects and chats](https://learn.chatgpt.com/docs/projects)、[Commands](https://learn.chatgpt.com/docs/reference/commands) 和 [Pricing](https://learn.chatgpt.com/docs/pricing) 同一天打开。写作环境没有 Mac，没有下载安装包，没有新增截图。菜单名称只使用这些页面上出现的英文。
 
-你要在 Mac 上用 Codex 改本地代码，入口已经不是「再找一个叫 Codex 的独立安装包」，而是 **ChatGPT 桌面端里的 Codex 视图**。这篇只覆盖一条线：官方下载 → 装到「应用程序」→ 首次启动与系统提示 → ChatGPT 登录 → 切到 Codex → 打开本地文件夹并确认能开新对话。登录细节、排障清单与「第一次改文件」分别交给同目录的登录文与项目文。
+你要在 Mac 上用 Codex 改本地代码。当前入口是 **ChatGPT 桌面端里的 Codex**。这篇只走一条线：确认系统要求，从官方页面下载，安装并登录，切到 Codex，打开本地文件夹。四种入口怎么选，见 [Codex App、CLI、IDE 和 Cloud 怎么选](../00-从这里开始/05-App-CLI-IDE和Cloud怎么选.md)。登录细节见 [登录 Codex](./07-登录Codex.md)。
 
-## 完成后你可以
+## 先说结论
 
-- 从官方域名拿到适合本机芯片的安装包，并装进「应用程序」；
-- 用 ChatGPT 账号完成桌面端登录，并进入 Codex 视图；
-- 打开（或创建）本地项目文件夹，确认可以开始新对话。
+第一次安装，打开 [chatgpt.com/download](https://chatgpt.com/download/)，下载新的 ChatGPT 桌面端。帮助中心写，自 7 月 9 日起这个应用把 Chat、Work 和 Codex 放在一起，并用于 agent 能力和 Codex。不必再找一份名叫 Codex 的独立安装包。
 
-## 安装前检查
+已经装着旧 Codex 应用的，按应用内更新。更新后它会变成带 Chat、Work 和 Codex 的新桌面端。
 
-对照官方系统要求（Help Center 与系统要求页一致）：
+## 安装前核对系统要求
+
+帮助中心的系统要求是：
 
 | 项 | 要求 |
-|---|---|
-| 系统 | **macOS 14** 及以上；官方写明不会为更旧系统出兼容版 |
-| 芯片 | **Apple Silicon（M1 或更新）** 或 **Intel** |
-| 账号 | 可用的 ChatGPT 账号；公司／学校工作区以管理员开通的权限为准 |
-| 网络 | 能访问 `chatgpt.com`（下载与浏览器登录都需要） |
-| 磁盘 | 留出足够空间装应用与后续会话／工作区数据；磁盘异常暴涨见 Crashpad 排查文 |
+| --- | --- |
+| 系统 | **macOS 14** |
+| 芯片 | **Apple Silicon（M1 或更好）**，或 **Intel** |
+| 安装包 | 安装器按本机是 Apple silicon 还是 Intel 选择对应版本 |
+| 下载 | [https://chatgpt.com/download/](https://chatgpt.com/download/) |
 
-在「关于本机」里确认版本与芯片。下载页会按芯片给出对应安装包，**不要**从网盘、论坛附件或「破解包」安装。
+该页没有写「不为更旧系统提供兼容版」，本文也不补这句。下载前在「关于本机」里看系统和芯片。只从 `chatgpt.com` 下载，不用网盘或来路不明的安装包。
 
-若你以前装过独立 **Codex App**：按应用内更新即可；更新后它会变成带 Chat、Work 与 Codex 的新 ChatGPT 桌面端，既有 Codex 对话与项目应保留，且会为既有 Codex 用户默认打开 Codex。可在设置里继续把 Codex 设为打开时的默认视图，并选用 Codex 应用图标（见《Moving to the new ChatGPT desktop app》）。
+下载说明没有把某个付费套餐写成下载条件。登录之后能做什么，看 [Pricing](https://learn.chatgpt.com/docs/pricing)。2026-12-07 的功能表列是 Plus、Pro、Business、Enterprise／Education 和 API Key，没有 Free 和 Go。表中 “ChatGPT desktop app for local chats” 在这五列都是 available。Free 和 Go 的价格卡片写的是在桌面端使用 GPT-6 Luna、Standard 速度，并注明 subject to rollout；Plus 的卡片则写了 Codex 出现在网页、CLI、IDE 扩展和 iOS。能打开应用，和菜单里有没有某项 Codex 能力，是两件事。
 
-若本机已有旧版 **ChatGPT** 桌面端：应用内可能提示下载新版；新旧可能并存——新版叫 **ChatGPT**（含 Chat／Work／Codex），旧版改称 **ChatGPT Classic**，仍获支持，但新的 agent 能力通常只在新版。
+磁盘被桌面端异常占满时，先看 [Codex 桌面端占满磁盘](../15-故障排查与常见问题/02-Codex桌面端占满磁盘-Crashpad崩溃转储排查与清理.md)。这不是下载页上的系统要求。
 
-## 第一步：只从官方入口下载
+## 已经装着旧应用时怎么过渡
 
-1. 用浏览器打开 [https://chatgpt.com/download/](https://chatgpt.com/download/)。
-2. **先看地址栏域名**是 `chatgpt.com`（或其官方跳转），再点 macOS 下载。
-3. 官方说明：下载页会检测本机是 Apple Silicon 还是 Intel，并提供对应安装包。
+[Moving to the new ChatGPT desktop app](https://help.openai.com/en/articles/20001276-moving-to-the-new-chatgpt-desktop-app) 按你现在用的应用分开写。
 
-同页也会提到：已有 Codex App 的用户可更新到 ChatGPT 并打开 Codex。不要改用第三方「镜像站」或不明 `.dmg`／`.pkg`。
+**已经在用 Codex 应用。** 照常更新。更新后它成为带 Chat、Work 和 Codex 的新 ChatGPT 桌面端。已有的 Codex 对话和项目应保留。对已有 Codex 用户，更新后的应用会打开在 Codex。可以在设置里继续把 Codex 当作打开时的默认视图，并选用 Codex 应用图标。
 
-备用说明入口：[Downloading the ChatGPT macOS app](https://help.openai.com/en/articles/9275200-downloading-the-chatgpt-macos-app)。桌面端总览与四步上手：[ChatGPT desktop app](https://learn.chatgpt.com/docs/app)。
+**已经在用旧的 ChatGPT 桌面端。** 按应用内提示下载新的 ChatGPT 桌面端，再用同一个 ChatGPT 账号登录。新应用可能和当前应用装在一起。两边都在时：
 
-## 第二步：安装到「应用程序」并首次启动
+- **ChatGPT**：新应用。Chat 和 Work 在 ChatGPT 下面，另外还有 Codex。
+- **ChatGPT Classic**：先前的 ChatGPT 桌面端。可以继续用，发布时不要求迁移。它继续收到模型更新、缺陷修复、安全补丁，以及它已有的 Enterprise 能力。新的 agent 能力可能只在新应用里。
 
-OpenAI 文档要求「Install the ChatGPT desktop app」，但**没有逐步截图式的 Finder 操作说明**。在 macOS 上，官方下载得到的常见形态是可打开的安装包／磁盘映像；按本机提示完成安装即可。若打开后看到应用图标和「应用程序」文件夹（或等价提示），按 macOS 常规做法：
+**第一次安装。** 下载对应系统的 ChatGPT 桌面端，打开并登录。该页还写了预装在某些 Lenovo Windows 电脑上的情况，与 Mac 无关。
 
-1. 把 **ChatGPT** 应用拖入 **「应用程序」**（Applications）；
-2. 弹出／卸载临时磁盘映像（若有）；
-3. 从 **「应用程序」**（或 Launchpad）启动，**不要**长期从「下载」文件夹或未弹出的映像里直接开——否则更新与权限路径容易乱。
+同一页对桌面导航的说明是：在桌面端从菜单选择 ChatGPT 或 Codex。在 ChatGPT 里，用开关选择 Chat 或 Work。Chat 和 Work 的对话一起出现在 Recents。Codex 仍是单独的视图，历史和 ChatGPT 分开。这次导航更新不改变工作区已有的访问权限、安全设置、治理或计费模型。Codex 不能在网页或手机上被选为一种模式；支持的桌面 Codex 对话可以从 ChatGPT 手机应用的 Remote 标签打开。本文没有手机，没有打开过这个标签。
 
-首次从「应用程序」打开时，macOS 可能弹出「是否打开从互联网下载的应用」一类确认。这是系统对已下载软件的常规检查，**不是** OpenAI 单独文档里的 Gatekeeper 排障手册。处理原则：
+## 下载、安装、登录，再进入 Codex
 
-- 确认安装包来自上面的官方下载页，再选择打开；
-- **不要**为了「装上」而去关系统完整性保护，或对不明来源执行去隔离属性一类命令；
-- 若系统明确拦截且你无法确认来源，删掉文件，重新从 `chatgpt.com/download` 下载。
+官方上手是四步：安装桌面端、登录、选择工作位置、发出第一条消息。下面按 macOS 写成可核对的顺序。
 
-本预览**未**在真机复验当前安装包扩展名、窗口文案与是否仍为「拖入 Applications」；以你下载到的界面为准。验证通过后可把截图补进知识库图片目录（打码邮箱与本机用户名）。
+### 1. 只从官方入口下载
 
-## 第三步：用 ChatGPT 登录
+1. 浏览器打开 [https://chatgpt.com/download/](https://chatgpt.com/download/)。
+2. 先看地址栏是 `chatgpt.com`，再下载 macOS 版本。
+3. 帮助中心写，安装器会按 Apple silicon 或 Intel 选择对应版本。
 
-官方 Authentication 对桌面端写得很短：
+说明页：[Downloading the ChatGPT macOS app](https://help.openai.com/en/articles/9275200-downloading-the-chatgpt-macos-app)。桌面端总览：[ChatGPT desktop app](https://learn.chatgpt.com/docs/app)。
 
-1. 打开应用后，在未登录页选择 **Continue to sign in**；
-2. 系统浏览器打开 ChatGPT 登录流程；
-3. 在浏览器完成登录／授权后，回到原来的桌面应用窗口；
-4. 确认应用不再停在登录页。
+帮助中心和桌面端文档都要求安装 ChatGPT 桌面端，没有逐步写出 Finder 里的点击。本文没有 Mac，没有看到当前安装包是磁盘映像、压缩包还是别的格式，也不把「拖进应用程序」写成官方页面上的按钮文案。若安装包打开后是 macOS 常见的磁盘映像，并且画面上有应用图标和「应用程序」，按画面提示把 **ChatGPT** 放进「应用程序」，再从「应用程序」或 Launchpad 启动。系统若询问是否打开从互联网下载的应用，先确认文件来自上面的下载页，再决定打开。不要为了装上而关闭系统完整性保护，也不要对来路不明的文件去掉隔离属性。
 
-也可以用 **Sign in another way** 输入 API Key（按 Platform 用量计费）。第一次完成本地练习，优先 ChatGPT 登录，不必为了「能打开」单独建 Key。API Key 可用于本地 Codex，但依赖 ChatGPT 工作区或云服务的能力可能受限；对照 [Authentication](https://learn.chatgpt.com/docs/auth) 与 Feature availability。
+### 2. 用 ChatGPT 登录
 
-登录成功只说明凭据有效。工作区角色、席位、模型开关与额度仍可能挡住部分功能——那是权限／套餐问题，不是「没装上」。
+[Authentication](https://learn.chatgpt.com/docs/auth) 对桌面端的 ChatGPT 登录写的是：
 
-浏览器已成功、应用仍像未登录时：切回原窗口，必要时完全退出再开；不要反复新开登录页，也不要复制地址栏里的回调参数到聊天里。更细的表见[登录 Codex](./07-登录Codex.md)与[安装登录常见问题](./13-安装登录常见问题.md)。
+1. 在未登录页面选择 **Continue to sign in**。
+2. 系统浏览器打开登录流程。
+3. 在浏览器完成登录后，凭据回到应用。
 
-## 第四步：进入 Codex 工作区
+要用 API Key：在未登录页面选择 **Sign in another way**，输入密钥，再选择 **Continue**。密钥从 OpenAI 平台控制台获取。API Key 按平台价格计费，可以做本地 Codex；依赖 ChatGPT 工作区或云服务的能力会受限或不可用。第一次完成本地练习，用 ChatGPT 登录即可。
 
-桌面端左上角（或产品选择器）在 **ChatGPT** 与 **Codex** 之间切换。官方上手步骤：
+登录成功只说明凭据有效。工作区角色、席位和模型开关仍可能挡住部分功能。浏览器里已经成功、应用仍停在登录页时，回到原来的应用窗口；仍不对就完全退出再开。不要把地址栏里的回调参数贴到聊天里。更细的分支见 [登录 Codex](./07-登录Codex.md) 和 [安装登录常见问题](./13-安装登录常见问题.md)。
 
-1. 选择 **Codex**（软件开发、本地文件、仓库与开发者工具视图）；
-2. 在 Codex 里从 **New chat** 开始；需要快捷提问时，指向 New chat 右侧的 **Quick chat**（若界面提供）；
-3. 若要做文档／演示／表格等交付物，选 ChatGPT 再在顶部切换到 **Work**；普通问答用 Chat。Codex 历史与 ChatGPT 历史分开。
+Authentication 还写，桌面端、CLI 和 IDE 扩展登录后都会缓存凭据。CLI 和扩展共用这一份缓存，从其中一端退出后，下次再开 CLI 或扩展需要重新登录。该页没有写「从桌面端退出会清除 CLI 的登录」。
 
-快捷键参考（以[Commands](https://learn.chatgpt.com/docs/reference/commands) 为准，版本可能调整）：在 Chat／Work／Codex 之间可用 `⌃ + 1`／`2`／`3` 切换；Codex 与 Work 下 **打开文件夹** 为 `⌘ + O`。
+### 3. 进入 Codex，并打开本地文件夹
 
-已有 Codex 用户更新后，应用可能默认停在 Codex；也可在设置里保持 Codex 为打开时的默认视图。
+[Quickstart](https://learn.chatgpt.com/docs/quickstart) 和桌面端文档的第一条消息是：
 
-## 第五步：打开本地文件夹并做一次可用性检查
+1. 做软件开发、需要代码库和开发工具时，从 ChatGPT 下拉菜单选择 **Codex**。
+2. 在 Codex 里从 **New chat** 开始。要快速提问时，指向 New chat，再选择它右侧的 **Quick chat** 图标。
+3. 做文档、演示、表格、Sites 这类交付物时，选择 ChatGPT，再在新对话页顶部、输入框上方切到 **Work**。普通问答选择 Chat。
 
-官方「Choose where to work」：开始对话、创建项目，或 **打开文件夹**。ChatGPT／Codex 会使用你选定位置中的文件与上下文。
+[Commands](https://learn.chatgpt.com/docs/reference/commands) 里，按界面上显示的顺序在 Chat、Work、Codex 之间切换是 **⌃+1**、**⌃+2**、**⌃+3**。Codex 和 Work 下打开文件夹是 **⌘+O**。同一张表把 Quick chat 快捷键 **⌘+⌥+N** 标成 ChatGPT only。本文不把这个快捷键写成 Codex 里 Quick chat 图标的按键。
 
-在 Codex 侧建议按这个最小验证（只读意图即可，本课不要求真改仓库）：
+选择工作位置时，可以开始一次对话、创建一个项目，或打开一个文件夹。ChatGPT 可以使用你选定位置里的文件和上下文。Quickstart 写，选定的文件夹可以被读取和修改。
 
-1. 用 `⌘ + O`（或界面提供的打开文件夹／本地项目入口）选一个你有权访问的目录——练习目录或任意非敏感仓库；
-2. 或先建／打开一个 **local project**，在项目菜单里 **Edit project** → **Add folder** 挂上文件夹；需要时把主工作目录设为 **Make primary**（新对话默认目录，也是 Git 与自动发现 `AGENTS.md`、skills、`config.toml` 的默认位置）；
-3. 在 Codex 开 **New chat**，发一条不会改文件的确认，例如：「只列出当前工作区顶层目录名，不要修改任何文件」；
-4. 能看到回复，且应用能引用该文件夹上下文，即安装＋登录＋工作区这条链路打通。
+[Projects and chats](https://learn.chatgpt.com/docs/projects) 对本地项目的文件夹写的是：
 
-本地项目可以挂多个相关文件夹；无关仓库请分项目，避免一次授权过大范围。沙箱与审批决定命令实际能读／写／联网的范围——安装完成不等于已开「Full access」。需要改权限时再读权限／沙箱专题，不要在本课为了「验证成功」一把放开。
+1. 打开项目菜单，选择 **Edit project**。
+2. 选择 **Add folder** 可以挂上多个文件夹。每个挂上的文件夹都可以被读取和修改。
+3. 要改默认工作目录，指向一个文件夹，选择 **Make primary**。
 
-**Computer Use**（操纵其他 App 的图形界面）是另一步：官方要求在插件里启用，并在 macOS 上按提示授予 **屏幕录制** 与 **辅助功能**。普通「打开文件夹写代码」不依赖这两项；没有提示就不必预先打开系统隐私开关。
+新对话从主文件夹开始。Codex 也把这个文件夹当作 Git 操作，以及自动发现 `AGENTS.md`、skills 和 `config.toml` 的默认位置。次要文件夹仍可搜索、读取和编辑，但不会从那里自动发现这些项目文件。无关的仓库分成不同项目。远程项目目前只支持一个文件夹。
 
-## 常见问题（安装阶段）
+装完之后的最小检查，用一条明确不改文件的消息即可，例如：「只列出当前工作区顶层目录名，不要修改任何文件。」能得到回复，并且回复用的是你打开的那个文件夹，这条安装、登录、工作位置的链路就通了。沙箱和审批仍决定命令能读、能写、能联网的范围。安装完成不等于已经打开最大权限。
+
+**Computer Use** 是另一步。2026-12-07 的文档把安装主路径写成：在 Work 或 Codex 里打开 **Settings > Computer use**，在 **Control** 下找到 **Any App**。普通的打开文件夹和改代码不依赖屏幕录制或辅助功能。没有要操作其他图形应用时，不必预先打开这两项系统权限。步骤和限制见 [Codex 使用 Computer Use 操作桌面应用](../12-官方工具与集成/03-Codex使用Computer-Use操作桌面应用.md)。
+
+## 常见问题
 
 | 现象 | 先做什么 |
-|---|---|
-| 找不到「Codex」独立安装包 | 改下 ChatGPT 桌面端；登录后切到 Codex |
-| 下载页芯片选错／打不开 | 回官方下载页让其自动检测；确认 macOS ≥ 14 |
-| 应用在「下载」里能开、装完却怪 | 挪到「应用程序」再开；清掉旧快捷方式 |
-| 浏览器登录成功，桌面仍未登录 | 切回原窗口；退出重开；仍失败见登录文 |
-| 能聊天，不能读本地目录 | 是否已 open folder／挂上 local project；看审批与沙箱，不是重装 |
-| 同时看到 ChatGPT 与 ChatGPT Classic | 预期行为；新 agent／Codex 整合能力用新版 ChatGPT |
-| 磁盘被桌面端撑满 | 先查 Crashpad pending，见磁盘排查文，勿先整目录删除 |
-
-## 和 CLI／IDE 怎么选（一句话）
-
-桌面端适合并行项目、内置审阅与本机文件夹工作区；终端自动化用 CLI；已在编辑器里写代码可用 IDE 扩展。三者登录方式都支持 ChatGPT 与 API Key，但 **CLI 与 IDE 共用一套本地登录缓存**，与桌面端会话管理并不完全同一套 UI。入口对比见[App、CLI、IDE 和 Cloud 怎么选](../00-从这里开始/05-App-CLI-IDE和Cloud怎么选.md)。
+| --- | --- |
+| 找不到名为 Codex 的独立安装包 | 改下 ChatGPT 桌面端，登录后从菜单进入 Codex |
+| 安装包和本机芯片对不上 | 回到 chatgpt.com/download，让安装器选择版本，并确认系统是 macOS 14 |
+| 浏览器登录成功，桌面端仍像未登录 | 回到原来的应用窗口；完全退出再开。仍失败看登录文 |
+| 能聊天，读不到本地目录 | 是否已经打开文件夹，或在本地项目里 Add folder。接着看审批和沙箱 |
+| 同时看到 ChatGPT 和 ChatGPT Classic | 帮助中心写这是新旧并存。要用 Codex 和较新的 agent 能力时，打开新的 ChatGPT |
+| 磁盘被桌面端撑满 | 先看 Crashpad 一文，不要先删整个数据目录 |
 
 ## 完成检查
 
-- [ ] 安装包来自 `chatgpt.com/download`，应用位于「应用程序」；
-- [ ] 已用 ChatGPT（或你明确需要的 API Key）登录，桌面端离开登录页；
-- [ ] 已切换到 **Codex**，并能 **New chat**；
-- [ ] 已打开或挂载本地文件夹，只读确认任务有回复；
-- [ ] 知道下一步是登录排障或「打开第一个本地项目」，而不是反复重装。
-
-## 下一步
-
-- [登录 Codex](./07-登录Codex.md)（`/guides/deng-lu-codex`）
-- [打开第一个本地项目](./08-打开第一个本地项目.md)
-- [安装登录常见问题](./13-安装登录常见问题.md)
-- [Codex 桌面端占满磁盘（Crashpad）](../15-故障排查与常见问题/02-Codex桌面端占满磁盘-Crashpad崩溃转储排查与清理.md)（若存储异常）
-- Windows 用户改看同目录《Windows 安装 Codex App》；只要终端可用时，可另装 CLI 作备选入口
+- [ ] 安装包来自 `chatgpt.com/download`，系统和芯片符合 macOS 14，以及 Apple Silicon（M1 或更好）或 Intel。
+- [ ] 已用 ChatGPT 登录，或你明确改用了 API Key。应用离开了登录页。
+- [ ] 已从菜单进入 **Codex**，并能开始 **New chat**。
+- [ ] 已打开文件夹，或给本地项目 **Add folder**。一条不改文件的消息有回复。
+- [ ] 知道下一步是 [打开第一个本地项目](./08-打开第一个本地项目.md)，或在登录失败时看 [安装登录常见问题](./13-安装登录常见问题.md)。
 
 ## 参考资料
 
 - [Downloading the ChatGPT macOS app](https://help.openai.com/en/articles/9275200-downloading-the-chatgpt-macos-app)
 - [Moving to the new ChatGPT desktop app](https://help.openai.com/en/articles/20001276-moving-to-the-new-chatgpt-desktop-app)
 - [ChatGPT desktop app](https://learn.chatgpt.com/docs/app)
+- [Quickstart](https://learn.chatgpt.com/docs/quickstart)
 - [Authentication](https://learn.chatgpt.com/docs/auth)
 - [Projects and chats](https://learn.chatgpt.com/docs/projects)
-- [Commands（含 Open folder ⌘O）](https://learn.chatgpt.com/docs/reference/commands)
+- [Commands](https://learn.chatgpt.com/docs/reference/commands)
+- [Pricing](https://learn.chatgpt.com/docs/pricing)
 - 下载页：[chatgpt.com/download](https://chatgpt.com/download/)
 
-官方资料核对日期：2026-10-22（Asia/Shanghai）。本预览未在真机 macOS 完成下载、拖入「应用程序」、首次权限对话框与登录回调的逐步截图；上线前建议在 macOS 14+ 实机走通并补打码配图。
+官方资料核对日期：2026-12-07（Asia/Shanghai）。本文没有在 Mac 上执行下载和登录。
