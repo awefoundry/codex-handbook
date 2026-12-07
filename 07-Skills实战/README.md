@@ -23,3 +23,4 @@
 - [Codex 安装 Hallmark 设计 Skill：50 套主题加浏览器检查，让页面少点 AI 模板味](./08-Codex安装Hallmark设计Skill-让页面少点AI模板味.md)（第三方项目 Nutlope/hallmark，Together AI 维护，不是 OpenAI 官方 Skill）
 - [Codex 安装 Modern Web Guidance 插件：Chrome 团队出品，让 Codex 写前端时用现代 Web API，不再堆旧 JavaScript](./09-Codex安装Modern-Web-Guidance插件-让前端代码用现代Web-API.md)
 - [Codex 自定义提示词已弃用：把 ~/.codex/prompts 里的 /prompts 斜杠命令迁移成 Skills](./10-Codex自定义提示词已弃用-把prompts斜杠命令迁移成Skills.md)
+- [Codex 用 Evals 系统测试 Skill：先定义成功标准，再用 codex exec --json 做确定性检查和量表评分](./12-Codex用Evals系统测试Skill-先定义成功标准再用codex-exec-json做确定性检查与量表评分.md)
