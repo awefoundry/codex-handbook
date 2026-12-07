@@ -1,9 +1,9 @@
 ---
 id: hooks-guide
-title: Codex Hooks 入门：hooks.json 放在哪、怎么用 /hooks 信任，以及拦截危险命令、回合结束自动检查的写法
+title: "Codex Hooks 入门（2026-12 更新）：补上后台 async hook、PreModelRequest／PostModelRequest 和过大输出的处理，再写 PreToolUse 与 Stop"
 seo_title: Codex Hooks 入门：hooks.json、/hooks 信任、PreToolUse 与 Stop
-description: Codex Hooks 能在会话开始、命令执行前后、回合结束时自动跑你的脚本。本文讲清 hooks.json 放哪、为何要先在 /hooks 里信任，并给出拦截危险命令与回合结束检查两个可复制例子，以及超时、关闭与常见坑。
-lede: Hooks 是生命周期护栏，不是完整安全边界。先放对文件、在 /hooks 里信任，再写 PreToolUse 与 Stop。
+description: "Codex Hooks 在工具调用、模型请求和回合结束时跑你的脚本。本文说明 hooks.json 放在哪、为什么要先在 /hooks 里信任，并按 2026-12-01 的官方页补上后台 async hook、PreModelRequest 与过大输出的处理。"
+lede: "Hooks 是生命周期上的护栏。先放对文件、在 /hooks 里信任，再决定用同步 hook 拦操作，还是用后台 hook 只做记录。"
 url: /guides/codex-hooks-guide
 status: published
 section: guides
@@ -13,14 +13,15 @@ content_type: 教程
 source_tag: 官方功能
 entry_tags: [App, CLI]
 difficulty: 进阶
-order: 8
+order: 11
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-22
-date_modified: 2026-10-22
+date_modified: 2026-12-01
+verified_on: 2026-12-01
 official_ref: https://learn.chatgpt.com/docs/hooks
-keywords: [Codex Hooks, hooks.json, PreToolUse, Stop hook, /hooks, Codex 生命周期钩子]
-related: [plugin-development-marketplace, create-codex-skill]
+keywords: [Codex Hooks, hooks.json, PreToolUse, Stop hook, async hook, PreModelRequest, /hooks]
+related: [plugin-development-marketplace, create-codex-skill, codex-rules-prefix-rule, config-toml-guide]
 howto: true
 faq:
   - q: 写了 hooks.json 为什么完全不跑？
@@ -28,18 +29,20 @@ faq:
   - q: timeout 不写是多少秒？
     a: 多数 hook 省略 timeout 时默认 600 秒。SessionEnd 与 Interrupt 默认 1 秒，且最多只能配到 3 秒。
   - q: 插件装上后 hooks 会自动生效吗？
-    a: 不会。插件自带 hooks 与用户／项目 hooks 一样，要走审核与信任；安装或启用插件不会自动信任当前 hook 定义。
+    a: 不会。插件自带 hooks 与用户／项目 hooks 一样，要走审核与信任；安装或启用插件不会自动信任当前 hook 定义。插件脚本变了也要重新审核。
+  - q: "async: true 能拦住一条正在执行的命令吗？"
+    a: "不能。官方写后台 hook 不能阻止、批准或改写触发它的操作。要拦命令，用同步的 PreToolUse。SessionEnd 即使写了 async，也始终同步运行。"
 ---
 
-# Codex Hooks 入门：hooks.json 放在哪、怎么用 /hooks 信任，以及拦截危险命令、回合结束自动检查的写法
+# Codex Hooks 入门（2026-12 更新）：补上后台 async hook、PreModelRequest／PostModelRequest 和过大输出的处理，再写 PreToolUse 与 Stop
 
 > 本文在线版：[codexguide.io/guides/codex-hooks-guide](https://codexguide.io/guides/codex-hooks-guide)
 
-> 核对依据：learn.chatgpt.com／developers.openai.com 的 Hooks 文档（2026-10-22 抓取）。文中「我的用法」是操作建议，不是官方规定。社区 issue 只作已知坑对照，不附带未证实的修复步骤。本机未跑通真实 Codex hook 脚本。
+> 核对依据：2026-12-01 打开的 [Hooks](https://learn.chatgpt.com/docs/hooks)。同一天 [developers.openai.com/codex/hooks](https://developers.openai.com/codex/hooks) 返回 308，跳到这一页。文中「我的用法」是操作建议。社区 issue 于 2026-12-01 用 GitHub API 核对仍为 open，只作对照，不把评论里的绕过写成现行步骤。没有在临时 `CODEX_HOME` 里配置并触发 hook，下面的 JSON 来自官方页。命令白名单见 [Rules](./13-Codex-Rules命令规则-用prefix_rule控制沙箱外命令.md)。`config.toml` 的层叠见 [config.toml 深入配置](../10-配置模型与权限安全/04-Codex-config.toml深入配置-字段覆盖关系与排查方法.md)。插件怎么打包，见 [插件开发入门](../08-插件工作流/06-Codex插件开发入门-用plugin-creator打包并通过marketplace分发.md)。
 
-你已经会让 Codex 改文件、跑命令。接下来常会想：**危险命令在执行前拦一下**，或**这一回合停下来时自动再跑测试／格式检查**。官方给的扩展点就是 **Hooks**：在智能体循环的固定时机，跑你指定的命令脚本，或调用已连接的 MCP 工具。
+你已经会让 Codex 改文件、跑命令。接下来常会想：危险命令在执行前拦一下，或这一回合停下来时自动再跑测试。官方给的扩展点是 **Hooks**：在智能体循环的固定时机，跑你指定的命令脚本，或调用已连接的 MCP 工具。
 
-这篇按官方 Hooks 页组织：先讲它能做什么、不能代替什么；再讲配置放哪、怎么信任；然后给两个能直接抄的形状（`PreToolUse` 拦截、`Stop` 续跑检查）；最后写超时、关闭、插件与社区常见坑。
+这篇保留原来的两个例子：`PreToolUse` 拦截，以及 `Stop` 在回合结束时续跑检查。2026-12-01 按官方页补上后台 `async` hook、每次模型请求前后的 `PreModelRequest`／`PostModelRequest`，以及过大输出怎么被存盘并换成摘要。Hook 拦不住的命令，还可以用 [prefix_rule](./13-Codex-Rules命令规则-用prefix_rule控制沙箱外命令.md) 写进规则；两套机制的配置文件不同。
 
 ## Hooks 能做什么（以及不能代替什么）
 
@@ -66,8 +69,9 @@ faq:
 ## 事件一览：何时触发、谁认 matcher
 
 | 时机 | 事件 |
-|---|---|
+| --- | --- |
 | 回合进行中 | `PreToolUse`、`PermissionRequest`、`PostToolUse`、`PreCompact`、`PostCompact`、`UserPromptSubmit`、`SubagentStop`、`Stop` |
+| 每一次模型请求尝试 | `PreModelRequest`、`PostModelRequest` |
 | 你打断正在进行的回合 | `Interrupt`（不对 subagent 跑） |
 | 会话或 subagent 开始 | `SessionStart`、`SubagentStart` |
 | 主线程结束 | `SessionEnd`（不对 subagent 跑） |
@@ -77,10 +81,11 @@ faq:
 | 事件 | matcher 过滤什么 | 备注 |
 |---|---|---|
 | `PreToolUse`／`PostToolUse`／`PermissionRequest` | 工具名 | 含 `Bash`、`apply_patch`（也可用 `Edit`／`Write`）、MCP 名如 `mcp__filesystem__read_file` |
-| `SessionStart` | 启动来源 | `startup`／`resume`／`clear`／`compact`／`fork` |
+| `SessionStart` | 启动来源 | `startup`、`resume`、`clear`、`compact`、`fork` |
 | `SessionEnd` | 结束原因 | 目前实际只有 `other` |
-| `PreCompact`／`PostCompact` | 压缩触发 | `manual`／`auto` |
-| `SubagentStart`／`SubagentStop` | subagent 类型 | 取决于实际启动的子代理 |
+| `PreCompact`／`PostCompact` | 压缩触发 | `manual`、`auto` |
+| `SubagentStart`／`SubagentStop` | subagent 类型 | 取决于实际启动或停止的子代理 |
+| `PreModelRequest`／`PostModelRequest` | **不支持** | 两次事件都在每一次模型请求尝试时运行 |
 | `UserPromptSubmit`／`Stop`／`Interrupt` | **不支持** | 配了 matcher 也会被忽略 |
 
 `PreToolUse`／`PostToolUse` 覆盖：Shell（匹配名 `Bash`）、unified exec（`exec_command`，匹配仍为 `Bash`）、`apply_patch`、MCP、其他本地 function tools（如 `update_plan`；`spawn_agent` 也可匹配 `Agent`）。**不含** `WebSearch` 一类托管工具。
@@ -92,11 +97,12 @@ Codex 在**当前生效的配置层旁边**找 hooks，形式可以是：
 - `hooks.json`
 - `config.toml` 里的内联 `[hooks]`／`[[hooks.…]]`
 
-日常最有用的四个位置：
+官方查找位置里，日常会碰到的是这些：
 
 | 位置 | 作用域 |
 |---|---|
-| `~/.codex/hooks.json` | 用户级，本机通用 |
+| `/etc/codex/hooks.json`（Windows 为 `%ProgramData%\OpenAI\Codex\hooks.json`） | 系统级 |
+| `~/.codex/hooks.json`（未设置 `CODEX_HOME` 时；设置了则为 `$CODEX_HOME/hooks.json`） | 用户级，本机通用 |
 | `~/.codex/config.toml` | 用户级内联 |
 | `<repo>/.codex/hooks.json` | 项目级 |
 | `<repo>/.codex/config.toml` | 项目级内联 |
@@ -340,11 +346,110 @@ sys.exit(0)
 
 默认找插件根下的 `hooks/hooks.json`；也可在 `.codex-plugin/plugin.json` 用 `hooks` 覆盖（`./` 相对路径、路径数组、或内联对象／数组）。路径必须落在插件根内。插件命令会拿到 `PLUGIN_ROOT`／`PLUGIN_DATA`（以及兼容用的 `CLAUDE_PLUGIN_ROOT`／`CLAUDE_PLUGIN_DATA`）。
 
-**安装或启用插件 ≠ 信任 hooks。** 未审过的插件 hooks 会被跳过。
+**安装或启用插件不会自动信任 hooks。** 未审过的插件 hooks 会被跳过。插件更新如果改了自带脚本，即使 hook 定义没变，也要重新审核。桌面端可以在输入框旁的 **Review hooks**，或 **Settings > Hooks** 里审。打包时 `hooks` 字段怎么写，见 [插件开发入门](../08-插件工作流/06-Codex插件开发入门-用plugin-creator打包并通过marketplace分发.md)。
+
+2026-12-01 的 Hooks 页已经有 Plugin-bundled hooks 这一节。同一天 GitHub API 显示 [openai/codex#16430](https://github.com/openai/codex/issues/16430) 仍为 open，标题是插件文档暗示插件本地 hooks，而运行时只执行全局 `hooks.json`。本文不把「issue 仍 open」写成「插件 hooks 一定不跑」，也不把文档章节写成「issue 已经修好」。装完之后仍以 `/hooks` 里这条定义有没有被信任为准。
 
 ### 第三方工具怎么装 hooks（Sphinx，仅作安装例）
 
 社区工具有时会往你的 Codex 配置里写入 lifecycle hooks（例如 HN 上讨论过的 Sphinx：在 push 前用测验检查你是否理解 AI 写的代码）。无论来源如何，装完后仍应打开 **`/hooks`**，逐条看清 `command`／`mcp_tool`，再决定是否信任。**本文不推荐具体产品**；只强调：第三方写入的 hooks 与手写 hooks 走同一套信任门闩。
+
+## 后台 hook：`async` 为 true 时不能拦住那一步
+
+默认情况下，Codex 等一条 command hook 结束，才继续触发它的那一步。把 `async` 设为 `true`，这条 command hook 就在后台跑，Codex 同时继续。
+
+`hooks.json` 里的官方形状：
+
+```json
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python3 ~/.codex/hooks/post_tool_use.py",
+            "async": true,
+            "timeout": 120
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+`config.toml` 里对应写成 `async = true`：
+
+```toml
+[[hooks.PostToolUse]]
+matcher = "Bash"
+
+[[hooks.PostToolUse.hooks]]
+type = "command"
+command = "python3 ~/.codex/hooks/post_tool_use.py"
+async = true
+timeout = 120
+```
+
+后台 hook 使用和同步 command hook 相同的输入、matcher、信任审核、超时和过大输出处理。`timeout` 仍按秒计，多数默认 600。`Interrupt` 即使在后台跑，默认也是 1 秒，上限 3 秒。
+
+跑完之后，Codex 在对话的下一个安全点交付它支持的信息性输出：
+
+- 回合还在进行时，Codex 等当前这次模型请求和工具调用结束，再把输出交给该回合的下一次模型请求。
+- 没有进行中的回合时，Codex 等到下一个用户回合。后台 hook 结束本身不会新开一个回合。
+
+输出 JSON 与同步 hook 的事件形状相同。`additionalContext` 进入模型上下文，`systemMessage` 作为警告显示。
+
+后台 hook 不能阻止、批准、改写或以其他方式控制触发它的那一次操作。工具策略、权限决定、拒绝提示词、让回合继续，用同步 hook。
+
+限制：
+
+- 同一会话最多同时跑 8 个后台 hook。再多的要等有一个结束。
+- 每一次匹配独立运行，结束顺序可以和开始顺序不同。
+- 会话结束时，Codex 取消还没跑完的后台 hook，并丢掉还没交付的输出。
+- `SessionEnd` 始终同步运行。官方在 SessionEnd 一节再写一次：即使 `async` 为 `true`，`SessionEnd` 也同步执行。它们是建议性的，输出不会驾驶 Codex，也不会让线程保持打开。
+
+`[features] hooks = false` 怎么关、和 `requirements.toml` 怎么叠，见 [config.toml 深入配置](../10-配置模型与权限安全/04-Codex-config.toml深入配置-字段覆盖关系与排查方法.md)。本文没有在临时目录里把 `async: true` 跑起来。
+
+## 模型请求前后，以及过大的 hook 输出
+
+### PreModelRequest 与 PostModelRequest
+
+这两个事件用来记录模型请求，包括同一回合里的重试。`PreModelRequest` 在每一次尝试之前运行。`PostModelRequest` 报告这次尝试的结果。两者都收到模型和 `turn_id`，在有的时候再加上 `agent_id` 和 `agent_type`。
+
+输出只做诊断。它不能改变模型的上下文，也不能拦住一次请求。matcher 对这两个事件无效。
+
+`PostModelRequest` 多三个字段：
+
+| 字段 | 含义 |
+| --- | --- |
+| `status` | `completed`、`failed` 或 `cancelled` |
+| `error` | 有错误信息时是该信息，否则 `null` |
+| `token_usage` | 这次尝试有 token 计数时是该计数，否则 `null` |
+
+官方这一节没有给出 `token_usage` 里面的子字段。本文不补字段名。
+
+### 过大输出
+
+默认情况下，Codex 把每条模型可见的 hook 输出消息限制在大约 2500 个 token。超出时，Codex 把全文存到 `<temp_dir>/hook_outputs/<session_id>/<uuid>.txt`，再给模型一段带头尾的预览和这个文件路径。官方把这叫做 spilling：超长输出放在磁盘上，模型看见的是更短的预览。文件写不进去时，模型仍然收到截断后的预览。
+
+多个 hook 和插件的上下文会叠在一起，可能拖累模型。调高 `additionalContextLimit` 会加大这个风险。官方写：除非 hook 自己严格执行输出上限，否则不要把这个限制设为 `0`，否则单条 hook 可能占满整个上下文窗口。
+
+对会返回 `additionalContext` 的 command hook，在 handler 上设置 `additionalContextLimit`，单位是大约的 token 阈值：
+
+```json
+{
+  "type": "command",
+  "command": "python3 ~/.codex/hooks/session_start.py",
+  "additionalContextLimit": 5000
+}
+```
+
+省略它就用默认的 2500。正整数换成别的阈值。`0` 表示把该 handler 的完整 additional context 直接交给模型。每个匹配的 handler 单独计算。事件如果不能产生 additional context，Codex 忽略这项并报告一条配置警告。
+
+这项只作用于 `additionalContext`。工具反馈和续跑提示仍用默认上限。超长输出可能被写到磁盘，所以 hook 输出里不要放密钥或其他敏感数据。
 
 ## 超时、关闭，以及已知坑
 
@@ -372,13 +477,13 @@ hooks = false
 
 ### 社区已知坑（只列症状与链接，不编修复）
 
-写作时（选题核对）仍 open、适合写进排障意识的 issue：
+2026-12-01 用 GitHub API 查询，下面三条仍为 `open`。表里是 issue 标题，不是本文复现的结果：
 
-| Issue | 症状摘要 |
-|---|---|
-| [openai/codex#21639](https://github.com/openai/codex/issues/21639) | 桌面端更新后 hooks 似乎不跑；多份报告呈「CLI／部分路径有、Desktop／app-server 路径无」的对照 |
-| [openai/codex#48500](https://github.com/openai/codex/issues/48500) | app-server 用第一个客户端的 TMUX 相关变量跑 hooks（回归类报告） |
-| [openai/codex#16430](https://github.com/openai/codex/issues/16430) | 插件自带 hooks：文档描述与实际行为不一致 |
+| Issue | 2026-12-01 的标题 |
+| --- | --- |
+| [openai/codex#21639](https://github.com/openai/codex/issues/21639) | Hooks no longer run after Codex Desktop update |
+| [openai/codex#48500](https://github.com/openai/codex/issues/48500) | Managed app-server runs hooks with the first client's TMUX_PANE/TMUX, misattributing hook events to the wrong terminal pane (0.157 regression) |
+| [openai/codex#16430](https://github.com/openai/codex/issues/16430) | Plugin docs/examples imply plugin-local hooks, but runtime only executes global hooks.json |
 
 若你遇到「配置对、也信任了、CLI 能触发但桌面端没有」，先对照 `/hooks` 状态与上述讨论，再决定是否升级／回退客户端；**不要把 issue 评论里的临时绕过当成官方方案。**
 
@@ -397,14 +502,16 @@ hooks = false
 - 非托管必须先 **`/hooks` 按内容哈希信任**；改过要重审。  
 - 拦截：`PreToolUse` 用 `permissionDecision: "deny"`（或旧 `decision: "block"`／退出码 2）。  
 - 回合结束检查：`Stop` 用 `decision: "block"` **续跑**，不是否决整轮。  
-- 默认超时多数 **600s**；`SessionEnd`／`Interrupt` 默认 1s（上限 3s）。  
-- 关闭：`[features] hooks = false`。  
-- **护栏 ≠ 完整安全边界**；不要替代沙箱、审批与主机策略。
+- 后台 hook 用 `async: true`。它不能拦住触发它的操作。同一会话最多 8 个并发。`SessionEnd` 始终同步。
+- `PreModelRequest`／`PostModelRequest` 包住每一次模型请求尝试，含重试。输出只做诊断。
+- 模型可见的 hook 输出默认大约 2500 token。超出则全文落到临时文件，模型看到头尾预览。
+- 默认超时多数 **600s**；`SessionEnd`／`Interrupt` 默认 1s（上限 3s）。
+- 关闭：`[features] hooks = false`。字段放在哪一层，见 [config.toml 深入配置](../10-配置模型与权限安全/04-Codex-config.toml深入配置-字段覆盖关系与排查方法.md)。
+- 护栏不能代替沙箱、审批与主机策略。命令名单还可以写在 [Rules](./13-Codex-Rules命令规则-用prefix_rule控制沙箱外命令.md)。
 
 参考：
 
-- [Hooks（learn.chatgpt.com）](https://learn.chatgpt.com/docs/hooks)  
-- [Hooks（developers.openai.com/codex/hooks）](https://developers.openai.com/codex/hooks)  
-- 姊妹篇计划：[Codex 插件开发入门](https://codexguide.io/guides/codex-plugin-development-marketplace)（`plugin-development-marketplace`）、[从零创建 Codex Skill](https://codexguide.io/guides/create-codex-skill)（`create-codex-skill`）
-
-想继续系统学习 Codex，可以访问 [CodexGuide 教程网站](https://codexguide.io)。
+- [Hooks](https://learn.chatgpt.com/docs/hooks)
+- [developers.openai.com/codex/hooks](https://developers.openai.com/codex/hooks)（2026-12-01 返回 308，跳到上一页）
+- [Codex 插件开发入门](../08-插件工作流/06-Codex插件开发入门-用plugin-creator打包并通过marketplace分发.md)
+- [从零创建 Codex Skill](../07-Skills实战/04-从零创建Codex-Skill.md)

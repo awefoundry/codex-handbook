@@ -14,14 +14,14 @@
 
 ## 已上线文章
 
-- [Codex 模型怎么选：GPT-6.2 Astra 与 Sol 上线后，Sol、Terra、Luna、Astra 和推理强度怎么搭配](./01-Codex模型怎么选-推理强度Low-Medium-High有什么区别.md)
+- [Codex 模型怎么选：GPT-6.2 Sol 和 Astra 怎么搭配，以及 GPT-5.6 Sol、Terra 退役后旧线程怎么处理](./01-Codex模型怎么选-推理强度Low-Medium-High有什么区别.md)
 - [Codex 与 Claude Code 怎么选：按 GPT-6.2 Astra 与 Sol 更新对照，Terra 和 Luna 放在什么位置](./02-Codex与其他编程模型比较.md)
 - [Codex 桌面端设置怎么调：权限模式、个人指令与 Memories、Follow-up behavior](./03-Codex桌面端协作设置.md)
 - [Codex config.toml 配置指南：配置层级、-c 临时覆盖、Profile 文件和生效检查](./04-Codex-config.toml深入配置-字段覆盖关系与排查方法.md)
 - [Codex 沙箱与主机权限风险：git show 白名单逃逸复盘，和现在怎么用权限、Rules、Hooks 防](./05-Codex沙箱与主机权限风险.md)
 - [Codex AGENTS.md 怎么写：项目规则继承、验收标准，以及和 Memories、Skills 怎么分工](./07-AGENTS.md怎么写-项目规则继承关系与验收标准.md)
 - [Codex 用量额度怎么看：5 小时与每周限制、Fast 倍率与 credits](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)
-- [Codex Windows 沙箱配置：启用 MXC 原生隔离，以及 elevated / unelevated 回退](./09-Codex-Windows沙箱-启用MXC与elevated-unelevated回退.md)
+- [Codex Windows 沙箱配置（2026-12 更新）：启用 MXC 原生隔离、一条命令验证，以及 elevated／unelevated 回退和常见报错](./09-Codex-Windows沙箱-启用MXC与elevated-unelevated回退.md)
 - [Codex Daybreak Blue 怎么用：申请 Trusted Access、App 开关与 CLI /daybreak，以及审批后仍被拒时怎么查](./10-Codex-Daybreak-Blue申请开启与排障.md)
 - [Codex 自定义模型提供商：在终端里添加供应商，登录时用设备码对接网关](./11-Codex自定义模型提供商-model_providers与openai_base_url.md)
 - [Codex 使用 GPT-6.1 Terra：GPT-6.2 Sol 成为默认后，Terra 还适合哪些任务、怎么切换，额度和 Sol、Astra 怎么比](./14-Codex使用GPT-6.1-Terra-适用任务-切换方法与额度.md)
@@ -44,3 +44,4 @@
 - [Codex sandbox 命令：用权限 profile 在沙箱里试跑任意命令，验证 profile 拦不拦得住，并给 MCP 服务器套上沙箱](./31-Codex-sandbox命令-用权限profile测试脚本和MCP服务器的沙箱.md)
 - [Codex 额度重置怎么用：banked reset 在哪看、怎么兑换，80% 门槛和下次刷新时间为什么会变](./32-Codex额度重置怎么用-banked-reset在哪看怎么兑换与刷新时间变化.md)（按帮助中心整理三种重置、80% 门槛和刷新时间。Linux 上未登录的 codex-cli 0.172.0 只核对了帮助文本，没有打开 /usage 菜单，没有配图）
 - [Codex Auto-review 怎么用：哪些审批会交给审阅者、会拦什么、看得到什么，被拒绝后怎么重试，怎么调策略](./33-Codex-Auto-review怎么用-哪些审批会交给审阅者-拦什么-被拒绝后怎么办与策略调整.md)（按 Auto-review、Permissions、Rules 和 Managed configuration 整理。没有登录桌面端，没有打开 TUI，没有配图）
+- [Codex 下线 GPT-5.6 Sol 和 Terra：选择器里已经没有，12 月 23 日起旧线程自动换到 GPT-6.2 Sol 和 GPT-6.1 Terra，怎么提前迁移](./34-Codex下线GPT-5.6-Sol和Terra-12月23日旧线程自动切换与提前迁移.md)（2026-12-04 按 Changelog、Models、Model Release Notes 和 Pricing 整理。Linux 上未登录的 codex-cli 0.173.0 只核对了 -m/--model，没有打开选择器，没有新增图片）

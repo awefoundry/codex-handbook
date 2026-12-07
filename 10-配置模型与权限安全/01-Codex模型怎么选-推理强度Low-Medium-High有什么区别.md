@@ -1,9 +1,9 @@
 ---
 id: model-reasoning-effort
-title: Codex 模型怎么选：GPT-6.2 Astra 与 Sol 上线后，Sol、Terra、Luna、Astra 和推理强度怎么搭配
+title: Codex 模型怎么选：GPT-6.2 Sol 和 Astra 怎么搭配，以及 GPT-5.6 Sol、Terra 退役后旧线程怎么处理
 seo_title: Codex 模型怎么选：GPT-6.2 Sol、Astra、推理强度和速度档
-description: Codex 现在可选 GPT-6.2 Astra、GPT-6.2 Sol、GPT-6.1 Terra 和 GPT-6 Luna。本文按 2026-11-17 的官方 Models 与 Model selection 页更新：每个模型适合什么、推理强度怎么调、Fast 与 Ultrafast 怎样影响额度，以及旧模型怎么迁移。
-lede: 付费套餐写代码先试 GPT-6.2 Sol，最难的项目再上 GPT-6.2 Astra。Terra 仍适合写作、看图和电脑操作，Luna 留给结果已经写清楚的重复工作。
+description: Codex 现在可选 GPT-6.2 Astra、GPT-6.2 Sol、GPT-6.1 Terra 和 GPT-6 Luna。本文按现行 Models 与 Model selection 说明从哪一款起步、推理强度和速度档怎么配合，以及 GPT-5.6 Sol、Terra 离开选择器后旧线程会怎样切换。
+lede: 多数任务先试 GPT-6.2 Sol，复杂项目再上 GPT-6.2 Astra。GPT-5.6 Sol 和 Terra 已从大多数人的选择器里移除。
 url: /guides/codex-model-reasoning-effort
 status: published
 section: guides
@@ -17,33 +17,35 @@ order: 1
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-08-19
-date_modified: 2026-11-18
-verified_on: 2026-11-18
+date_modified: 2026-12-06
+verified_on: 2026-12-06
 tested_cli_version: 0.169.1
 models: [gpt-6.2-astra, gpt-6.2-sol, gpt-6.1-terra, gpt-6.1-sol, gpt-6-luna, gpt-6-astra]
 official_ref: https://learn.chatgpt.com/docs/models
-keywords: [Codex 模型怎么选, GPT-6.2 Sol, GPT-6.2 Astra, 推理强度, Codex 速度档]
-related: [codex-gpt-6-2-astra-sol, codex-usage-limits-credits, codex-prompting-gpt-6-2, codex-gpt-6-1-terra]
+keywords: [Codex 模型怎么选, GPT-6.2 Sol, GPT-6.2 Astra, 推理强度, GPT-5.6 退役]
+related: [codex-gpt-6-2-astra-sol, usage-limits-credits, codex-prompting-gpt-6-2, codex-gpt-6-1-terra]
 faq:
-  - q: 用 API Key 登录的 Codex 还要换掉 GPT-5.5 吗？
-    a: 不用。官方写明 OpenAI API，以及用 API Key 认证的 Codex 会话，不受这次退役影响。
+  - q: GPT-5.6 Sol 或 Terra 的旧线程会怎样？
+    a: Models 页写，2026-12-02 起 Codex 已对大多数用户从选择器移除这两款。从 12 月 23 日起，受影响线程在你下次发送消息时自动切换：GPT-5.6 Sol 到 GPT-6.2 Sol，GPT-5.6 Terra 到 GPT-6.1 Terra。Daybreak Blue 和有阿联酋推理驻留要求的工作区见 Model Release Notes，不按这条对应关系理解。
   - q: Ultrafast 是推理强度吗？
-    a: 不是。推理强度在桌面端是轻度、中、高、极高（官方 Light、Medium、High、Extra High）。Ultrafast 是速度档，按更高倍率消耗额度，而且只对部分套餐和模型开放。Ultra 又是另一档，用来派子代理，不要和 Ultrafast 混用。
+    a: 不是。推理强度在桌面端是轻度、中、高、极高（官方 Light、Medium、High、Extra High）。Ultrafast 是速度档，按更高倍率消耗额度，而且只对部分套餐和模型开放。Ultra 又是另一档，用来派子代理，不要和 Ultrafast 混用。倍数见用量额度一文，这篇不抄表。
   - q: 把推理强度调高会更快吗？
-    a: 通常不会。更高的推理强度花更长时间，也用更多 token。想缩短等待，要看 Fast，或符合资格时的 Ultrafast。
+    a: 通常不会。更高的推理强度花更长时间，也用更多 token。想缩短等待，要看速度档里的 Fast，或符合资格时的 Ultrafast。
   - q: 日常写代码现在用哪一款？
-    a: 按 2026-11-17 的 Model selection 页，在现有代码库里修 bug、加功能，起步组合是 GPT-6.2 Sol 加 Medium。最难的开放问题再用 GPT-6.2 Astra。GPT-6.1 Terra 和 GPT-6 Luna 仍在官方推荐里，分别对应可核对的小修复，以及结果已经写清楚的重复工作。
+    a: 2026-12-06 的 Model selection 页仍写：多数任务从 GPT-6.2 Sol 开始；在现有代码库里修 bug、加功能，起步组合是 GPT-6.2 Sol 加 Medium。复杂项目用 GPT-6.2 Astra。小而重复用 GPT-6 Luna。视觉推理、浏览器或桌面操作可用 GPT-6.1 Terra。
 ---
 
-# Codex 模型怎么选：GPT-6.2 Astra 与 Sol 上线后，Sol、Terra、Luna、Astra 和推理强度怎么搭配
+# Codex 模型怎么选：GPT-6.2 Sol 和 Astra 怎么搭配，以及 GPT-5.6 Sol、Terra 退役后旧线程怎么处理
 
 > 本文在线版：[codexguide.io/guides/codex-model-reasoning-effort](https://codexguide.io/guides/codex-model-reasoning-effort)
 
-> 2026-11-18 更新：按 2026-11-17 的 [Models](https://learn.chatgpt.com/docs/models)、[Model selection](https://learn.chatgpt.com/docs/model-selection)、[Pricing](https://learn.chatgpt.com/docs/pricing)、[Speed](https://learn.chatgpt.com/docs/agent-configuration/speed) 和 [Changelog](https://learn.chatgpt.com/codex/changelog) 重写选择表。日常编码的起点改为 GPT-6.2 Sol，最难的项目改为 GPT-6.2 Astra。谁能用、怎么切换、Enterprise 怎么打开，见 [Codex 用 GPT-6.2 Astra 和 Sol](./29-Codex使用GPT-6.2-Astra与Sol-怎么选-切换方法-Ultrafast与额度.md)。倍率、5 小时估算和「觉得被多扣」见 [用量额度](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)。
->
-> 2026 年 10 月 14 日起，用 ChatGPT 登录的 Codex 不再提供 GPT-5.5。当时的替代是付费套餐用 GPT-6.1 Sol，Free 和 Go 在桌面端用 GPT-6 Luna。用 API Key 登录的会话不受影响。GPT-6.1 Sol 仍在定价和速度页里，新的日常起点以 Model selection 页的 GPT-6.2 Sol 为准。
+> 核对依据：2026-12-06 打开的 [Models](https://learn.chatgpt.com/docs/models)、[Model selection](https://learn.chatgpt.com/docs/model-selection)、[Pricing](https://learn.chatgpt.com/docs/pricing) 和 [Model Release Notes](https://help.openai.com/en/articles/9624314-model-release-notes)。Models 页有「GPT-5.6 Sol and Terra retirement」。帮助中心该文显示 Updated: 3 days ago，其中 11 月 23 日一节写即将退役和例外。谁能用、怎么切换、Enterprise 怎么打开，见 [Codex 用 GPT-6.2 Astra 和 Sol](./29-Codex使用GPT-6.2-Astra与Sol-怎么选-切换方法-Ultrafast与额度.md)。倍率、5 小时估算和「觉得被多扣」见 [用量额度](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)。2026-11-18 在 Linux 的 `codex-cli 0.169.1` 上核对 `-m` 的记录仍留在「写进配置」。这次没有重跑那次未登录启动，也没有登录。2026-12-06 安装的 `codex-cli 0.174.0` 帮助里仍有 `-m, --model`，没有再用它发起请求。原有两张 2026-10 的截图保留，没有新增图片。
 
-打开模型菜单时，先看任务落在官方的哪一组起步组合里，再决定要不要往上加推理强度。GPT-6.2 谁能用、App 和 CLI 怎么切、Ultrafast 的套餐资格，这篇不重复，只保留选择表、组合和速度档。
+## 先说结论
+
+打开模型菜单时，先看任务落在官方的哪一组起步组合里，再决定要不要往上加推理强度。2026-12-06 的 [Model selection](https://learn.chatgpt.com/docs/model-selection) 仍是：ChatGPT Work 或 Codex 的多数任务从 GPT-6.2 Sol 开始；复杂项目用 GPT-6.2 Astra；小而重复的任务用 GPT-6 Luna；需要视觉推理、在浏览器或桌面应用里操作时用 GPT-6.1 Terra。
+
+GPT-6.2 谁能用、App 和 CLI 怎么切、Ultrafast 的套餐资格，这篇不重复，只保留选择表、组合和速度档。GPT-5.5 的退役规则单独写在后面，不和 GPT-5.6 放在同一节里。
 
 **我的用法**会这样分。下面这一列是使用建议，官方起步组合在后面单独一张表里：
 
@@ -56,13 +58,28 @@ faq:
 
 这套选法看的是完成一次任务的总成本，返工也算在里面。
 
+## GPT-5.6 Sol 和 Terra：选择器与旧线程
+
+2026-12-06 的 [Models](https://learn.chatgpt.com/docs/models) 有一节「GPT-5.6 Sol and Terra retirement」，原文是：
+
+- 2026-12-02，Codex 已对大多数用户从模型选择器中移除 GPT-5.6 Sol 和 GPT-5.6 Terra。
+- 从 12 月 23 日起，受影响的线程在你下次发送消息时自动切换模型。
+- 对应关系是：GPT-5.6 Sol → GPT-6.2 Sol，GPT-5.6 Terra → GPT-6.1 Terra。
+- 例外见 [Model Release Notes](https://help.openai.com/en/articles/9624314-model-release-notes)。
+
+同一天打开的 Model Release Notes 显示 “Updated: 3 days ago”。其中日期标为 November 23, 2026 的一节 “Upcoming retirement of GPT-5.6 Sol and Terra” 写：目标是在 12 月 23 日让 GPT-5.6 Sol 从 Chat 退役，并让 GPT-5.6 Sol 和 Terra 从 ChatGPT Work 和 Codex 退役。GPT-5.6 Luna 会继续留在 Work 和 Codex。12 月 23 日之后，GPT-5.6 Sol 仍可通过 Daybreak Blue 使用。有阿联酋推理驻留要求的工作区，目前仍保留 GPT-5.6 Terra。
+
+Models 页写的是「大多数用户」和「受影响线程」。Release Notes 写的是 Daybreak Blue 与阿联酋推理驻留这两条例外。两页都打开了，不把例外扩大到页面没写的套餐或地区。这篇没有 Daybreak Blue 账号，也没有阿联酋推理驻留的工作区，没有在选择器里复现移除或自动切换。
+
+GPT-5.5 的退役日期、替代模型和 API Key 例外在后面单独一节。不要把 5.5 的「API Key 会话不受影响」抄到 5.6 上。Models 页的 5.6 这一节没有写 API Key 例外。
+
 ## 先分清三个开关：模型、推理强度、速度
 
 Codex 的高级菜单里有三组设置。它们各管一件事。
 
 - **模型**决定能力、速度和基础消耗的大致区间。
 - **推理强度**决定模型在这一题上投入多少计算。档位越高，复杂任务可能做得越好，但也更慢、更费 token。桌面端、Work 网页和 IDE 扩展里，低档叫 Light；CLI 里叫 Low。往上是 Medium、High、Extra High。2026-10 的中文桌面端把这四档显示为轻度、中、高、极高。这次没有新的中文菜单截图，界面用词以你现在的客户端为准。
-- **速度**是用更多额度换更快出 token。Fast 支持 GPT-6.2 Astra、GPT-6.2 Sol，以及 GPT-6.1 Sol、GPT-6.1 Terra、GPT-6 Astra、GPT-6 Sol、GPT-6 Luna。Ultrafast 在 GPT-6.2 两款、GPT-6 Astra 和 GPT-6.1 Sol 上可用，套餐资格各不相同。
+- **速度**是用更多额度换更快出 token。2026-12-06 的 Pricing 仍把速度分成 Fast 和 Ultrafast。Fast 表里列有 GPT-6.2 Astra、GPT-6.2 Sol、GPT-6.1 Sol、GPT-6.1 Terra、GPT-6 Astra、GPT-6 Sol 和 GPT-6 Luna。Ultrafast 表里列有 GPT-6.2 两款、GPT-6 Astra 和 GPT-6.1 Sol。倍数、套餐资格和截止日期不在这篇重抄，见 [用量额度](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)。
 
 另外还有两个名字，不要和速度档叠在一起：
 
@@ -73,16 +90,18 @@ Codex 的高级菜单里有三组设置。它们各管一件事。
 
 ## GPT-6.2 Astra、Sol、Terra、Luna 分别适合什么
 
-下面这张菜单截图是 **2026 年 10 月**拍摄的，属于 GPT-6.1 时代，画面里还没有 GPT-6.2 Astra 和 GPT-6.2 Sol。本文沿用原图，没有换图。
+下面这张菜单截图是 2026 年 10 月拍摄的，属于 GPT-6.1 时代，画面里还没有 GPT-6.2。本文沿用原图，没有换图。
 
-![图一 2026-10 拍摄的 Codex 桌面端模型菜单，属于 GPT-6.1 时代，画面中还没有 GPT-6.2](../图片素材/10-配置模型与权限安全/01-Codex模型怎么选-推理强度Low-Medium-High有什么区别/图一.png)
+![图一 2026-10 拍摄的 Codex 桌面端模型菜单，属于 GPT-6.1 时代，画面里还没有 GPT-6.2](../图片素材/10-配置模型与权限安全/01-Codex模型怎么选-推理强度Low-Medium-High有什么区别/图一.png)
+
+> 图注：2026 年 10 月拍摄，属于 GPT-6.1 时代。画面里还没有 GPT-6.2。
 
 Models 页「各模型擅长什么」和 Model selection 页的排序，当前推荐的是这四款：
 
 | 模型 | 更适合 | 官方还写了什么 |
 |---|---|---|
-| GPT-6.2 Astra | 最难的端到端工作：持续推理、跨代码或应用做判断 | Codex 详情卡的入口是 App 和 CLI。默认上下文 272,000 token，上限 100 万 |
-| GPT-6.2 Sol | 日常工作：改代码、写文档、把几份材料收成计划 | 同一入口。默认上下文 500,000 token，上限同样是 100 万。credits 单价低于 Astra |
+| GPT-6.2 Astra | 最难的端到端工作：持续推理、跨代码或应用做判断 | 2026-12-06 的 Models 页写，两款都支持最多 100 万 token 的上下文窗口，更长窗口要在 `config.toml` 里设置 `model_context_window`。这次打开的正文没有再写 Astra 272,000、Sol 500,000 的默认值，本文不再把那两个数字当成当前默认。配置示例仍把 `gpt-6.2-sol` 标为 app 或 CLI |
+| GPT-6.2 Sol | 日常工作：改代码、写文档、把几份材料收成计划 | 同上。Pricing 的 credits 单价低于 Astra，数字见下一节 |
 | GPT-6.1 Terra | 日常写作和视觉：看懂图片和屏幕、在支持的应用里完成目标明确的操作、范围明确的修复 | 需要 Codex CLI 0.159.0 或更高。详情卡没有列 IDE 扩展。不支持阿联酋推理驻留 |
 | GPT-6 Luna | 结果已经写清楚的重复工作：抽取、分类、转换、结构化摘要 | 推理强度最多到 Max，没有 Ultra |
 
@@ -90,11 +109,11 @@ Model selection 页按工作类型给了一列从强到弱的顺序。3D 与设�
 
 这张表没有 GPT-6.1 Sol，也没有 GPT-6 Astra。两款仍出现在 Pricing、Speed 和 Models 的详情卡里。菜单里看得到，就可以继续用；新任务的起点按上面四款选。GPT-6.1 Sol 的 credits 单价和 GPT-6.2 Sol 相同，Model selection 的修 bug、加功能组合已经改到 GPT-6.2 Sol。
 
-Enterprise 和 Edu 里，GPT-6.2 两款、GPT-6.1 Sol、GPT-6 Sol、GPT-6 Luna、GPT-6 Astra 都有「默认关闭、管理员打开」的说明，各条的原文在工作区模型文档里。菜单里没有的模型，不要写进 `config.toml`。打开方式和 Ultrafast 的额外权限见 [GPT-6.2 一文](./29-Codex使用GPT-6.2-Astra与Sol-怎么选-切换方法-Ultrafast与额度.md)。
+2026-12-06 的 Pricing 在 Feature availability 里写：GPT-6.2 Astra 和 Sol 在 Enterprise 和 Edu 默认关闭，要管理员在工作区模型设置里打开。GPT-6.1 Sol 在 Enterprise 和 Edu 同样默认关闭，直到管理员打开。菜单里没有的模型，不要写进 `config.toml`。GPT-6 Sol、GPT-6 Luna、GPT-6 Astra 的工作区默认开关，这次打开的 Pricing 正文没有逐条写出，以工作区模型文档和菜单里实际看得到的为准。打开方式和 Ultrafast 的额外权限见 [GPT-6.2 一文](./29-Codex使用GPT-6.2-Astra与Sol-怎么选-切换方法-Ultrafast与额度.md)。
 
 ## 性价比：credits 单价
 
-按 Pricing 页，Standard 速度下每 100 万 token 的 credits 单价如下。查询日期 2026-11-18。5 小时消息估算、Fast／Ultrafast 倍数和美元单价不在这里重复，见 [GPT-6.2 一文](./29-Codex使用GPT-6.2-Astra与Sol-怎么选-切换方法-Ultrafast与额度.md) 和 [用量额度](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)。
+按 Pricing 页，Standard 速度下每 100 万 token 的 credits 单价如下。这六行是 2026-11-18 抄下的。2026-12-06 再打开同一页，这六行数字没有变化。5 小时消息估算、Fast／Ultrafast 倍数和美元单价不在这里重抄，见 [GPT-6.2 一文](./29-Codex使用GPT-6.2-Astra与Sol-怎么选-切换方法-Ultrafast与额度.md) 和 [用量额度](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)。
 
 | 模型 | 输入 | 缓存输入 | 输出 |
 |---|---:|---:|---:|
@@ -111,15 +130,17 @@ GPT-6.2 Sol 和 GPT-6.1 Sol 的 credits 单价相同。GPT-6.2 Astra 低于 GPT-
 
 这是使用时的算法，不是官方公式。Luna 一次做对，当然划算。它连续跑偏、而 GPT-6.2 Sol 一次通过测试时，Sol 更省。
 
-速度档另计。GPT-6.2 的 Fast 是内含 2 倍、credits 2 倍；上表里其余已列出、且支持 Fast 的型号，内含是 2.5 倍、credits 是 2 倍。Ultrafast 对 GPT-6.2 的内含是 6 倍。生成速度（例如 GPT-6.2 Astra 的 Fast 大约 1.5 倍、Ultrafast 最多大约 4.5 倍）和这些计费倍数不是同一列数字。
+速度档另计。2026-12-06 的 Pricing 仍有 Fast 和 Ultrafast 两张倍率表。倍数、套餐资格和截止日期以那一页和 [用量额度](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md) 为准，这篇不抄表。生成速度和计费倍数不是同一列数字。
 
 ## 推理强度怎么选，以及官方的 8 组起步组合
 
 Models 页写：GPT-6.2 Astra 和 GPT-6.2 Sol 从客户端当前档起步，再按任务调整。Luna 从 High 起步。GPT-6 Astra 从 Light（配置里的 `low`）起步。结果不够再逐级上调。不同代模型的同名档位不能直接对比。
 
-桌面端的四档仍是轻度、中、高、极高。下图是原文配图，不是 2026-11 新截的 GPT-6.2 界面。
+桌面端的四档仍是轻度、中、高、极高。下图是仓库里原有的推理强度滑杆截图，不是 2026-11 或 2026-12 新截的 GPT-6.2 界面。
 
-![图二 Codex 桌面端推理强度滑杆示意：轻度、中、高、极高。沿用原文配图](../图片素材/10-配置模型与权限安全/01-Codex模型怎么选-推理强度Low-Medium-High有什么区别/图二.png)
+![图二 Codex 桌面端推理强度滑杆示意：轻度、中、高、极高。沿用仓库里原有的截图](../图片素材/10-配置模型与权限安全/01-Codex模型怎么选-推理强度Low-Medium-High有什么区别/图二.png)
+
+> 图注：仓库里原有的推理强度滑杆截图，沿用，这次没有重拍。它不是 GPT-6.2 的新界面。
 
 | 档位（界面 / 官方） | 适合的任务 | 什么时候不该用 |
 |---|---|---|
@@ -132,7 +153,7 @@ GPT-6.2 指南把 Medium、High、Extra High 写成调查深度，见 [提示词
 
 ### 官方 8 组
 
-Model selection 页的起步组合如下。页面要求先用建议的模型和推理强度，再按你的套餐里实际有什么、这次任务吃多少额度来调。
+2026-12-06 再打开 Model selection，下面 8 组起步组合与 2026-11-18 写在这里的表一致。页面把它们当作起点，并要求用同一份输入比较，保留仍然达到质量线的最轻设置。
 
 | 官方组合 | 对应的工作 |
 |---|---|
@@ -145,7 +166,7 @@ Model selection 页的起步组合如下。页面要求先用建议的模型和�
 | GPT-6.2 Astra · Medium | 规划和执行复杂项目，并在新信息出现时调整做法 |
 | GPT-6.2 Astra · Extra high | 开放问题：要权衡取舍，并检验假设 |
 
-同一页要求用同一份输入做比较，保留仍然达到质量线的最轻设置。写代码和界面时跑回归测试；交互应用还要在桌面和手机上看渲染结果。比较时把返工时间算进去，再单独变一次推理强度，模型和输入保持不变。
+同一页写：有条件时用同一份输入比较结果，保留仍然达到质量线的最轻设置。也可以在经常做的几项任务上，用同一模型试两个推理档，看哪一档更快得到能用的结果，包括你检查和修改所花的时间。写代码时跑回归测试、交互界面要在桌面和手机上再看一遍，是使用时的检查，不是这一页列出的步骤。比较时把返工时间算进去，再单独变一次推理强度，模型和输入保持不变。
 
 ### 我的用法
 
@@ -220,14 +241,26 @@ codex -m gpt-6.1-terra
 
 2026-11-18 在 Linux 的 `codex-cli 0.169.1` 上，`--help` 有 `-m, --model`。未登录时，`-m gpt-6.2-sol` 和 `-m gpt-6.2-astra` 的启动摘要会打印对应模型名，请求随后因 401 结束，没有回复。`/model` 写在 Models 文档里，不在 `--help` 里。本文没有登录，没有交互菜单。
 
-配置、自定义 Agent、定时任务或脚本里如果还写着 `gpt-5.5`，换成账号能选到的模型。用 ChatGPT 登录时，Models 页对 GPT-5.5 退役的替代仍是：付费套餐用 `gpt-6.1-sol`（管理员已打开时），Free 和 Go 用 `gpt-6-luna`。API Key 会话不在这次退役范围内。改完新开一个会话，用 `/status` 确认实际模型。
+## GPT-5.5 退役：不要和 5.6 混在一节
 
-更长上下文要另设 `model_context_window`。Models 页写 GPT-6.2 两款最多 100 万 token；不设置时，Codex 默认上下文是 Astra 272,000、Sol 500,000。本文没有写过这个字段的数值。
+这一节只写 GPT-5.5。GPT-5.6 Sol 和 Terra 的选择器移除、12 月 23 日的自动切换，以及 Daybreak Blue、阿联酋推理驻留的例外，见上面单独一节。
+
+2026-12-06 的 Models 页仍写：2026 年 10 月 14 日中午 PDT（19:00 UTC）起，用 ChatGPT 登录的 Codex 不再提供 GPT-5.5。OpenAI API，以及用 API Key 认证的 Codex 会话，不受这次退役影响。
+
+用 ChatGPT 登录时，页面给出的替代是：
+
+- Plus、Pro、Business、Enterprise 和 Edu：在可用时选 GPT-6.1 Sol（`gpt-6.1-sol`）。
+- Free 和 Go：在桌面端可用时选 GPT-6 Luna（`gpt-6-luna`）。
+
+工作区默认、保存的模型设置、托管配置、自定义 Agent、定时任务和会选择模型的脚本里，如果还写着 `gpt-5.5`，换成账号能选到的模型。改完新开一个会话，用 `/status` 确认实际模型。这条例外只属于 GPT-5.5。不要把它理解成 GPT-5.6 Sol 或 Terra 的 API Key 会话也不受影响。
+
+更长上下文要另设 `model_context_window`。2026-12-06 的 Models 页写 GPT-6.2 Astra 和 GPT-6.2 Sol 都支持最多 100 万 token 的上下文窗口。这次打开的正文没有再写不设置时 Astra 272,000、Sol 500,000 的默认值，本文不再保留那两个数字。本文没有写过 `model_context_window` 的数值。
 
 ## 参考资料
 
 - [Models - OpenAI Codex](https://learn.chatgpt.com/docs/models)
 - [Model selection - OpenAI](https://learn.chatgpt.com/docs/model-selection)
+- [Model Release Notes](https://help.openai.com/en/articles/9624314-model-release-notes)
 - [Pricing - OpenAI Codex](https://learn.chatgpt.com/docs/pricing)
 - [Speed - OpenAI Codex](https://learn.chatgpt.com/docs/agent-configuration/speed)
 - [Changelog - OpenAI Codex](https://learn.chatgpt.com/codex/changelog)

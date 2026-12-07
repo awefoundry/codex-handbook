@@ -1,10 +1,10 @@
 ---
 id: codex-changyong-gongneng-qingdan
-title: Codex 常用功能清单：更新到 CLI 0.171，终端工作区、Sol 默认模型和 /side 等每天都会用到的入口
+title: Codex 常用功能清单：先学会改设置、中途纠偏，再补上终端开 Cloud 对话和标签页 /status
 seo_title: "Codex 常用功能清单：8 个容易漏掉的实用技巧"
 seo_description: "任务一长，讨论、日志和要求就混在一起。8 个容易忽略的 Codex 功能：调高推理强度、用 Quick Chat 和 Side Chat 分开讨论、单独 Review、配置 Subagent、用 @ 找回旧结论、写 HANDOFF 交接等。"
-description: 按 CLI 0.171 整理 Codex 里最值得先学会的入口：可搜索的 /config、回应中的即时 Steer、/keymap、/side 并排对话、默认开启的终端工作区，以及 Images 2.6 和本地线程内存。每项都链到官方说明或专文。
-lede: 先学会改设置、中途纠偏和改快捷键。0.171 起默认模型和终端工作区都变了，细节链到专文，不在这篇展开。
+description: 按现行 CLI 整理最值得先学会的入口：可搜索的 /config、回应中的即时 Steer、/keymap、/side、默认开启的终端工作区，以及用 codex --cloud 开 Cloud 对话和用标签页 /status 查看用量与权限。每项都链到官方说明或专文。
+lede: 先学会改设置、中途纠偏和改快捷键。终端开 Cloud 对话和标签页 /status 是清单上的入口，不是另一篇版本文。
 url: /guides/codex-changyong-gongneng-qingdan
 status: published
 section: guides
@@ -18,31 +18,29 @@ order: 11
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-09-01
-date_modified: 2026-11-21
-verified_on: 2026-11-21
-tested_cli_version: 0.171.0
+date_modified: 2026-12-06
+verified_on: 2026-12-06
+tested_cli_version: 0.174.0
 models: [gpt-6.2-sol, gpt-6.2-astra, gpt-6.1-sol, gpt-6-luna, gpt-6-astra, gpt-image-2, gpt-image-2.6-flare, gpt-image-2.6-sunburst]
 official_ref: https://learn.chatgpt.com/docs/developer-commands
-keywords: [Codex 常用功能清单, /config, /side, 终端工作区, /keymap, Codex 技巧]
-related: [codex-cli-0-171-sol-default-workspace-exec-remote, codex-terminal-workspace-side-chat, codex-gpt-6-2-astra-sol, permissions-sandbox-approvals, usage-limits-credits, codex-images-2-6, codex-local-thread-memory]
+keywords: [Codex 常用功能清单, codex --cloud, Codex /status, /config, /side, 终端工作区]
+related: [codex-cli-0-171-sol-default-workspace-exec-remote, codex-terminal-workspace-side-chat, codex-cli-0-169-side-chat-cloud-connection, codex-cli-commands-cheatsheet, codex-gpt-6-2-astra-sol, permissions-sandbox-approvals, usage-limits-credits, codex-images-2-6, codex-local-thread-memory]
 faq:
   - q: Steer 和按 Tab 排队有什么区别？
     a: 官方写明：Codex 正在工作时按 Enter 发送，是把新指令注入当前这一轮（即时 Steer）；按 Tab 则把提示、斜杠命令或本地命令排到下一轮。前者改正在做的事，后者等这一轮结束后再生效。
   - q: /config 改完一定马上生效吗？
     a: 不一定。Codex CLI 0.163.0 起，/config 可搜索偏好、对支持项立即生效，并标明哪些改动需要重启。看到「需重启」提示时，按提示重启后再验证。
-  - q: /keymap 的改动保存在哪里？
-    a: 官方说明自定义绑定会写入 config.toml 的 tui.keymap。还可配置 leader key（默认 Ctrl+X）；上下文相关绑定优先于 tui.keymap.global，空绑定列表表示取消该动作。
-  - q: Images 2.6 在这条清单里怎么用？
-    a: 在对话里描述图像，或写上 $imagegen。内置出图使用 gpt-image-2，计入 Codex 一般用量。编辑可以在 overlay 里完成。帧数和 Flare、Sunburst 的字段见专文，不在 /config 里。
-  - q: 本地线程内存修复要记哪个版本号？
-    a: 2026-11-04 的工程师说明没有写出版本号。升级到当前客户端后，用同一条长本地线程看内存是否还随回复爬升。不要用 npm 上的 @openai/codex 版本号代替这次核对。
+  - q: codex --cloud 和 codex cloud 是一回事吗？
+    a: 2026-12-04 的更新日志和 rust-v0.174.0 写的是 codex --cloud、codex resume --cloud 和 --env。2026-12-06 的 codex --help 把 --cloud 说明为 Open the session on Codex Cloud。同一天的 codex cloud --help 第一行仍是 EXPERIMENTAL，子命令是 exec、status、list、apply、diff。两处都留着，不并成一个开关。这篇没有登录，没有开过 Cloud 对话。
+  - q: 标签页 /status 和以前的 /status 摘要是同一条命令吗？
+    a: 命令还是 /status。0.174.0 的更新日志和 Release 写：它打开一份标签页报告，含实时用量、速率限制和当前对话已确认的权限，可以复制单项或整份。同一天的 Developer commands 还有两处较短的说明，分别是会话配置与 token 用量，以及对话 ID、上下文用量和速率限制。三处都保留。这篇没有打开 TUI。
 ---
 
-# Codex 常用功能清单：更新到 CLI 0.171，终端工作区、Sol 默认模型和 /side 等每天都会用到的入口
+# Codex 常用功能清单：先学会改设置、中途纠偏，再补上终端开 Cloud 对话和标签页 /status
 
 > 本文在线版：[codexguide.io/guides/codex-changyong-gongneng-qingdan](https://codexguide.io/guides/codex-changyong-gongneng-qingdan)
 
-> 核对依据：2026-11-21 打开的 [Developer commands](https://learn.chatgpt.com/docs/developer-commands)、[rust-v0.171.0](https://github.com/openai/codex/releases/tag/rust-v0.171.0) 和 [更新日志](https://learn.chatgpt.com/codex/changelog) 里的 CLI 0.171.0。空配置下 `codex features list`（`codex-cli 0.171.0`）里 `tui_workspace` 为 stable / true，`tui_extensions_statusline` 为 experimental / false。没有打开 TUI，没有重新实测 `/config`、Steer 和 `/keymap`。`/config` 与 Steer 的起始版本仍按 2026-10-15 的 CLI 0.163.0。Images 2.6 与本地线程内存沿用 2026-11-04 的原文，npm 的 latest 在 2026-11-21 另查了一次。文中「我的用法」是建议顺序，不是官方强制流程。下面编号 1 到 8 仍是原来的八项目录，0.171 的默认值单独成节，避免和搜索描述里的「8 个」错位。
+> 核对依据：2026-12-06 打开的 [Changelog](https://learn.chatgpt.com/docs/changelog)（CLI 0.174.0，日期 2026-12-04）、[rust-v0.174.0](https://github.com/openai/codex/releases/tag/rust-v0.174.0)（发布于 2026-12-04T02:05:06Z）和 [Developer commands](https://learn.chatgpt.com/docs/developer-commands)。同一天在 Linux 上安装 `@openai/codex@0.174.0`，`codex --version` 为 `codex-cli 0.174.0`。独立 `HOME` 与 `CODEX_HOME`，未登录。读了 `codex --help`、`codex resume --help`、`codex cloud --help`、`codex exec --help` 和 `codex features list`。`tui_workspace` 为 stable / true。没有打开 TUI，没有重新实测 `/config`、Steer 和 `/keymap`。2026-11-21 在 `codex-cli 0.171.0` 上的 `features list` 记录仍留在 0.171 那一节。`/config` 与 Steer 的起始版本仍按 2026-10-15 的 CLI 0.163.0。Images 2.6 与本地线程内存沿用 2026-11-04 的原文。文中「我的用法」是建议顺序，不是官方强制流程。下面编号 1 到 8 仍是原来的八项目录。0.171 的默认值和 0.174 的三个入口单独成节，避免和搜索描述里的「8 个」错位。原有三张侧边聊天图保留，没有新增图片。
 
 很多人第一次用 Codex，会把讨论、改文件、排错、复查全堆进同一个长会话。功能其实不少，但真正决定「顺不顺手」的，往往是几件小事：
 
@@ -63,7 +61,7 @@ faq:
 | 重启托管后台服务 | `/daemon` | 会提示可能打断的工作，确认后重启并自动重连 |
 | 方案讨论不污染主会话 | `/side` | 记录与主会话分开。0.171 起终端工作区默认开启，已保存的侧聊可以在侧栏里重新打开 |
 | 改完先看问题再动手修 | `/review` | 审查工作区变更；可用 `/diff` 看具体 diff |
-| 确认当前模型／权限／用量 | `/status` | 活跃模型、审批策略、可写根、token 用量等 |
+| 确认当前模型、权限、用量和速率限制 | `/status` | 0.174.0 的 Release：标签页报告，含实时用量、速率限制、当前对话已确认的权限，可复制单项或整份。Developer commands 另有较短说明，见第 7 节 |
 | 在对话里出图、改图或做 GIF | `$imagegen`，或直接描述图像 | Images 2.6；编辑在 overlay 中完成。详见专文 |
 | 长本地线程把内存越抬越高 | 升级当前客户端后再量一次 | 2026-11-04 公告没有写版本号。详见专文 |
 
@@ -148,7 +146,7 @@ TUI 的 `/daemon` 用于查看与托管后台服务相关的连接与操作。0.
 - **终端工作区默认开启**（#61352 等）。0.171.0、空配置下，`tui_workspace` 的 stage 是 `stable`，有效状态是 `true`。并排的 `/side`、多标签页、重启后恢复，以及文档、图片和子代理记录的预览，见 [终端工作区](./27-Codex终端工作区-并排side-chat多标签页与重启后恢复.md)。
 - 升级说明、`codex exec --remote`、`/rc` 与 `/remote` 不在这篇展开，见 [Codex CLI 0.171.0](./30-Codex-CLI-0.171-默认GPT-6.2-Sol-终端工作区默认开启与exec-remote.md)。
 
-2026-11-21 查询，npm `latest` 是 `0.171.0`。`0.173.0-alpha.4` 同一天存在，本文不采用。
+2026-11-21 查询，npm `latest` 是 `0.171.0`。那是当时的记录。2026-12-06 再查，`npm view @openai/codex version` 为 `0.174.0`。同一响应里的 `time.modified` 是 `2026-12-06T01:08:38.039Z`，版本字符串仍是 0.174.0，本文不把它解释成另一个版本。
 
 （桌面端若还有「快速聊天／旁路入口」，以你当前 App 菜单为准；CLI／TUI 以 `/side` 为官方入口。）
 
@@ -160,7 +158,45 @@ TUI 的 `/daemon` 用于查看与托管后台服务相关的连接与操作。0.
 
 ![图三　从任务菜单打开侧边聊天](../图片素材/12-官方工具与集成/11-Codex常用功能清单/06-操作步骤.jpg)
 
+## 0.174.0 清单上的三个入口
 
+这一节不是版本文，也不是第 9 到第 11 条技巧。只补三件每天会碰到、而 0.171 那一节还没有的入口。细节以 2026-12-04 的更新日志和 [rust-v0.174.0](https://github.com/openai/codex/releases/tag/rust-v0.174.0) 为准。子命令总表见 [CLI 命令速查](../16-图解与速查/01-Codex-CLI命令速查-子命令与启动参数.md)。那篇在 main 上的正文这次没有改；0.174 的启动方式以本节引用的 Release 为准。
+
+### 在终端开或重开 Cloud 对话
+
+Release 的原文是：
+
+> Start a Cloud chat with `codex --cloud`, or reopen one with `codex resume --cloud`. Use `--env <ENV_ID>` to choose an environment for a new chat. The terminal also remembers the environment you select for each project.
+
+适合已经在终端里、要把这一次会话开到 Cloud 的人。`--env` 只在和新的 `--cloud` 对话一起用时选择环境。终端会记住每个项目选过的环境。这篇没有登录，没有选过环境，没有看到这份记忆。
+
+2026-12-06 的 `codex --help` 把 `--cloud` 说明为 “Open the session on Codex Cloud”，把 `--env <ENV_ID>` 说明为 “Use this saved Cloud environment when starting a thread with --cloud”。`codex resume --help` 里也有这两个旗标，说明文字相同。
+
+CLI 页和 `codex cloud --help` 仍是另一条命令。帮助第一行是 `[EXPERIMENTAL] Browse tasks from Codex Cloud and apply changes locally`，子命令为 `exec`、`status`、`list`、`apply`、`diff`。0.169 当时的终端 Cloud connection 见 [Codex CLI 0.169.0](./25-Codex-CLI-0.169-侧边对话标签页任务搜索与终端Cloud连接.md)。不要把 `--cloud`、`resume --cloud` 和实验性的 `codex cloud` 写成同一个开关。
+
+同一天的 Developer commands 斜杠总表里还有 `/cloud`（在云端执行可用时，让当前对话在云端跑）、`/cloud-environment`（为对话选择云端环境）和 `/local`（在本地工作区跑）。这三句是该表的说明，不是 Release 里 `codex --cloud` 那一条的改写。这篇没有打开 TUI，没有核对斜杠命令和启动参数是不是同一个菜单。
+
+### Agent Command Center：本地任务和 Cloud 任务放在一起
+
+Release 的原文是：
+
+> Browse local and connected Cloud tasks together in the Agent Command Center. With `features.tui_workspace` enabled, you can dock and resize the task list beside a full-screen conversation on wide terminals.
+
+顶层帮助把 `codex agents` 说明为 “Open the agent command center to browse and switch sessions”。并排、停靠和调整宽度，Release 写明与 `features.tui_workspace` 有关，并且是宽终端。2026-12-06 空的 `CODEX_HOME` 里，`codex features list` 显示 `tui_workspace` 为 `stable`、有效状态 `true`。这只说明空配置下开关是开的。这篇没有打开命令中心，没有看到本地任务和 Cloud 任务列在一起，也没有拖过分隔线。工作区里还有哪些预览，见 [终端工作区](./27-Codex终端工作区-并排side-chat多标签页与重启后恢复.md)。0.171 怎样把工作区改成默认开启，见 [Codex CLI 0.171.0](./30-Codex-CLI-0.171-默认GPT-6.2-Sol-终端工作区默认开启与exec-remote.md)。
+
+### `/status`：标签页报告
+
+Release 的原文是：
+
+> `/status` opens a tabbed report with live usage, rate limits, and the active chat’s confirmed permissions. Copy an individual field or the whole report.
+
+Developer commands 同一天还有这些较短的说明，和上面这句并列：
+
+- 命令表：显示会话配置和 token 用量，用来确认活跃模型、审批策略、可写根和剩余上下文。远程连接时，说明还写会显示远端地址和服务版本。
+- 页末简表：显示对话 ID、上下文用量和速率限制。
+- 复制：在 `/status` 之后用 `/copy`，复制整份状态或单个字段。
+
+三处官方文字都留着。这篇没有打开 TUI，没有看到标签页，也没有复制过报告。用量数字怎么读，见 [用量额度](../10-配置模型与权限安全/08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)。
 
 ## 6. `/review` + `/diff`：改完先审，再决定修
 
@@ -181,7 +217,7 @@ TUI 的 `/daemon` 用于查看与托管后台服务相关的连接与操作。0.
 |---|---|
 | `/model` | 切换当前模型；支持时还可选推理强度。列表以账号／工作区目录为准。 |
 | `/permissions` | 会话中调整审批预设（如 Auto／Read Only）；有命名权限档案时也会出现。 |
-| `/status` | 核对模型、审批、可写根、用量；远程连接时还会显示远端地址与服务版本。 |
+| `/status` | 0.174.0 的 Release 写的是标签页报告：实时用量、速率限制、当前对话已确认的权限，可复制单项或整份。Developer commands 的较短说明仍包括模型、审批、可写根、用量；远程连接时还会显示远端地址与服务版本。 |
 | `/compact` | 长对话后压缩可见上下文，保留要点、腾出窗口。 |
 | `/copy`（或 `Ctrl+O`） | 复制**最近一次已完成**的 Codex 输出；进行中的一轮不会当「最新完成」。 |
 
@@ -198,7 +234,7 @@ TUI 的 `/daemon` 用于查看与托管后台服务相关的连接与操作。0.
 
 不是官方步骤，按这个顺序改，通常第二天就能感到差别：
 
-1. **更新到当前稳定版 CLI**。2026-11-21 的 npm `latest` 是 0.171.0：`npm install -g @openai/codex@0.171.0`。`/config`、Steer 和 `/keymap` 从 0.163.0 就有；0.171 改的是默认模型和终端工作区。
+1. **更新到当前稳定版 CLI**。2026-12-06 查询，npm 的 `version` 是 0.174.0。更新日志给出的命令是 `npm install -g @openai/codex@0.174.0`。本文装的是带版本号的同一包，装在独立前缀里，`codex --version` 为 `codex-cli 0.174.0`，没有执行全局的 `npm install -g`。`/config`、Steer 和 `/keymap` 从 0.163.0 就有；0.171 改的是默认模型和终端工作区；0.174 在这份清单里补的是 `codex --cloud`、并排任务列表和标签页 `/status`。
 2. 打开 **`/config`**，确认默认模型与审批／沙箱相关项；需重启的项记下来。目录默认是 GPT-6.2 Sol 时，以你账号里实际列出来的为准。
 3. 故意做一次 **Steer**：让它开始改文件后，发一句收窄范围，确认它转向而不是无视。
 4. 打开 **`/keymap`**，确认打断与复制键；leader 不熟就保持 `Ctrl+X`。
@@ -229,7 +265,8 @@ TUI 的 `/daemon` 用于查看与托管后台服务相关的连接与操作。0.
 - [Developer commands（斜杠命令与交互快捷键）](https://learn.chatgpt.com/docs/developer-commands)
 - [Developer settings](https://learn.chatgpt.com/docs/developer-settings)
 - [Config basics（`config.toml` 与 `tui.keymap`）](https://learn.chatgpt.com/docs/config-file/config-basic)
-- [ChatGPT & Codex changelog](https://learn.chatgpt.com/codex/changelog)（2026-11-21 已收录 CLI 0.171.0；`/config` 与 Steer 的起始版本仍是 2026-10-15 的 0.163.0）
+- [ChatGPT & Codex changelog](https://learn.chatgpt.com/docs/changelog)（2026-12-06 打开，最新稳定 CLI 为 2026-12-04 的 0.174.0；`/config` 与 Steer 的起始版本仍是 2026-10-15 的 0.163.0）
+- [rust-v0.174.0](https://github.com/openai/codex/releases/tag/rust-v0.174.0)
 - [rust-v0.171.0](https://github.com/openai/codex/releases/tag/rust-v0.171.0)
 - [Introducing Images 2.6](https://openai.com/index/introducing-images-2-6/)（2026-11-04）
 - [Image generation](https://learn.chatgpt.com/docs/image-generation)
