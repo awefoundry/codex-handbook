@@ -28,10 +28,10 @@
 - [Codex Cloud 云端环境配置（2026-12 更新）：默认环境免仓库起步，GitLab 仓库、Tailscale TCP 与 OIDC 短期凭据怎么配](./12-Codex-Cloud云端环境-创建发布环境-联网与密钥设置.md)
 - [Codex 接入 Google Cloud Vertex AI：终端登录现在默认给出引导设置，按官方专页完成项目、区域和凭证](./13-Codex接入Google-Cloud-Model-Garden.md)
 - [Codex 接入 Google Cloud Vertex AI：0.165.0 内置 gcp provider，项目、区域、gcloud 凭证怎么配](./13-Codex接入Google-Cloud-Model-Garden.md)
-- [Codex Composer Predictions 怎么用：桌面端 Tab 接受下一步提示、Settings 开关，以及为什么不占用量额度](./14-Codex-Composer-Predictions桌面端Tab提示.md)
+- [Codex Composer Predictions 怎么用：桌面端 Tab 接受下一步提示、Settings 开关，以及为什么不占用量额度](./14-Codex-Composer-Predictions桌面端Tab提示.md)（2026-12-09 按帮助中心重核套餐、模型和移动端空格。没有登录桌面端，没有新增图片）
 - [Codex CLI /presets 预设与内联 /model、/permissions：0.164.0 一条命令切换模型、推理强度和权限](./15-Codex-CLI-presets预设与内联model-permissions命令.md)
 - [Codex 接入 Amazon Bedrock（2026-12 更新）：Runtime 与 Mantle 怎么选、Global／Geo 跨区域推理、Daybreak 模型与 AWS 凭证配置](./16-Codex接入Amazon-Bedrock-登录向导与配置.md)
-- [Codex SDK 入门：用 TypeScript 或 Python 在自己的程序里启动、继续和恢复 Codex 线程](./17-Codex-SDK入门-TypeScript与Python启动继续和恢复线程.md)
+- [Codex SDK 入门：用 TypeScript 或 Python 在自己的程序里启动、继续和恢复 Codex 线程](./17-Codex-SDK入门-TypeScript与Python启动继续和恢复线程.md)（2026-12-09 按 SDK 文档和 0.174.0 的包签名补了 ExternalMessage、include_turns 和 turn_service_tier。没有安装新版，没有重跑 2026-10-27 的事件输出，没有新增图片）
 - [Codex Appshots：同时按两侧 Command 或 Alt，把当前应用窗口发给对话，以及权限、发送目标和隐私边界](./18-Codex-Appshots-把当前应用窗口发给对话.md)
 - [Codex Images 2.6：在 Codex 里生成 GIF、overlay 圈选编辑，全套餐可用](./19-Codex-Images-2.6-GIF生成与overlay编辑.md)
 - [OpenAI 收购 Pierre：Codex 里的 Trees、Diffs 和即将并入的 Code Storage 意味着什么](./20-OpenAI收购Pierre-Codex里的Trees-Diffs与Code-Storage.md)
