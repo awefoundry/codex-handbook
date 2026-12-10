@@ -25,7 +25,7 @@
 - [Codex 接入飞书：用 feishu-codex-bridge 在群里派任务，安装、三档权限和后台服务](./10-Codex飞书集成实战.md)（第三方项目 feishu-codex-bridge，不是 OpenAI 或飞书官方集成；文章保留在本目录）
 - [Codex 常用功能清单：先学会改设置、中途纠偏，再补上终端开 Cloud 对话和标签页 /status](./11-Codex常用功能清单.md)
 - [Codex Cloud 云端环境配置：发布可复用环境、设置联网与网络密钥](./12-Codex-Cloud云端环境-创建发布环境-联网与密钥设置.md)
-- [Codex Cloud 云端环境配置（2026-12 更新）：默认环境免仓库起步，GitLab 仓库、Tailscale TCP 与 OIDC 短期凭据怎么配](./12-Codex-Cloud云端环境-创建发布环境-联网与密钥设置.md)
+- [Codex Cloud 云端环境配置（2026-12 更新）：默认环境免仓库起步，GitLab 仓库、Tailscale TCP 与 OIDC 短期凭据怎么配](./12-Codex-Cloud云端环境-创建发布环境-联网与密钥设置.md)（2026-12-10 把终端一节改为 `codex --cloud` 与 `codex exec --cloud`。环境创建、联网、密钥、Tailscale 和 OIDC 仍按 2026-12-01 的阅读。没有登录，没有新增图片）
 - [Codex 接入 Google Cloud Vertex AI：终端登录现在默认给出引导设置，按官方专页完成项目、区域和凭证](./13-Codex接入Google-Cloud-Model-Garden.md)
 - [Codex 接入 Google Cloud Vertex AI：0.165.0 内置 gcp provider，项目、区域、gcloud 凭证怎么配](./13-Codex接入Google-Cloud-Model-Garden.md)
 - [Codex Composer Predictions 怎么用：桌面端 Tab 接受下一步提示、Settings 开关，以及为什么不占用量额度](./14-Codex-Composer-Predictions桌面端Tab提示.md)（2026-12-09 按帮助中心重核套餐、模型和移动端空格。没有登录桌面端，没有新增图片）
@@ -57,3 +57,4 @@
 - [Codex Cloud 里预览应用和 SSH 连进云端 VM：HTTP Previews 私有链接、Desktop 查看浏览器，以及 Set up SSH 怎么配](./41-Codex-Cloud里预览应用与SSH连接-HTTP-Previews-Desktop查看器与Set-up-SSH.md)（2026-12-01。按 Cloud environments、Browser 的云端小节和 Codex Cloud 概览整理。没有登录 Codex Cloud，没有打开桌面端，没有新增图片）
 - [Codex CLI 0.173.0：同步 Hook 失败可拦下工具调用，MCP 连接默认共享，管理员能禁用守护进程更新](./42-Codex-CLI-0.173-Hook失败可拦下工具-MCP连接默认共享与管理员禁用守护进程更新.md)（依据更新日志 2026-12-02 和 GitHub Release rust-v0.173.0。Linux 上未登录的 `codex-cli 0.173.0` 核对了 `codex --version`、`codex features list` 和 `codex features disable daemon_updates`。没有打开 TUI，没有在会话里验证 Hook 或 MCP 共享，没有新增图片）
 - [Codex CLI 0.174.0：在终端用 codex --cloud 开 Cloud 对话，任务列表可和对话并排，/status 能看实时用量和权限](./43-Codex-CLI-0.174-终端用codex-cloud开Cloud对话-并排任务列表与tabbed-status.md)（2026-12-05。依据更新日志和 GitHub Release rust-v0.174.0。Linux 上未登录的 `codex-cli 0.174.0` 核对了 `--cloud`、`--env` 和子命令列表。没有打开 Cloud 对话，没有新增图片）
+- [Codex CLI 0.175.0：用 codex exec --cloud 跑云端任务并输出 JSON，/diff 看整个 worktree，插件可在 plugin.json 声明 hooks；旧 codex cloud / codex apply 已移除](./44-Codex-CLI-0.175-exec-cloud跑Cloud任务输出JSON与plugin-json声明hooks.md)（2026-12-10。依据更新日志 2026-12-09 和 GitHub Release rust-v0.175.0。Linux 上未登录的 `codex-cli 0.175.0` 核对了 `exec --cloud`、`--json`，以及 `codex cloud` / `codex apply` 已无法调用。没有打开 TUI，没有提交 Cloud 任务，没有新增图片）
