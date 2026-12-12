@@ -16,7 +16,7 @@
 
 - [Codex 任务结束时捕捉可复用素材：用 AGENTS.md 规则和 Stop Hook 生成素材候选](./01-Codex在任务结束时捕捉可复用素材.md)
 - [Codex 跨会话协作：开新会话交接任务、带上下文派生，不再靠复制粘贴](./02-Codex跨会话协作功能.md)
-- [Codex CLI 管理多条任务线：resume 恢复长任务、fork 分支、归档与交接](./03-CodexCLI管理多条任务线.md)
+- [Codex CLI 管理多条任务线：resume 恢复长任务、fork 分支、归档与交接，补上 Agents 总览里搜索、只读查看和恢复已归档对话](./03-CodexCLI管理多条任务线.md)
 - [Codex 长任务工作流：主任务定方向，/side 讨论、Subagents 分担、独立审查，最后留交接记录](./05-Codex长任务工作流.md)
 - [Codex 任务收尾怎么做：AGENTS.md、Memories 与 Markdown 交接记录各管什么](./06-Codex任务收尾系统.md)
 - [Codex 自动化与 CI：0.169 起未信任目录要加 --trust，否则 exec 不会加载项目配置和 MCP](./07-Codex自动化与定时任务-从手动流程到稳定执行.md)

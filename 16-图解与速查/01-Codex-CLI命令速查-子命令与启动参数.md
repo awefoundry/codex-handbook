@@ -1,9 +1,9 @@
 ---
 id: codex-cli-commands-cheatsheet
-title: "Codex CLI 命令速查：补上 0.174.0 的 codex --cloud、resume --cloud 和 --env，并核对现行子命令"
+title: "Codex CLI 命令速查：0.175.0 移除 codex cloud 与 codex apply，脚本改走 codex exec --cloud"
 seo_title: Codex CLI 命令速查：子命令与启动参数一览
-description: "Codex CLI 0.174.0 起可以用 codex --cloud 在终端打开 Cloud 对话，用 resume --cloud 重开，并用 --env 选择环境。本文按 Release 和本机帮助更新命令速查，说明这几个参数放在哪，以及现行子命令仍以 help 为准怎么核对。"
-lede: "子命令数量没有变。0.174.0 要补上的是 codex --cloud、codex resume --cloud 和 --env，界面细节不在这张表里展开。"
+description: "Codex CLI 0.175.0 移除了子命令 codex cloud 和 codex apply。脚本跑 Cloud 任务用 codex exec --cloud。交互式 codex --cloud、resume --cloud 和 --env 仍在。-c 与 --config 已弃用，只覆盖旧配置键。"
+lede: "0.175.0 少了 codex cloud 和 codex apply 两个子命令。交互式开 Cloud 对话仍用 codex --cloud。脚本用 codex exec --cloud。"
 url: /guides/codex-cli-commands-cheatsheet
 status: published
 section: guides
@@ -17,49 +17,55 @@ order: 1
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-26
-date_modified: 2026-12-05
-verified_on: 2026-12-05
-tested_cli_version: 0.174.0
+date_modified: 2026-12-10
+verified_on: 2026-12-10
+tested_cli_version: 0.175.0
 official_ref: https://learn.chatgpt.com/docs/developer-commands
-keywords: [Codex CLI 命令速查, codex --cloud, codex resume --cloud, codex --env, Codex CLI 参数]
-related: [codex-cli-0-174-cloud-from-terminal-status-reasoning, cloud-environments, codex-cli-tui-customization, codex-doctor]
+keywords: [Codex CLI 命令速查, codex --cloud, codex exec --cloud, codex --env, Codex CLI 参数]
+related: [codex-cli-0-175-exec-cloud-json-plugin-hooks, codex-cli-0-174-cloud-from-terminal-status-reasoning, cloud-environments, codex-cli-tui-customization, codex-doctor]
 faq:
   - q: codex 和 codex exec 有什么区别？
-    a: 直接运行 codex 会打开交互式终端界面；codex exec（简写 codex e）跑完就退出，适合脚本和 CI。2026-12-05 的 0.174.0 顶层帮助仍有 --search，这次的 codex exec --help 里没有 --search。
+    a: 直接运行 codex 会打开交互式终端界面；codex exec（简写 codex e）跑完就退出，适合脚本和 CI。2026-12-10 的 0.175.0 顶层帮助仍有 --search，这次的 codex exec --help 里没有 --search。
   - q: 怎么在终端打开 Cloud 对话？
-    a: 0.174.0 的 Release 写 codex --cloud 开新的 Cloud 对话，codex resume --cloud 重开。--env <ENV_ID> 在帮助里的说明是，和 --cloud 一起启动线程时使用已保存的 Cloud 环境。这和实验性子命令 codex cloud 不是同一条入口。
+    a: "交互式用 codex --cloud 开，用 codex resume --cloud 重开。--env <ENV_ID> 的帮助说明是，和 --cloud 一起启动线程时使用已保存的 Cloud 环境。脚本用 codex exec --cloud。0.175.0 已移除子命令 codex cloud 和 codex apply。"
   - q: 为什么 codex exec 提示 Not inside a trusted directory？
     a: 这句是「当前目录不是 Git 仓库」。2026-12-05 在 0.174.0、一个非 Git 目录里，原文仍是 Not inside a trusted directory and --skip-git-repo-check was not specified.，退出码 1。项目配置和 MCP 没加载是另一句警告，那个要用 --trust，见正文。
   - q: codex mcp-server 命令去哪了？
     a: "官方命令文档写明，codex mcp-server 和单独的 codex-mcp-server 程序已经移除，改用 codex app-server。2026-12-05 的 0.174.0 上，codex help mcp-server 输出 error: unrecognized subcommand 'mcp-server'，退出码 2。"
 ---
 
-# Codex CLI 命令速查：补上 0.174.0 的 codex --cloud、resume --cloud 和 --env，并核对现行子命令
+# Codex CLI 命令速查：0.175.0 移除 codex cloud 与 codex apply，脚本改走 codex exec --cloud
 
 > 本文在线版：[codexguide.io/guides/codex-cli-commands-cheatsheet](https://codexguide.io/guides/codex-cli-commands-cheatsheet)
 
-> 核对依据：2026-12-05 打开的 [Command line options](https://learn.chatgpt.com/docs/developer-commands)、[更新日志](https://learn.chatgpt.com/docs/changelog) 2026-12-04 的 Codex CLI 0.174.0，以及 GitHub Release [rust-v0.174.0](https://github.com/openai/codex/releases/tag/rust-v0.174.0)（2026-12-04T02:05:06Z）。同一天在 Linux x86_64、Node.js v22.23.5、独立 `HOME` 与 `CODEX_HOME`、未登录的环境里安装 `@openai/codex@0.174.0`。`codex --version` 为 `codex-cli 0.174.0`。跑过顶层 `--help`、`resume --help`、`exec --help`、`login --help`、`update --help`、`features list`，以及 `codex help mcp-server`。在一个非 Git 目录里跑了 `codex exec`，看到信任目录那句报错。没有登录，没有打开 TUI，没有执行 `codex --cloud`。文中标成 2026-11-15、0.169.0 的输出没有重跑。不同版本的命令会有差异，以你本机 `codex --help` 为准。Release 没有列出的旗标，本文不新增。
+> 核对依据：2026-12-10 打开的 [Developer commands](https://learn.chatgpt.com/docs/developer-commands)、[更新日志](https://learn.chatgpt.com/docs/changelog) 2026-12-09 的 Codex CLI 0.175.0，以及 GitHub Release [rust-v0.175.0](https://github.com/openai/codex/releases/tag/rust-v0.175.0)（`published_at` 为 `2026-12-09T01:53:45Z`）。同一天在 Linux x86_64、Node.js v22.23.5、独立 `HOME` 与 `CODEX_HOME`、未登录的环境里解压 `@openai/codex@0.175.0-linux-x64`。`codex --version` 为 `codex-cli 0.175.0`。`codex login status` 为 `Not logged in`，退出码 1。跑过顶层 `--help`、`resume --help`、`exec --help`、`exec resume --help` 和 `exec fork --help`。`codex cloud --help`、`codex apply --help` 和 `codex a --help` 的退出码都是 2。没有登录，没有打开 TUI，没有执行 `codex --cloud` 或 `codex exec --cloud`。文中标成 2026-12-05、0.174.0，或 2026-11-15、0.169.0 的输出没有重跑。不同版本的命令会有差异，以你本机 `codex --help` 为准。
 
 这篇是给已经装好 Codex CLI 的人查命令用的。按要做的事分组，每组只列常用写法。第一次安装和登录请先看 [Codex 安装登录常见问题](../01-安装与首次使用/13-安装登录常见问题.md)。终端里以 `/` 开头的斜杠命令见 [斜杠命令与快捷键](../01-安装与首次使用/14-斜杠命令与快捷键.md)。
 
-## 这次补上什么
+## 这次改掉什么
 
-0.174.0 新增的是启动 Cloud 对话的参数，不是新的子命令。Release 的原文是：
+0.175.0 从帮助里拿掉了 `codex cloud` 和 `codex apply`，并给 `codex exec` 加上 `--cloud`。Release 的 Chores 原文是：
 
-> Start a Cloud chat with `codex --cloud`, or reopen one with `codex resume --cloud`. Use `--env <ENV_ID>` to choose an environment for a new chat. The terminal also remembers the environment you select for each project.
+> Removed the legacy `codex cloud` and `codex apply` commands. Use `codex exec --cloud` for non-interactive Cloud runs.
 
-2026-12-05 的 `codex --help` 和 `codex resume --help` 都有：
+> Deprecated `-c` and `--config` and restricted them to legacy configuration keys. Use dedicated flags or `config.toml` for other settings.
+
+2026-12-10 的顶层帮助、`resume --help`、`exec --help` 和 `exec resume --help` 都有：
 
 | 参数 | 帮助原文 |
 |---|---|
 | `--cloud` | Open the session on Codex Cloud |
 | `--env <ENV_ID>` | Use this saved Cloud environment when starting a thread with --cloud |
 
-帮助没有写「终端会记住每个项目的选择」。那句只出现在 Release 和更新日志里。本文没有登录，没有选过环境。同一天的命令文档仍只写实验性子命令 `codex cloud`，没有写 `--cloud` 旗标。旗标以 Release 和本机帮助为准。
+`--cloud` 在顶层和 `resume` 上仍是交互式旗标，这是 0.174.0 引入的。0.174.0 的 Release 还写过终端会记住每个项目选过的环境。那句不在 0.175.0 的帮助里，本文没有登录，没有选过环境。
 
-`codex cloud` 子命令还在。0.174.0 的顶层帮助把它标成 `[EXPERIMENTAL]`，说明是 “Browse tasks from Codex Cloud and apply changes locally”。它和 `codex --cloud` 不是同一条入口。
+`codex exec --help` 的 `--json` 说明是 Print events to stdout as JSONL。0.175.0 的 New Features 写 `codex exec --cloud` 可以恢复已有 Cloud 线程，并把结果流式输出为 JSON。本文没有看到事件流。`codex exec fork --help` 也印了 `--cloud`。Release 顶部说明没有写 fork。
 
-界面怎么并排、`/status` 的标签页、推理摘要选项，不在这张速查里展开，见 [Codex CLI 0.174.0](../12-官方工具与集成/43-Codex-CLI-0.174-终端用codex-cloud开Cloud对话-并排任务列表与tabbed-status.md)。环境怎么创建见 [Codex Cloud 云端环境](../12-官方工具与集成/12-Codex-Cloud云端环境-创建发布环境-联网与密钥设置.md)。终端外观见 [终端界面设置速查](./03-Codex-CLI终端界面设置速查-主题补全编辑器状态栏与改键.md)。
+`-c, --config` 在顶层帮助和 `exec --help` 里的说明都是：Deprecated. Override a legacy configuration key. Prefer a dedicated flag or set the key in `config.toml`. 同一天的命令文档仍把 `--config, -c` 写成普通的配置覆盖，命令总览里也没有 `--cloud`、`codex exec --cloud`、`codex cloud` 或 `codex apply`。旗标以 Release 和本机帮助为准。
+
+`codex cloud --help`、`codex apply --help` 和 `codex a --help` 都是 `error: unrecognized subcommand`，退出码 2。
+
+界面怎么并排、`/status` 的标签页，见 [Codex CLI 0.174.0](../12-官方工具与集成/43-Codex-CLI-0.174-终端用codex-cloud开Cloud对话-并排任务列表与tabbed-status.md)。`exec --cloud`、`/diff` 和 plugin.json hooks 见 [Codex CLI 0.175.0](../12-官方工具与集成/44-Codex-CLI-0.175-exec-cloud跑Cloud任务输出JSON与plugin-json声明hooks.md)。环境怎么创建见 [Codex Cloud 云端环境](../12-官方工具与集成/12-Codex-Cloud云端环境-创建发布环境-联网与密钥设置.md)。终端外观见 [终端界面设置速查](./03-Codex-CLI终端界面设置速查-主题补全编辑器状态栏与改键.md)。
 
 更早版本里已经写进这张表、现在仍然能对上帮助或文档的入口：
 
@@ -88,14 +94,14 @@ faq:
 
 0.164.0 的速查没有写 `codex login --with-access-token`。0.166.0 的 `codex login --help` 有这个旗标。用法见 [访问令牌与服务账号](../11-自动化与高级工作流/14-Codex访问令牌与服务账号-CI和定时任务免浏览器登录.md)。
 
-## 先看全貌：0.174.0 的帮助里，除 help 外仍是 26 个
+## 先看全貌：0.175.0 的帮助里，除 help 外是 24 个
 
-2026-12-05 在 0.174.0 上运行 `codex --help`。Commands 里把 `help` 算进去是 27 行，去掉 `help` 仍是 26 个。名字和 2026-11-15、0.169.0 那次记录的是同一组，没有新增或消失的子命令。`codex --cloud` 和 `--env` 写在 Options 里，不占子命令的名额。按用途分组：
+2026-12-10 在 0.175.0 上运行 `codex --help`。Commands 里把 `help` 算进去是 25 行，去掉 `help` 是 24 个。2026-12-05 在 0.174.0 上数过的是 26 个。少掉的两个名字是 `apply` 和 `cloud`。Commands 列表里没有新的子命令名。`codex --cloud` 和 `--env` 写在 Options 里，不占子命令的名额。按用途分组：
 
 | 用途 | 子命令 |
 |---|---|
 | 开始和继续会话 | （不带子命令）`codex`、`resume`、`fork`、`queue`、`agents` |
-| 非交互执行和审查 | `exec`（简写 `e`）、`review`、`apply`（简写 `a`）、`cloud` |
+| 非交互执行和审查 | `exec`（简写 `e`）、`review` |
 | 登录 | `login`、`logout` |
 | 扩展 | `mcp`、`plugin`、`features` |
 | 权限与沙箱 | `sandbox` |
@@ -103,7 +109,7 @@ faq:
 | 会话管理 | `archive`、`unarchive`、`delete`、`migrate-rollouts`、`migrate-nfs-db` |
 | 后台服务 | `app-server`、`remote-control`、`exec-server` |
 
-`app-server`、`remote-control`、`migrate-nfs-db` 标着 `[experimental]`，`cloud`、`exec-server` 标着 `[EXPERIMENTAL]`。
+`app-server`、`remote-control`、`migrate-nfs-db` 标着 `[experimental]`，`exec-server` 标着 `[EXPERIMENTAL]`。`apply`、`a` 和 `cloud` 已不在这张表里。
 
 官方文档里还有两个命令不在 2026-12-05 这台 Linux 的 `codex --help` 列表里：
 
@@ -125,9 +131,9 @@ faq:
 | `codex resume <SESSION_ID>` | 按会话 ID 或会话名继续。帮助写明能解析成 UUID 时，UUID 优先 |
 | `codex fork --last` | 把当前目录最近一次会话复制成新会话。原会话不变 |
 | `codex fork <SESSION_ID> --worktree` | 把指定会话分叉到新的受管 Git worktree |
-| `codex --cloud` | 按 0.174.0 的帮助，在 Codex Cloud 上打开这次会话。Release 写这是开一条 Cloud 对话 |
-| `codex resume --cloud` | 按 Release，重开一条 Cloud 对话。`resume --help` 里的 `--cloud` 说明与顶层相同 |
-| `codex --cloud --env <ENV_ID>` | 帮助写：和 `--cloud` 一起启动线程时，使用这个已保存的 Cloud 环境。Release 另写终端会记住每个项目的选择 |
+| `codex --cloud` | 按 0.175.0 的帮助，在 Codex Cloud 上打开这次会话。0.174.0 的 Release 写这是开一条 Cloud 对话。这个旗标仍在 |
+| `codex resume --cloud` | `resume --help` 里的 `--cloud` 说明与顶层相同：Open the session on Codex Cloud |
+| `codex --cloud --env <ENV_ID>` | 帮助写：和 `--cloud` 一起启动线程时，使用这个已保存的 Cloud 环境。0.174.0 的 Release 另写终端会记住每个项目的选择。本文没有登录，没有选过环境 |
 | `codex agents` | 打开命令中心，浏览并切换会话。0.169.0 起可以按名称、提示词预览或工作目录搜索更早的任务。0.174.0 起，Release 写命令中心可以同时看本地任务和已连接的 Cloud 任务。搜索和停靠的按键本文不补 |
 
 几点以官方文档和 `--help` 为准：
@@ -159,7 +165,10 @@ codex queue --thread <SESSION_ID> --message "Run the remaining checks"
 | `codex exec "总结这个仓库的目录结构"` | 执行一次 |
 | `codex e "..."` | `exec` 的简写 |
 | `git diff \| codex exec "审查这段改动"` | 标准输入和提示词同时存在时，标准输入会作为 `<stdin>` 附在后面 |
-| `codex exec --json "..."` | 以 JSONL 输出事件，每次状态变化一行 |
+| `codex exec --json "..."` | 以 JSONL 输出事件。0.175.0 的帮助原文是 Print events to stdout as JSONL |
+| `codex exec --cloud "..."` | 在 Codex Cloud 上打开这次非交互会话。Release 写用它从脚本跑 Cloud 任务。本文没有登录，没有提交任务 |
+| `codex exec --cloud --env <ENV_ID> "..."` | `--env` 的帮助写：和 `--cloud` 一起启动线程时使用已保存的 Cloud 环境。用法行没有把它印成必填 |
+| `codex exec resume --cloud` | `exec resume --help` 也有 `--cloud`。Release 写可以恢复已有 Cloud 线程。本文没有已有的 Cloud 线程 |
 | `codex exec -o result.md "..."` | 把最后一条回复写进文件。长旗标是 `--output-last-message` |
 | `codex exec --output-schema schema.json "..."` | 用 JSON Schema 约束最终回复的格式 |
 | `codex exec --ephemeral "..."` | 不把会话文件保存到磁盘 |
@@ -300,7 +309,7 @@ web_search_request                       deprecated         false
 
 | 命令 | 作用 |
 |---|---|
-| `codex --version` | 查看版本。2026-12-05 这次是 `codex-cli 0.174.0`。下文标成 0.169.0 或 0.166.0 的输出是当时的记录 |
+| `codex --version` | 查看版本。2026-12-10 这次是 `codex-cli 0.175.0`。下文标成 0.174.0、0.169.0 或 0.166.0 的输出是当时的记录 |
 | `codex doctor` | 检查安装、配置、登录、运行环境、Git、终端、后台服务和会话目录 |
 | `codex doctor --summary` | 只看每项一行的摘要 |
 | `codex doctor --json` | 输出经过打码的 JSON 报告 |
@@ -352,9 +361,7 @@ touch: cannot touch '/etc/zz_codex_test': Read-only file system
 | `codex unarchive <会话>` | 取消归档 |
 | `codex delete <会话>` | 永久删除。帮助写会先确认 |
 | `codex delete --force <UUID>` | 不确认直接删除。帮助写明此时 SESSION 必须是 UUID |
-| `codex apply <TASK_ID>` | 把 Codex 云端会话里最近一次改动用 `git apply` 应用到本地。文档写必须已登录且能访问该会话；`git apply` 失败时退出码非 0 |
-| `codex cloud list` / `status` / `diff` / `apply` | 查看云端任务、看改动、应用到本地 |
-| `codex cloud exec` | 不打开终端界面，提交一个新的云端任务。`cloud` 在帮助里标着实验性 |
+| `codex exec --cloud` | 0.175.0 起，非交互 Cloud 运行走这条旗标。`codex cloud` 和 `codex apply` 已移除，见上文 |
 
 `migrate-rollouts` 查看或迁移旧的本地会话。`migrate-nfs-db` 标着实验性，帮助写的是把配置的 SQLite 数据库就地迁到 DELETE 模式。多台主机共享 NFS 上的 Codex home 时，迁移前要先停掉所有 Codex，步骤见 [Codex 共享 NFS 主目录怎么配](../15-故障排查与常见问题/07-Codex共享NFS主目录-SQLite损坏风险与migrate-nfs-db迁移.md)。
 
@@ -367,8 +374,9 @@ codex exec --sandbox read-only --json -o review.md "审查本次改动，列出�
 # 换个目录、加一个可写目录，开始交互会话
 codex -C ~/work/web --add-dir ~/work/shared "把共享组件里的按钮样式同步到 web 项目"
 
-# 临时用高推理强度，不改配置文件
-codex -c model_reasoning_effort='"high"' "排查这个偶发的测试失败"
+# 0.175.0 起 -c / --config 已弃用，并且只覆盖旧配置键。
+# 新的设置写进 config.toml，或使用专用旗标。本文没有验证 model_reasoning_effort 是否仍接受 -c。
+# codex exec --remote 的帮助仍提到 -c model_reasoning_effort，和弃用说明并列留在帮助里。
 
 # 给已有会话补一句，并尝试把线程拉起来
 codex queue --thread <SESSION_ID> --message "跑剩下的检查" --resume
@@ -377,12 +385,12 @@ codex queue --thread <SESSION_ID> --message "跑剩下的检查" --resume
 codex resume --all
 ```
 
-`-c` 的值按 TOML 解析，字符串要带引号。上面的 `model_reasoning_effort` 没有在已登录会话里核对生效值。
+2026-12-10 的帮助仍写：`-c` 的值按 TOML 解析，解析失败时当作字面字符串。它同时把这个旗标标成 Deprecated，并限制为旧配置键。本文没有用它覆盖任何一个键。
 
 ## 小结
 
 - 日常三个入口：`codex`（交互）、`codex exec`（非交互）、`codex resume --last`（继续）。给已经在跑的会话补消息，用 `codex queue`。
-- 0.174.0 要单独记住的是 `codex --cloud`、`codex resume --cloud` 和 `--env <ENV_ID>`。实验性子命令 `codex cloud` 仍在，用来浏览 Cloud 任务并把改动应用到本地。
+- 0.175.0 要单独记住的是：交互式 `codex --cloud`、`codex resume --cloud` 和 `--env <ENV_ID>` 仍在；脚本用 `codex exec --cloud`。子命令 `codex cloud` 和 `codex apply` 已移除。`-c` / `--config` 已弃用，只覆盖旧配置键。
 - `codex exec --trust` / `codex review --trust` 仍在。2026-12-05 的 `exec --help` 还能看到 `--trust`。`codex queue --resume` 和 `codex doctor --network-only` 的说明没有在这次逐条重读，仍按上文已核对过的帮助记录使用。
 - 终端里的界面：命令中心、工作区和 `/status` 的新报告见 0.174.0 专文。按键和菜单以发布说明里写出的为准。
 - 权限从严到宽：`-s read-only`，然后 `-s workspace-write` 加 `--add-dir`，再是 `danger-full-access`。`--approve-for-me` 单独使用。带 `dangerously` 的参数只在隔离环境里用。

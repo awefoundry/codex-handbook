@@ -1,9 +1,9 @@
 ---
 id: cli-manage-multiple-sessions
-title: Codex CLI 管理多条任务线：resume 恢复长任务、fork 分支、归档与交接
+title: Codex CLI 管理多条任务线：resume 恢复长任务、fork 分支、归档与交接，补上 Agents 总览里搜索、只读查看和恢复已归档对话
 seo_title: "Codex CLI 管理多条任务线：命名、切换与 fork"
 seo_description: "当你同时处理重构、排错和测试时，不必为每条任务线开一个终端窗口。Codex CLI 可以保存会话、给会话命名、在会话之间切换，并从已有会话 fork 出一条独立分支。"
-description: 用 /rename、codex resume、/fork、archive 和 delete 管好多条 Codex CLI 任务线。本文已合并原「恢复长任务」：中断前怎么留现场、恢复后先核对什么；并补充 0.167.0 的会话列表变化，说明 fork 和 Git worktree 的区别，以及跨会话怎么交接。
+description: 用 /rename、codex resume、/fork、archive 和 delete 管好多条 Codex CLI 任务线。本文已合并原「恢复长任务」：中断前怎么留现场、恢复后先核对什么；并补充 0.167.0 的会话列表变化和 0.176.0 起在 Agents 总览里搜索、只读查看、按 R 恢复已归档对话的做法，说明 fork 和 Git worktree 的区别，以及跨会话怎么交接。
 lede: 会话管上下文，Git 和 worktree 管磁盘。长任务恢复后先看 git status 和 diff，再让 Codex 继续。
 url: /guides/codex-cli-manage-multiple-sessions
 status: published
@@ -18,10 +18,11 @@ order: 2
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-08-21
-date_modified: 2026-11-11
-verified_on: 2026-11-11
+date_modified: 2026-12-11
+verified_on: 2026-12-11
+tested_cli_version: 0.177.0
 official_ref: https://learn.chatgpt.com/docs/developer-commands?surface=cli
-keywords: [Codex CLI, 会话管理, codex resume, 恢复长任务, codex fork, archive, 跨会话交接]
+keywords: [Codex CLI, 会话管理, codex resume, 恢复长任务, codex fork, archive, Codex 已归档对话, Agents 总览, 跨会话交接]
 related: [codex-cross-session-collaboration, codex-long-task-collaboration-workflow, worktree-parallel-chats]
 faq:
   - q: fork 会不会自动开一条 Git 分支？
@@ -36,11 +37,13 @@ faq:
     a: Codex CLI 0.167.0 修复了这个问题：切换模型提供方后，保存的会话仍会显示；如果某个会话无法恢复，可以查看它的记录，并生成一段可编辑的提示词，在新会话里接着做。
 ---
 
-# Codex CLI 管理多条任务线：resume 恢复长任务、fork 分支、归档与交接
+# Codex CLI 管理多条任务线：resume 恢复长任务、fork 分支、归档与交接，补上 Agents 总览里搜索、只读查看和恢复已归档对话
 
 > 本文在线版：[codexguide.io/guides/codex-cli-manage-multiple-sessions](https://codexguide.io/guides/codex-cli-manage-multiple-sessions)
 
 > 核对依据：官方文档 [Developer commands（CLI）](https://learn.chatgpt.com/docs/developer-commands?surface=cli)、[Long-running work](https://learn.chatgpt.com/docs/long-running-work) 和 [Changelog](https://learn.chatgpt.com/docs/changelog)（Codex CLI 0.167.0，2026-11-06），2026-11-11 重新核对；`codex resume`、`codex fork`、`codex queue` 的参数用本机 Codex CLI 0.165.0 的 `--help` 对照过。文中「我的用法」是操作建议，不是官方规定。
+>
+> 2026-12-11 更新：补上第 6.3 节，写 0.176.0 起在 Agents 总览里搜索、只读查看和恢复已归档对话。依据是 GitHub Release [rust-v0.176.0](https://github.com/openai/codex/releases/tag/rust-v0.176.0) 和 PR [#65659](https://github.com/openai/codex/pull/65659)、[#66360](https://github.com/openai/codex/pull/66360)，以及当天重新打开的 Developer commands「Manage chats with `/agents`」一节。当天在 Linux x86_64、未登录的 Codex CLI 0.177.0 里看了 `codex agents --help`、`codex archive --help` 和 `codex unarchive --help`，没有打开 TUI，没有搜索或恢复过归档对话。Developer commands 写 `codex agents` 不支持 `--no-daemon`，但 0.177.0 的 `codex agents --help` 仍列出 `--no-daemon`（“Run the agents overview with an embedded app server”）。第 4.4 节保留 0.167.0 当时的写法。
 >
 > 2026-11-11 更新：原文《Codex CLI 恢复长任务》已合并进本文（第 4 节），旧网址会 301 跳转到这里。
 
@@ -254,6 +257,30 @@ codex delete <SESSION_UUID> --force   # 仅 UUID；名称仍要交互确认
 
 `codex archive` / `delete` / `unarchive` / `resume` / `fork` 等支持 `--remote`（及按需 `--remote-auth-token-env`），用于连远程 app-server；本地日常可忽略。
 
+### 6.3 0.176.0 起：在 Agents 总览里找回已归档对话
+
+归档之后，`codex resume` 的列表里看不到这条会话，以前只能记住名字或 UUID，再用 `codex unarchive` 找回。Codex CLI 0.176.0（GitHub Release 发布于 2026-12-10T19:52:23Z，即 2026-12-11 03:52 北京时间）的发布说明写：
+
+> Search archived chats from the Agents overview, browse their history, and press `R` to restore them.
+
+也就是可以在 Agents 总览里搜索已归档对话、浏览它的历史，按 `R` 恢复。
+
+相关 PR 说明了细节：
+
+- PR #65659：之前 Agent Center 的历史搜索只列活动任务，归档后就找不到。改动后，非 Cloud 的历史搜索会包含已归档任务，查询为空时也包含，并显示在活动结果下方的 **Archived** 区域。
+- PR #66360：之前选中一条归档搜索结果，可能会在用户阅读之前就把它恢复。改动后，归档结果按普通的对话导航打开；如果后端报告这条对话已归档，就以只读方式显示它的历史，用户可以按 `R` 恢复并继续。打开失败时，搜索词和匹配结果会保留。
+
+Developer commands 的「Manage chats with `/agents`」写：输入 `/agents` 并回车，或在终端运行 `codex agents`；要找较早的对话，按 `F3` 或 `/`，输入名称、提示预览或工作目录的一部分，搜索不区分大小写。文档这一节目前没有单独写归档结果的 **Archived** 区域，这部分以上面的发布说明和 PR 为准。
+
+按这些说明，找回一条归档对话可以这样做：
+
+1. 在终端运行 `codex agents`，或在会话里输入 `/agents`。
+2. 按 `F3` 或 `/`，输入名称、提示预览或工作目录的一部分。
+3. 在活动结果下方的 **Archived** 区域找到它，选中后先以只读方式看历史。
+4. 确认要继续时按 `R` 恢复。只想从命令行恢复，仍然可以用 `codex unarchive <SESSION_ID或名称>`。
+
+这一节按发布说明和 PR 整理，没有在 TUI 里实际操作过。0.176.0 和 0.177.0 的其他变化见《[Codex CLI 0.176.0 与 0.177.0](../12-官方工具与集成/45-Codex-CLI-0.176与0.177-审批默认交回用户-Agents总览搜索归档对话与Cloud插件提及.md)》。
+
 ## 7. 跨会话交接：交什么、怎么交
 
 「交接」不是魔法同步，而是把**下一会话真正需要的状态**递过去，并写清**谁可以改磁盘**。
@@ -307,7 +334,7 @@ codex delete <SESSION_UUID> --force   # 仅 UUID；名称仍要交互确认
 | 现象 | 先查什么 |
 | --- | --- |
 | `resume --last` 不是我想要的 | 是否换过目录；试 `--all`；是否其实是 exec 会话（加 `--include-non-interactive`） |
-| picker 里没有某条 | 是否已 archive；名称是否记错；用 UUID；`codex unarchive` |
+| picker 里没有某条 | 是否已 archive；名称是否记错；用 UUID；`codex unarchive`；0.176.0 起也可以在 Agents 总览里搜索，已归档的会显示在 **Archived** 区域 |
 | fork 后文件乱了 | 是否两条线写同一工作区；补 worktree／收权限 |
 | delete 误伤 | 是否删到了带 descendant 的父会话；以后先 archive |
 | queue 找不到线程 | 名称是否精确；重名时改 UUID；会话是否已删 |

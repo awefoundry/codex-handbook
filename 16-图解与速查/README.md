@@ -15,8 +15,8 @@
 
 ## 已上线文章
 
-- [Codex CLI 命令速查：补上 0.174.0 的 codex --cloud、resume --cloud 和 --env，并核对现行子命令](./01-Codex-CLI命令速查-子命令与启动参数.md)
-- [Codex config.toml 常用字段与环境变量速查（0.165.0）](./02-Codex-config.toml常用字段与环境变量速查.md)
+- [Codex CLI 命令速查：0.175.0 移除 codex cloud 与 codex apply，脚本改走 codex exec --cloud](./01-Codex-CLI命令速查-子命令与启动参数.md)
+- [Codex config.toml 常用字段与环境变量速查：按现行 Configuration Reference 补上 tui.max_conversation_width 等界面字段，并标出 -c / --config 已弃用](./02-Codex-config.toml常用字段与环境变量速查.md)
 - [Codex CLI 终端界面设置速查：补上折叠轮次细节、tmux 里的图片预览和 osc777 通知](./03-Codex-CLI终端界面设置速查-主题补全编辑器状态栏与改键.md)
 - [Codex 术语表：官方 111 个术语中英对照，按用途分组并附对应中文教程](./04-Codex术语表-官方术语中英对照与对应教程.md)
 - [Codex IDE 扩展设置速查：chatgpt.* 编辑器设置、命令快捷键绑定，和 config.toml 各管什么](./05-Codex-IDE扩展设置速查-编辑器设置-命令快捷键与config.toml分工.md)

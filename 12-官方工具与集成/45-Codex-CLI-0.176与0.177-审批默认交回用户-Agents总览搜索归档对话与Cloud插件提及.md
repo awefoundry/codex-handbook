@@ -1,0 +1,163 @@
+---
+id: codex-cli-0-176-0-177-approvals-archived-plugins
+title: "Codex CLI 0.176.0 与 0.177.0：审批默认交回用户，Agents 总览可搜索并只读查看已归档对话，Cloud 里用 /plugins 找已安装插件，Vim 模式支持数字计数"
+seo_title: "Codex CLI 0.176.0 与 0.177.0：审批默认、归档对话搜索与 Cloud /plugins"
+description: "Codex CLI 在 2026-12-11 凌晨先后发布 0.176.0 和 0.177.0，npm latest 现在是 0.177.0。0.176.0 把审批请求默认交回用户，Agents 总览能搜索已归档对话并按 R 恢复；0.177.0 让 Cloud 里的 /plugins 能搜索已安装插件，Vim 模式支持数字计数。"
+lede: "两个稳定版隔了四个多小时。审批默认交给谁、归档的对话怎么找回来，是 0.176.0 最值得看的两处；0.177.0 主要改 Cloud 里的插件提及和界面切换。"
+url: /guides/codex-cli-0-176-0-177-approvals-archived-plugins
+status: published
+section: guides
+category: C-cli-app-usage
+topic: 认识、安装与环境
+content_type: 教程
+source_tag: 官方功能
+entry_tags: [CLI, Cloud]
+difficulty: 进阶
+order: 45
+author: CodexGuide
+contributors: [CodexGuide]
+date_published: 2026-12-11
+date_modified: 2026-12-11
+verified_on: 2026-12-11
+tested_cli_version: 0.177.0
+official_ref: https://github.com/openai/codex/releases/tag/rust-v0.177.0
+keywords: [Codex CLI 0.177.0, Codex CLI 0.176.0, approvals_reviewer 默认, Codex 已归档对话, Codex Cloud /plugins]
+related: [codex-cli-0-174-cloud-from-terminal-status-reasoning, codex-auto-review, cli-manage-multiple-sessions, codex-cli-commands-cheatsheet]
+howto: false
+faq:
+  - q: 0.176.0 为什么在官方更新日志里找不到？
+    a: 2026-12-11 打开的 ChatGPT & Codex 更新日志里，December 2026 的最新条目是 2026-12-11 的 0.177.0，上一条是 2026-12-09 的 0.175.0，中间没有 0.176.0。0.176.0 在 GitHub 上是正式 Release（published_at 为 2026-12-10T19:52:23Z），npm 上也有这个版本（time 为 2026-12-10T19:58:49.538Z）。本文对 0.176.0 的描述以 GitHub Release 为准。
+  - q: 升级以后，审批还会交给自动审查吗？
+    a: 0.176.0 的 Release 写审批请求默认直接交给你，自动审查仍可通过 approvals_reviewer 使用。对应的 PR #66480 写明，显式设置 approvals_reviewer 或托管要求要求自动审查时，仍会走自动审查。现行 Agent approvals & security 页写 approvals_reviewer = "user" 是默认。之前已经显式配置 auto_review 的，本文没有实测升级后是否保持。
+  - q: 在 Agents 总览里选中一条已归档对话，会直接恢复它吗？
+    a: 按 PR #66360 的说明，打开归档结果时如果后端报告这条对话已归档，会以只读方式显示它的历史，由用户再决定是否恢复；Release 写按 R 恢复。本文没有打开 TUI，没有实际搜索或恢复过归档对话。
+  - q: 现在的 npm latest 是哪个版本？
+    a: 2026-12-11 上午查询 npm registry，@openai/codex 的 latest 是 0.177.0，alpha 是 0.178.0-alpha.2。预发布版本不在本文范围。
+---
+
+# Codex CLI 0.176.0 与 0.177.0：审批默认交回用户，Agents 总览可搜索并只读查看已归档对话，Cloud 里用 /plugins 找已安装插件，Vim 模式支持数字计数
+
+> 本文在线版：[codexguide.io/guides/codex-cli-0-176-0-177-approvals-archived-plugins](https://codexguide.io/guides/codex-cli-0-176-0-177-approvals-archived-plugins)
+
+> 核对依据：GitHub Release [rust-v0.176.0](https://github.com/openai/codex/releases/tag/rust-v0.176.0)（`published_at` 2026-12-10T19:52:23Z，即 2026-12-11 03:52 北京时间）和 [rust-v0.177.0](https://github.com/openai/codex/releases/tag/rust-v0.177.0)（`published_at` 2026-12-11T00:32:06Z，即 2026-12-11 08:32 北京时间）；ChatGPT Learn [更新日志](https://learn.chatgpt.com/docs/changelog) 2026-12-11 的 0.177.0 条目；PR [#66480](https://github.com/openai/codex/pull/66480)、[#65659](https://github.com/openai/codex/pull/65659)、[#66360](https://github.com/openai/codex/pull/66360)。npm registry 中 `@openai/codex` 的 `latest` 为 `0.177.0`，该版本 `time` 为 `2026-12-11T00:37:24.385Z`（2026-12-11 08:37 北京时间）。2026-12-11 在 Linux x86_64、独立 `HOME` 与 `CODEX_HOME`、未登录的环境里解压 `@openai/codex@0.177.0-linux-x64`，`codex --version` 为 `codex-cli 0.177.0`，只看了 `--help`、`exec --help`、`agents --help` 和子命令列表。没有登录，没有打开 TUI，没有发起审批，没有搜索归档对话。
+
+这篇给已经在用 Codex CLI、想知道要不要升到 0.177.0 的人。0.175.0 的 `codex exec --cloud` 和移除旧子命令，本文不重复。
+
+## 先说结论
+
+2026-12-11 凌晨，Codex CLI 先后发布了两个稳定版：
+
+- **0.176.0**（2026-12-11 03:52 北京时间）：审批请求默认直接交给你，自动审查仍可通过 `approvals_reviewer` 使用；在 Agents 总览里可以搜索已归档对话、浏览历史，按 `R` 恢复；可以一次粘贴多张图片并在 transcript pager 里查看；开启 `config_tools` 后，可以编辑并确认本次会话或默认的推理强度和子代理上限；兼容的终端在恢复窗格时可以重开已保存的本地 Codex 对话；`codex exec --json` 会报告消息阶段和子代理创建事件。
+- **0.177.0**（2026-12-11 08:32 北京时间）：在 Cloud 中用 `/plugins` 搜索已安装的 ChatGPT 插件，并用自动补全提及；在对话、侧边对话和 Command Center 任务之间切换时保留实时输出和编辑器状态；Vim 模式支持 `3w`、`2dd` 这类数字计数，并新增 `P`、`X`、`S`；在 Dot 对话里可以查看自动化审查卡片和任务状态；可以通过托管网关用现有凭证导出 OpenTelemetry 信号。
+
+两个版本的发布说明都没有把它们写成必须马上安装的安全公告。
+
+## 怎么升级并确认版本
+
+沿用原来的安装渠道更新即可。用 npm 安装的，可以执行：
+
+```bash
+npm install -g @openai/codex@0.177.0
+```
+
+装完新开一个终端，再核对版本：
+
+```bash
+codex --version
+```
+
+2026-12-11 上午在 Linux 上解压了 `@openai/codex@0.177.0-linux-x64`，版本输出是 `codex-cli 0.177.0`。没有执行 `codex update`，也没有用安装脚本或 Homebrew。渠道判断见 [Codex 怎么更新和卸载](../01-安装与首次使用/12-Codex更新与卸载.md)。
+
+同一台机器上还核对了几处 0.175.0 的变化在 0.177.0 里仍然成立：`codex cloud` 和 `codex apply` 都是 `error: unrecognized subcommand`；顶层和 `codex exec` 的帮助里仍有 `--cloud`；`-c` / `--config` 的帮助仍写 “Deprecated. Override a legacy configuration key.”。
+
+## 0.176.0：审批默认交回用户
+
+Release 原文是：“Approval requests now go directly to you by default. Automatic review remains available through `approvals_reviewer`.”
+
+对应的 PR #66480 标题是 “Default to manual approval review”，说明写的是：默认把审批请求交给用户，包括使用 workspace-write 权限的 OpenAI 会话；自动审查仍可通过显式的 `approvals_reviewer` 设置，或在托管要求要求时使用。
+
+现行 [Agent approvals & security](https://learn.chatgpt.com/docs/agent-approvals-security) 页写：默认情况下审批请求交给你，即 `approvals_reviewer = "user"`；自动审查只在审批是交互式的时候适用，例如 `approval_policy = "on-request"`，这时设置 `approvals_reviewer = "auto_review"` 会把符合条件的审批交给审查代理。
+
+所以可以这样理解：
+
+| 你的配置 | 0.176.0 之后审批交给谁 |
+| --- | --- |
+| 没有写 `approvals_reviewer` | 默认交给你本人 |
+| 显式写了 `approvals_reviewer = "auto_review"` | 仍交给自动审查 |
+| 托管要求要求自动审查 | 按托管要求 |
+
+自动审查审什么、被拒绝后怎么办，见 [Codex Auto-review 怎么用](../10-配置模型与权限安全/33-Codex-Auto-review怎么用-哪些审批会交给审阅者-拦什么-被拒绝后怎么办与策略调整.md)。本文没有登录，没有实际触发过审批。
+
+## 0.176.0：在 Agents 总览里找回已归档对话
+
+Release 原文是：“Search archived chats from the Agents overview, browse their history, and press `R` to restore them.”
+
+相关 PR 说明了细节：
+
+- PR #65659 “Find and restore archived tasks in Agent Center”：非 Cloud 的历史搜索会包含已归档任务，显示在活动结果下方的 **Archived** 区域。
+- PR #66360 “Open archived chats read-only from the Agents overview”：之前选中一条归档搜索结果可能会在用户阅读之前就恢复它；改动后按普通的对话导航打开归档结果，如果后端报告这条对话已归档，就以只读方式显示它的历史，并允许用户恢复。
+
+也就是说，归档不再只能靠记住名字再用 `codex unarchive` 找回，可以先在 Agents 总览里搜到、看一眼，再决定是否恢复。归档、恢复和删除的基本用法见 [Codex CLI 管理多条任务线](../11-自动化与高级工作流/03-CodexCLI管理多条任务线.md)。本文没有打开 Agents 总览。
+
+## 0.176.0：其他新功能
+
+- **一次粘贴多张图片**：Release 写可以一次粘贴多个图片文件，并在 transcript pager 里查看图片。
+- **`config_tools`**：开启后，可以编辑并确认 Codex 提议的推理强度和子代理上限，只用于当前会话，或保存为默认值。
+- **终端窗格恢复**：兼容的终端在恢复窗格时，可以重开已保存的本地 Codex 对话。
+- **`codex exec --json`**：会报告消息阶段和子代理创建事件，方便脚本区分过程输出和最终回复。
+
+## 0.177.0：Cloud 里的 /plugins 与插件提及
+
+Release 原文是：“Search installed ChatGPT plugins with `/plugins` in Cloud and mention them using autocomplete.”
+
+官方 [Plugins](https://learn.chatgpt.com/docs/plugins) 页写，在 Codex CLI 里运行 `codex` 再输入 `/plugins` 可以打开插件浏览器，按 marketplace 分组查看、安装或卸载插件。0.177.0 把这条入口扩展到 Cloud 会话里查找已安装的插件。本文没有登录 Cloud，没有打开过这个列表。
+
+## 0.177.0：切换界面时保留状态，Vim 模式支持数字计数
+
+- **切换时保留实时输出**：在对话、侧边对话和 Command Center 任务之间切换时，保留实时输出和编辑器状态。0.176.0 也修过“切换线程时不再丢失部分流式回复”，两版都在处理切换时的输出。
+- **Vim 模式**：支持 `3w`、`2dd` 这类数字计数，并新增 `P`、`X`、`S` 绑定。Vim 模式可以用 `/vim` 切换，也可以用 `tui.vim_mode_default` 让输入框默认进入 Vim 普通模式。
+
+## 0.177.0：Dot 对话与托管网关
+
+- **Dot 对话**：可以在 Dot 对话里查看自动化审查卡片和任务状态。
+- **OpenTelemetry**：可以通过托管网关，用现有凭证导出 OpenTelemetry 信号。这主要面向通过网关接入的企业和团队部署。
+
+## 修复与其他变化
+
+0.176.0 的修复包括：
+
+- 切换线程时不再丢失部分流式回复，也不会把待发送的输入送到错误的对话。
+- Cloud 会话重连后会恢复已完成的回复和排队的输入。
+- 旧版 MCP 服务器通过 HTTP 或 stdio 拒绝 discovery 请求时，仍能连接。
+- `codex exec review` 在 Git 无法解析审查目标时会以错误退出，而不是一直挂起。
+- Windows 上安装插件时能处理层级很深的仓库路径。
+- TypeScript SDK 使用者不再需要单独安装 MCP SDK 来解析类型声明。
+
+0.177.0 的修复包括：
+
+- 自动压缩期间发出的引导消息会进入下一次模型请求。
+- 撤回、编辑并重新提交提示时保留插件提及。
+- 加载项目指令的等待时间放宽到五分钟，避免在较慢的环境里提前超时。
+- 防止由 Hook 控制的 shell 和补丁参数进入模型元数据。
+- 恢复 worker 时保留对工作区元数据的沙箱保护。
+
+## 常见问题
+
+**两个版本要分别安装吗？** 不用。npm `latest` 已经是 0.177.0，直接更新到最新稳定版即可同时得到两版的变化。
+
+**0.176.0 的审批变化会影响脚本吗？** `codex exec` 是非交互模式，本来就不会停下来等人审批。这次变化针对的是交互式审批请求交给谁。
+
+## 相关阅读
+
+- [Codex CLI 0.174.0：在终端用 codex --cloud 开 Cloud 对话](./43-Codex-CLI-0.174-终端用codex-cloud开Cloud对话-并排任务列表与tabbed-status.md)
+- [Codex Auto-review 怎么用](../10-配置模型与权限安全/33-Codex-Auto-review怎么用-哪些审批会交给审阅者-拦什么-被拒绝后怎么办与策略调整.md)
+- [Codex CLI 管理多条任务线](../11-自动化与高级工作流/03-CodexCLI管理多条任务线.md)
+- [Codex CLI 命令速查](../16-图解与速查/01-Codex-CLI命令速查-子命令与启动参数.md)
+
+## 参考资料
+
+- [GitHub Release rust-v0.176.0](https://github.com/openai/codex/releases/tag/rust-v0.176.0)
+- [GitHub Release rust-v0.177.0](https://github.com/openai/codex/releases/tag/rust-v0.177.0)
+- [ChatGPT & Codex 更新日志](https://learn.chatgpt.com/docs/changelog)
+- [Agent approvals & security](https://learn.chatgpt.com/docs/agent-approvals-security)
+- [Plugins](https://learn.chatgpt.com/docs/plugins)
