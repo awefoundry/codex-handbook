@@ -1,6 +1,6 @@
 ---
 id: codex-config-toml-cheatsheet
-title: Codex config.toml 常用字段与环境变量速查（0.165.0）
+title: Codex config.toml 常用字段与环境变量速查：按现行 Configuration Reference 补上 tui.max_conversation_width 等界面字段，并标出 -c / --config 已弃用
 seo_title: Codex config.toml 常用字段速查：模型、沙箱、MCP、界面与环境变量
 description: 按用途整理 Codex config.toml 最常用的字段：模型、审批与沙箱、项目信任、MCP、历史与日志、界面、功能开关和模型提供商，以及 CODEX_HOME、CODEX_API_KEY 等环境变量。每项给出写法和官方说明，附一份起步配置。
 lede: 想改 Codex 的某个行为，先在这里找到字段名，再去官方 Configuration Reference 看完整说明。
@@ -17,29 +17,31 @@ order: 2
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-28
-date_modified: 2026-11-05
-verified_on: 2026-10-28
-tested_cli_version: 0.165.0
+date_modified: 2026-12-11
+verified_on: 2026-12-11
+tested_cli_version: 0.177.0
 official_ref: https://learn.chatgpt.com/docs/config-file/config-reference
-keywords: [Codex config.toml, Codex 配置速查, config.toml 字段, CODEX_HOME, Codex 环境变量, Codex 配置文件在哪]
+keywords: [Codex config.toml, Codex 配置速查, config.toml 字段, tui.max_conversation_width, codex -c 已弃用, CODEX_HOME, Codex 环境变量]
 faq:
   - q: Codex 的 config.toml 在哪里？
     a: 用户配置在 ~/.codex/config.toml（设置了 CODEX_HOME 就在 $CODEX_HOME/config.toml）。项目里还可以放 .codex/config.toml，但只有项目被信任时才会加载。
   - q: 怎么检查 config.toml 有没有写错字段名？
-    a: 用 codex exec --strict-config 或 codex --strict-config 启动。0.165.0 实测，字段名拼错会直接报 unknown configuration field 并指出行号；不加这个参数时，未知字段会被忽略。
+    a: 用 codex exec --strict-config 或 codex --strict-config 启动。0.165.0 实测，字段名拼错会直接报 unknown configuration field 并指出行号；2026-12-11 在 0.177.0 上复测，同样报 unknown configuration field 并指出字段名。
   - q: 只想临时改一次配置怎么办？
-    a: 启动时加 -c 字段=值，例如 codex -c model_reasoning_effort=high。只影响这一次运行，不改文件。
+    a: 有专门参数的优先用专门参数，例如 codex --model。需要覆盖任意字段时，仍可以用 -c 字段=值，例如 codex -c model_reasoning_effort=high，只影响这一次运行，不改文件。0.177.0 的帮助把 -c / --config 标为 Deprecated，建议优先用专门参数或写进 config.toml。另外，并不是所有字段都能用 -c 覆盖：0.177.0 上执行 -c tui.max_conversation_width=5 会报 unknown configuration field，并提示改用专门参数或写进 config.toml。
   - q: approval_policy 还能写 untrusted 吗？
     a: 不能。官方已停用 approval_policy = "untrusted"，交互使用写 on-request，非交互写 never。项目信任用的是另一个字段 projects.<路径>.trust_level。
   - q: CODEX_HOME 指向的目录不存在会怎样？
-    a: 官方文档要求目录必须已存在。0.165.0 实测会直接报错退出：CODEX_HOME points to "...", but that path does not exist。
+    a: "官方文档要求目录必须已存在。0.177.0 实测，codex exec 会先打印 WARNING: proceeding, even though we could not create PATH aliases，再报 Error finding codex home，并提示 CODEX_HOME points to \"...\", but that path does not exist，退出码为 1。只执行 codex --version 时只打印同一条 WARNING，仍会输出版本号。"
 ---
 
-# Codex config.toml 常用字段与环境变量速查（0.165.0）
+# Codex config.toml 常用字段与环境变量速查：按现行 Configuration Reference 补上 tui.max_conversation_width 等界面字段，并标出 -c / --config 已弃用
 
 > 本文在线版：[codexguide.io/guides/codex-config-toml-cheatsheet](https://codexguide.io/guides/codex-config-toml-cheatsheet)
 
-> 核对依据：OpenAI 官方文档 [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)、[Config basics](https://learn.chatgpt.com/docs/config-file/config-basic)、[Advanced Configuration](https://learn.chatgpt.com/docs/config-file/config-advanced) 和 [Environment variables](https://learn.chatgpt.com/docs/config-file/environment-variables)。文末的起步配置和几条报错在 Linux 上用 `codex-cli 0.165.0` 和单独的 Codex home 实测。核对日期 2026-10-28（北京时间）。字段会随版本变化，以官方 Reference 为准。
+> 核对依据：OpenAI 官方文档 [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)、[Config basics](https://learn.chatgpt.com/docs/config-file/config-basic)、[Advanced Configuration](https://learn.chatgpt.com/docs/config-file/config-advanced) 和 [Environment variables](https://learn.chatgpt.com/docs/config-file/environment-variables)。文末的起步配置和几条报错最初在 Linux 上用 `codex-cli 0.165.0` 和单独的 Codex home 实测，核对日期 2026-10-28（北京时间）。字段会随版本变化，以官方 Reference 为准。
+>
+> 2026-12-11 更新：按当天的 Configuration Reference 在「界面」一节补上 `tui.max_conversation_width`、`tui.resume_cwd`、`tui.vim_mode_default`、`tui.auto_recap` 等字段；在「临时覆盖」一行和常见问题里标出 0.177.0 帮助中 `-c` / `--config` 的 Deprecated 说明；更新 `CODEX_HOME` 指向不存在目录时的输出。当天在 Linux x86_64、独立 `HOME` 与 `CODEX_HOME`、未登录的 `codex-cli 0.177.0` 上，用 `codex exec --strict-config` 检查了起步配置，并逐个复测了字段拼错、取值写错和 `CODEX_HOME` 不存在的情况。没有登录，没有打开 TUI。
 
 ## 这篇的范围
 
@@ -54,7 +56,7 @@ faq:
 | 用户配置 | `~/.codex/config.toml`；设置了 `CODEX_HOME` 就是 `$CODEX_HOME/config.toml` |
 | 项目配置 | 项目里的 `.codex/config.toml`，**只有项目被信任时才加载** |
 | Profile | `~/.codex/<名字>.config.toml`，用 `codex --profile <名字>` 叠加 |
-| 临时覆盖 | `codex -c 字段=值`，例如 `codex -c model_reasoning_effort=high` |
+| 临时覆盖 | 有专门参数的优先用专门参数，例如 `codex --model <模型>`。需要覆盖任意字段时仍可用 `codex -c 字段=值`，例如 `codex -c model_reasoning_effort=high`。0.177.0 的 `--help` 把 `-c` / `--config` 标为 “Deprecated. Override a legacy configuration key.”，并建议优先用专门参数或写进 `config.toml`。官方 Advanced Configuration 仍写需要覆盖任意字段时用 `-c` / `--config` |
 | 检查拼写 | `codex --strict-config` 或 `codex exec --strict-config`，遇到不认识的字段直接报错 |
 
 `--strict-config` 的实测效果（故意把 `model_reasoning_effort` 写错）：
@@ -67,7 +69,7 @@ Error loading config.toml:
   | ^^^^^^^^^^^^^^^^^^^^^
 ```
 
-取值写错时，不加 `--strict-config` 也会报错，例如 `codex -c sandbox_mode=bogus`：
+取值写错时，不加 `--strict-config` 也会报错，例如 `codex -c sandbox_mode=bogus`（0.177.0 复测输出相同）：
 
 ```text
 Error: unknown variant `bogus`, expected one of `read-only`, `workspace-write`, `danger-full-access`
@@ -87,7 +89,7 @@ in `sandbox_mode`
 | `review_model` | 模型名 | `/review` 代码审查用的模型 |
 | `model_context_window` | 数字 | 当前模型可用的上下文窗口 |
 | `model_auto_compact_token_limit` | 数字 | 达到多少 token 时自动压缩历史；不写用模型默认 |
-| `personality` | `"none"` | 去掉内置的「性格」说明 |
+| `personality` | `"none"` | 去掉内置的「性格」说明。Reference 把它标为已弃用的兼容设置：`friendly` 和 `pragmatic` 不再选择风格 |
 
 模型怎么选，见 [Codex 模型怎么选](../10-配置模型与权限安全/01-Codex模型怎么选-推理强度Low-Medium-High有什么区别.md)。
 
@@ -160,6 +162,14 @@ Memories 详见 [Codex Memories 记忆功能](../11-自动化与高级工作流/
 | `tui.status_line`、`tui.terminal_title` | 底部状态栏、终端窗口标题显示哪些内容 |
 | `tui.keymap.<场景>.<动作>` | 改快捷键 |
 | `tui.alternate_screen` | `auto`、`always`、`never`，是否用全屏备用屏幕 |
+| `tui.max_conversation_width` | 对话和输入框的最大宽度，单位是终端列数，范围 20–65535。不写时用整个终端宽度；开启 raw scrollback 时，行内输出仍按终端宽度换行 |
+| `tui.resume_cwd` | `current` 或 `session`，恢复或 fork 会话时用哪个工作目录。不写时，如果当前目录和会话保存的目录不同，Codex 会让你选择 |
+| `tui.vim_mode_default` | 默认 `false`。设为 `true` 时输入框以 Vim 普通模式开始，而不是插入模式；仍可用 `/vim` 按会话切换 |
+| `tui.auto_recap` | 默认 `true`。终端不在前台时自动生成对话摘要；设为 `false` 关闭自动摘要，`/recap` 仍可用 |
+| `tui.collapse_turn_details` | 默认 `false`。在全屏记录里汇总工具调用，并把已完成的活动折叠在每条提示下面，回答保持可见 |
+| `tui.raw_output_mode` | 默认 `false`。以 raw scrollback 模式启动，方便在终端里选择复制；可用 `/raw` 或默认的 `alt-r` 切换 |
+| `tui.show_tooltips` | 默认 `true`。是否在 TUI 欢迎界面显示新手提示 |
+| `tui.show_server_version_notice` | 默认 `true`。是否显示所连接 app-server 版本差异的提示；不会隐藏兼容性错误或版本状态 |
 | `file_opener` | 点击引用时用哪个编辑器打开：`vscode`（默认）、`vscode-insiders`、`windsurf`、`cursor`、`none` |
 | `hide_agent_reasoning` | 在界面和 `codex exec` 输出里隐藏推理过程 |
 | `notify` | 一个命令数组，Codex 有通知时调用它并传入 JSON |
@@ -215,17 +225,20 @@ Memories 详见 [Codex Memories 记忆功能](../11-自动化与高级工作流/
 
 `CODEX_ACCESS_TOKEN` 怎么创建、和 API Key 怎么选、为什么不能放进 fork 的 pull request，见 [访问令牌与服务账号](../11-自动化与高级工作流/14-Codex访问令牌与服务账号-CI和定时任务免浏览器登录.md)。
 
-`CODEX_HOME` 指向不存在的目录时，0.165.0 实测直接退出：
+`CODEX_HOME` 指向不存在的目录时，0.177.0 实测 `codex exec` 输出如下，退出码为 1：
 
 ```text
-Error: CODEX_HOME points to "/tmp/does-not-exist-xyz", but that path does not exist
+WARNING: proceeding, even though we could not create PATH aliases: CODEX_HOME points to "/workspace/cg-daily-1211/does-not-exist", but that path does not exist
+Error finding codex home: CODEX_HOME points to "/workspace/cg-daily-1211/does-not-exist", but that path does not exist
 ```
+
+同一环境下只执行 `codex --version`，只打印第一行 WARNING，仍会输出 `codex-cli 0.177.0`。
 
 自定义提供商的 API Key 变量名由 `env_key` 决定，不是固定的 Codex 变量。
 
 ## 一份能直接用的起步配置
 
-下面这份在 0.165.0 上用 `codex exec --strict-config` 检查通过，没有未知字段：
+下面这份最初在 0.165.0 上用 `codex exec --strict-config` 检查通过，没有未知字段。2026-12-11 在 0.177.0 上再次用 `codex exec --strict-config` 检查，配置加载后停在 `Error: Not logged in`，没有报未知字段：
 
 ```toml
 model = "gpt-6.1-sol"
