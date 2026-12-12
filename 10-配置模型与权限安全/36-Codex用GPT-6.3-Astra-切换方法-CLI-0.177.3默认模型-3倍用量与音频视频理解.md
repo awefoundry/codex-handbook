@@ -27,7 +27,7 @@ related: [codex-gpt-6-2-astra-sol, model-reasoning-effort, usage-limits-credits,
 howto: false
 faq:
   - q: 模型选择器里没有 GPT-6.3 Astra 怎么办？
-    a: 官方写明 GPT-6.3 Astra 正在逐步推出，以模型选择器或 CLI 的 /model 里能看到的为准。OpenAI 团队成员在 X 上建议更新桌面端或 CLI 以获得访问。企业工作区还要看管理员的模型设置，从 GPT-6.3 Astra 起，同一模型系列里能用上一版的角色，才会在预览结束后自动获得新版本。
+    a: 官方写明 GPT-6.3 Astra 正在逐步推出，以模型选择器或 CLI 的 /model 里能看到的为准。企业工作区还要看管理员的模型设置，从 GPT-6.3 Astra 起，同一模型系列里能用上一版的角色，才会在预览结束后自动获得新版本。
   - q: CLI 0.177.3 把 GPT-6.3 Astra 设为默认模型，我的会话就一定会用它吗？
     a: 发布说明写的是它成为内置模型目录的默认模型。你在 config.toml 里写了 model，或者这个账号、工作区还看不到它，就以实际选择为准。本文在未登录的 0.177.3 里只看了内置目录，没有发模型请求。
   - q: 「用量提高 3 倍」是指 GPT-6.3 Astra 更费额度吗？
@@ -76,7 +76,6 @@ Developer commands 里 `/model` 的步骤举例是：复杂的调试任务选 GP
 ### 看不到 GPT-6.3 Astra 时
 
 - 官方多处都写它正在推出，能不能用，看选择器或 `/model` 里有没有。
-- OpenAI 团队成员 @thsottiaux 在 X 上写 “Update the desktop app or CLI to get access”。这是社交平台上的说明，更新后仍然看不到，就以账号实际显示为准。
 - 受管理工作区的访问取决于工作区模型设置。Workspace model availability 写，从 GPT-6.3 Astra 起，预览期和发布时的默认访问取决于模型系列：已有系列的新版本标准预览期为一周，发布时只给能用这个系列任一旧版本的角色；新系列的第一个模型预览期为两周，发布时给所有角色。页面举例：能用 GPT-6.2 Astra 的角色，在预览结束后会自动获得 GPT-6.3 Astra；只能用 Sol 的角色不会。
 
 Pricing 的 Feature availability 和 Models 详情卡列出的 Codex 入口是 app 和 CLI，没有点名 IDE 扩展。扩展里能不能选到它，以扩展的模型切换器为准。
