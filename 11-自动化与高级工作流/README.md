@@ -20,7 +20,7 @@
 - [Codex 长任务工作流：主任务定方向，/side 讨论、Subagents 分担、独立审查，最后留交接记录](./05-Codex长任务工作流.md)
 - [Codex 任务收尾怎么做：AGENTS.md、Memories 与 Markdown 交接记录各管什么](./06-Codex任务收尾系统.md)
 - [Codex 自动化与 CI：0.169 起未信任目录要加 --trust，否则 exec 不会加载项目配置和 MCP](./07-Codex自动化与定时任务-从手动流程到稳定执行.md)
-- [Codex 使用 Goal 模式运行长任务：/goal 启动、暂停恢复，和 Plan、长任务工作流怎么分工](./08-Codex使用Goal模式运行长任务.md)
+- [Codex 使用 Goal 模式运行长任务：/goal 启动、暂停恢复，和 Plan、Persistent mode 怎么分工](./08-Codex使用Goal模式运行长任务.md)（2026-12-12 按现行 Long-running work 补上 GPT-6.3 Astra 的 Persistent mode，以及 /goal 与 /persistent 的关系）
 - [Codex 使用 Subagents 并行处理任务：/subagents、继承沙箱，和主会话怎么分工](./09-Codex使用Subagents并行处理任务.md)
 - [Codex Worktree 教程：用 Git worktree 并行跑多个任务，并把结果交回本地（Handoff）](./10-Codex用Worktree并行运行多个任务.md)（2026-12-08 按 Worktrees 文档重核。手机不在本地跑 worktree；不能再从项目菜单新建永久 worktree。没有登录桌面端，没有新增图片）
 - [Codex Hooks 入门（2026-12 更新）：补上后台 async hook、PreModelRequest／PostModelRequest 和过大输出的处理，再写 PreToolUse 与 Stop](./11-Codex-Hooks入门-hooks.json配置-信任审核与常用场景.md)
@@ -30,3 +30,4 @@
 - [Codex 任务完成通知：0.168 起可选 osc777，审批通知会显示更长的命令预览](./15-Codex任务完成通知-tui.notifications与notify脚本.md)
 - [Codex GitHub Action 防提示注入：从 openai/codex 的 Issue 机器人漏洞看 allow-users、safety-strategy 与不可信输入](./16-Codex-GitHub-Action防提示注入-allow-users与safety-strategy.md)
 - [Codex Computer History 怎么用：开启条件、记录什么不记录什么、数据存在哪、怎么暂停和清除](./17-Codex-Computer-History怎么用-开启条件-记录什么-本地存储与隐私控制.md)（2026-11-28。按 Computer History 与 Memories 页整理。没有登录桌面端，没有配图）
+- [Codex Persistent mode 怎么用：给 GPT-6.3 Astra 打开 ∞ 按钮，让它在一次请求里连续工作数小时，分清 /persistent、/goal 和 Resting 等待](./18-Codex-Persistent-mode怎么用-GPT-6.3-Astra开启无穷按钮-persistent与goal及Resting等待.md)（2026-12-12。依据 Long-running work、桌面端 Slash commands 和 GPT-6.3 Astra 发布说明。CLI 开启方式文档没有写清，只写桌面端步骤。没有登录，没有新增图片）
