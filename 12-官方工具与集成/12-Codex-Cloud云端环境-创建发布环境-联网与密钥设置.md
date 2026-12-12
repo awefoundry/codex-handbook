@@ -1,9 +1,9 @@
 ---
 id: cloud-environments
 title: "Codex Cloud 云端环境配置（2026-12 更新）：默认环境免仓库起步，GitLab 仓库、Tailscale TCP 与 OIDC 短期凭据怎么配"
-seo_title: Codex Cloud 云端环境：创建发布、联网、网络密钥与 codex apply
-description: "Codex Cloud 让编程任务在云端继续跑。本文按 2026-12-01 的官方文档说明默认环境、GitLab.com 仓库、Tailscale 连接 TCP 服务和 OIDC 短期凭据，并保留发布环境、联网、网络密钥，以及用 CLI 把 diff 拉回本地的做法。"
-lede: "选择器里如果有默认环境，可以先不选仓库。要复用仓库、依赖、联网和短期云凭据时，再创建并发布一份环境。"
+seo_title: Codex Cloud 云端环境：创建发布、联网与网络密钥
+description: "Codex Cloud 让编程任务在云端继续跑。本文按 Cloud environments 说明默认环境、GitLab.com 仓库、Tailscale 连接 TCP 服务和 OIDC 短期凭据。0.175.0 起，终端用 codex --cloud 与 codex exec --cloud；子命令 codex cloud 和 codex apply 已移除。"
+lede: "选择器里如果有默认环境，可以先不选仓库。要复用仓库、依赖、联网和短期云凭据时，再创建并发布一份环境。终端里的脚本入口是 codex exec --cloud。"
 url: /guides/codex-cloud-environments
 status: published
 section: guides
@@ -17,12 +17,12 @@ order: 12
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-22
-date_modified: 2026-12-01
-verified_on: 2026-12-01
-tested_cli_version: 0.172.0
+date_modified: 2026-12-10
+verified_on: 2026-12-10
+tested_cli_version: 0.175.0
 official_ref: https://learn.chatgpt.com/docs/environments/cloud-environments
-keywords: [Codex Cloud, 云端环境, cloud environments, 默认环境, GitLab, Tailscale, OIDC, 网络密钥, codex cloud, codex apply]
-related: [codex-cloud-preview-ssh, codex-slack-cloud-delegation, worktree-parallel-chats]
+keywords: [Codex Cloud, 云端环境, cloud environments, 默认环境, GitLab, Tailscale, OIDC, 网络密钥, codex --cloud, codex exec --cloud]
+related: [codex-cli-0-175-exec-cloud-json-plugin-hooks, codex-cloud-preview-ssh, codex-slack-cloud-delegation, worktree-parallel-chats]
 howto: true
 faq:
   - q: "Codex Cloud（Legacy）和现在的云端环境是一回事吗？"
@@ -39,7 +39,7 @@ faq:
 
 > 本文在线版：[codexguide.io/guides/codex-cloud-environments](https://codexguide.io/guides/codex-cloud-environments)
 
-> 核对依据：2026-12-01 打开的 [Cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments)、[Codex Cloud](https://learn.chatgpt.com/docs/cloud)、[Browser](https://learn.chatgpt.com/docs/browser) 的云端小节、[Codex Cloud（Legacy）：internet access](https://learn.chatgpt.com/docs/cloud/internet-access)、[DevDay 2026](https://learn.chatgpt.com/docs/whats-new/devday-2026) 的 Reusable cloud environments，以及 [Developer commands](https://learn.chatgpt.com/docs/developer-commands)。同一天在 Linux、`codex-cli 0.172.0`、未登录环境里运行了 `codex cloud --help`、`codex cloud exec --help`、`codex cloud list --help`、`codex cloud status --help`、`codex cloud diff --help`、`codex cloud apply --help`、`codex apply --help` 和 `codex a --help`。没有 Codex Cloud 账号，没有创建或发布环境，没有提交云端任务，没有新增图片。文中「我的用法」是工作流建议。
+> 核对依据：环境的创建、发布、联网、网络密钥、Tailscale 和 OIDC 仍按 2026-12-01 阅读的 [Cloud environments](https://learn.chatgpt.com/docs/environments/cloud-environments)。2026-12-10 重开了这一页，开头的默认环境、GitLab.com 选择器和 Create environment 步骤与下文一致，本文没有改写那几节，也没有登录后创建环境。终端一节按 GitHub Release [rust-v0.175.0](https://github.com/openai/codex/releases/tag/rust-v0.175.0)（`published_at` 为 `2026-12-09T01:53:45Z`）和当天未登录的 `codex-cli 0.175.0` 重写。跑过顶层 `--help`、`exec --help`、`resume --help` 和 `exec resume --help`。`codex cloud --help` 与 `codex apply --help` 的退出码都是 2。没有提交云端任务，没有新增图片。文中「我的用法」是工作流建议。
 
 本地电脑要睡觉、手机上还想推进改动，或希望同事共用同一套装好依赖、开好联网的底座，这是 Codex Cloud 的场景：任务跑在云端，网页、手机或桌面端都能开、都能续。
 
@@ -305,39 +305,29 @@ TCP 客户端要通过环境的 HTTP CONNECT 代理 `proxy:8088` 连接，可以
 
 连上了 VPN 但 HTTP 或 HTTPS 服务仍不可达时，官方排障是：确认客户端使用环境配置的 HTTP／HTTPS 代理，用 `curl` 测试时不要加 `--noproxy`；Tailscale 目的地查路由和访问规则，公网目的地查环境允许的域名；能用 IP 不能用主机名时，查 split DNS，确认完整主机名解析到 IPv4。
 
-## 终端：`codex cloud` 与 `codex apply`
+## 终端：`codex --cloud` 与 `codex exec --cloud`
 
-不必只在网页里看任务。下面分成「文档页写了什么」和「2026-12-01 的 `codex-cli 0.172.0` 帮助文本印了什么」。没有登录，所以没有提交任务，也没有拿到一份真实的 JSON。
+网页、手机和桌面端仍然可以开云端任务。0.175.0 起，终端里的两条入口是交互式旗标和脚本旗标。Release 的 Chores 原文是：Removed the legacy `codex cloud` and `codex apply` commands. Use `codex exec --cloud` for non-interactive Cloud runs.
 
-Developer commands 写：
+2026-12-10 未登录的 `codex-cli 0.175.0` 上：
 
-- `codex cloud`：在终端里和 Codex cloud 对话交互。默认打开交互式选择器。`codex cloud exec` 直接提交任务。`codex cloud list` 列出最近的对话，供脚本或快速查看。认证与主 CLI 相同。提交失败时非零退出。
-- `codex cloud list` 的纯文本输出是任务 URL 和状态。`--json` 的载荷含 `tasks` 数组和可选的 `cursor`。每个任务包括 `id`、`url`、`title`、`status`、`updated_at`、`environment_id`、`environment_label`、`summary`、`is_review`、`attempt_total`。
-- `codex apply`：把某次 Codex cloud chat 的最新 diff 应用到本地仓库。必须已认证，并且对该 chat 有权限。Codex 打印打过补丁的文件；`git apply` 失败（例如冲突）时非零退出。
+| 命令 | 帮助里看到的 |
+|---|---|
+| `codex --cloud` | 顶层 Options：Open the session on Codex Cloud。这是 0.174.0 引入的交互式旗标，这一版仍在 |
+| `codex resume --cloud` | `resume --help` 的 `--cloud` 说明与顶层相同 |
+| `codex --cloud --env <ENV_ID>` | Use this saved Cloud environment when starting a thread with --cloud |
+| `codex exec --cloud` | `exec --help` 同样有 `--cloud` 和 `--env`。Release 写用它从脚本跑 Cloud 任务、恢复已有 Cloud 线程，并把结果流式输出为 JSON |
+| `codex exec --json` | Print events to stdout as JSONL。用法行是 `codex exec [OPTIONS] [PROMPT]`，`--env` 没有印成必填 |
+| `codex exec resume --cloud` | `exec resume --help` 也有 `--cloud`、`--env` 和 `--json` |
+| `codex cloud`、`codex apply`、`codex a` | `error: unrecognized subcommand`，退出码 2 |
 
-同一页的成熟度总览是前端表格。这次下载的 Markdown 没有展开那张表，所以这里不把 `codex apply` 或 `codex cloud` 标成 Stable、Beta 或 Experimental，除了 CLI 帮助文本自己印出来的那一行。
+本文没有登录，没有提交任务，没有看到 JSONL 事件，也没有把一份云端 diff 打回本地工作树。0.175.0 的发布说明没有给出替代 `codex apply` 的新子命令。环境本身怎么创建，仍按上文的网页或桌面端步骤。
 
-`codex-cli 0.172.0` 未登录时，`codex cloud --help` 的首行是：
+同一天的 [Developer commands](https://learn.chatgpt.com/docs/developer-commands) 命令总览里没有 `codex cloud`、`codex apply` 或 `--cloud`。旗标以 Release 和本机帮助为准。这一页后部的 Available slash commands 表写着 In the Codex composer，其中仍有 `/cloud`（Run the chat in the cloud, when cloud execution is available）和 `/cloud-environment`（Choose the cloud environment for the chat）。CLI 的 Built-in slash commands 这一段没有这两条。同一页还写：macOS 和 Linux 上，用 ChatGPT 登录且符合条件的本地会话，可以启用 `features.tui_multi_backend`，然后用新对话 composer 里显示的主机快捷键，在第一条提示发出前从 Local 切到 Cloud。本文没有启用这个开关，也没有打开 composer。
 
-```text
-[EXPERIMENTAL] Browse tasks from Codex Cloud and apply changes locally
-```
+0.174.0 的交互式入口见 [Codex CLI 0.174.0](./43-Codex-CLI-0.174-终端用codex-cloud开Cloud对话-并排任务列表与tabbed-status.md)。这一版的脚本入口见 [Codex CLI 0.175.0](./44-Codex-CLI-0.175-exec-cloud跑Cloud任务输出JSON与plugin-json声明hooks.md)。
 
-子命令为 `exec`、`status`、`list`、`apply`、`diff`。`codex cloud-tasks --help` 的开头与此相同。
-
-`codex cloud exec --help` 的用法是 `codex cloud exec [OPTIONS] --env <ENV_ID> [QUERY]`。`--env` 是目标环境标识。`--attempts` 的说明是 assistant 尝试次数（best-of-N），默认 1；帮助文本没有写上限。`--branch` 的说明是在 Codex Cloud 里使用的 Git 分支，默认当前分支。QUERY 在用法里是可选参数。帮助文本没有写省略它之后会不会再追问。
-
-`codex cloud list --help` 有 `--env`、`--limit`（1–20，默认 20）、`--cursor`、`--json`。
-
-`codex cloud status --help` 和 `codex cloud diff --help`、`codex cloud apply --help` 都要求 `TASK_ID`。`diff` 和 `apply` 还有 `--attempt`，说明是 1-based 的尝试序号。
-
-`codex apply --help` 的说明是把 Codex agent 产生的最新 diff 用 `git apply` 打到本地工作树，参数是 `TASK_ID`。`codex a --help` 退出码 0，用法行仍打印 `codex apply`。
-
-同一份 Developer commands Markdown 里，`/cloud` 和 `/cloud-environment` 出现在 **IDE** 的 Available slash commands 表：前者是在云端执行可用时把对话放到云端跑，后者是为对话选择云端环境。这次抓到的 CLI 内置斜杠命令段没有这两条。桌面端按钮名没有打开应用，本文不编。
-
-CLI 段另外写：macOS 和 Linux 上，用 ChatGPT 登录、且符合条件的本地会话，可以在启用 `features.tui_multi_backend` 之后使用实验性的 Cloud 连接，并在第一条提示发出前从 Local 切到 Cloud。这是该页对终端连接的描述。本文没有启用这个开关，也没有登录。
-
-**我的用法：** 云端改完，用网页或 `codex cloud list` 找到任务，再在本地仓库执行 `codex apply <TASK_ID>`，然后本地测试。Cloud 和 Local 是两份工作区。没有登录过的这次环境，没有验证 apply 会打进哪些文件。
+**我的用法：** 要在终端里开一条 Cloud 对话，用 `codex --cloud`，需要已保存的环境时加上 `--env`。要在脚本里跑，用 `codex exec --cloud`。没有登录过的这次环境，没有验证任务会改哪些文件。
 
 ## 在 Enterprise 工作区里共享
 
@@ -381,7 +371,7 @@ GitLab.com 的选择方式见上文，不要把「不支持自建 GitHub Enterpr
 4. 私网用 Tailscale，auth key 同时开 Reusable 和 Ephemeral。数据库和 SSH 确认走 IPv4，并经过 `proxy:8088`。
 5. 云厂商短期凭据走 OIDC。保存后 publish，再用一允许、一拒绝两次操作验收。
 6. 改底座：Edit、测通、Republish、新任务验证。
-7. 要回本地工作树时用 `codex apply <TASK_ID>`。看到 Internet access、Common dependencies 这类旧文案时，先确认自己是不是还在 Legacy 文档或旧 UI 上。
+7. 要在终端里开 Cloud 对话，用 `codex --cloud`。脚本用 `codex exec --cloud`。看到 Internet access、Common dependencies 这类旧文案时，先确认自己是不是还在 Legacy 文档或旧 UI 上。
 
 ## 小结
 
@@ -402,4 +392,5 @@ GitLab.com 的选择方式见上文，不要把「不支持自建 GitHub Enterpr
 - [Codex Cloud（Legacy）：internet access](https://learn.chatgpt.com/docs/cloud/internet-access)
 - [DevDay 2026](https://learn.chatgpt.com/docs/whats-new/devday-2026)
 - [Developer commands](https://learn.chatgpt.com/docs/developer-commands)
+- [GitHub Release rust-v0.175.0](https://github.com/openai/codex/releases/tag/rust-v0.175.0)
 - [Agent Security](https://learn.chatgpt.com/docs/enterprise/agent-security)
