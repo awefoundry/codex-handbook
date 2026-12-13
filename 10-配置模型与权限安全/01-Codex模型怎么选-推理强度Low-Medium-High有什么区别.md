@@ -250,7 +250,7 @@ codex -m gpt-6.1-terra
 
 用 ChatGPT 登录时，页面给出的替代是：
 
-- Plus、Pro、Business、Enterprise 和 Edu：在可用时选 GPT-6.1 Sol（`gpt-6.1-sol`）。
+- Plus、Pro、Business、Enterprise 和 Edu：在可用时选 GPT-6.2 Sol（`gpt-6.2-sol`）。2026-12-06 的记录写的是 GPT-6.1 Sol，2026-12-13 重新打开时页面已改为 GPT-6.2 Sol。
 - Free 和 Go：在桌面端可用时选 GPT-6 Luna（`gpt-6-luna`）。
 
 工作区默认、保存的模型设置、托管配置、自定义 Agent、定时任务和会选择模型的脚本里，如果还写着 `gpt-5.5`，换成账号能选到的模型。改完新开一个会话，用 `/status` 确认实际模型。这条例外只属于 GPT-5.5。不要把它理解成 GPT-5.6 Sol 或 Terra 的 API Key 会话也不受影响。
