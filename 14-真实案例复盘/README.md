@@ -22,3 +22,4 @@
 - [Codex 在 Perplexity 的实践：官方案例里工程师在远程开发机上用 Codex 写代码、测试和审查，从手机和 Slack 触发 PR](./07-Codex在Perplexity的实践-远程开发实例上写代码测试审查与手机Slack触发PR.md)（2026-12-09。只依据 OpenAI 客户故事页。没有 Perplexity 环境，没有新增图片）
 - [Codex 在 Mazda 的实践：官方案例里把设计规范写进 Codex Skills，Astra 在仿真里迭代碰撞吸能件和气动面板](./08-Codex在Mazda的实践-把设计规范写进Skills并由Astra迭代碰撞与气动仿真.md)（2026-12-10。只依据 OpenAI 页面，页面标注 December 9, 2026。没有仿真环境，没有新增图片）
 - [Codex 在 Mozilla 的实践：官方案例里用 Codex SDK 编排 GPT-6 Cyber 扫描 Firefox，并由两道关卡验证漏洞](./09-Codex在Mozilla的实践-用Codex-SDK编排GPT-6-Cyber扫描Firefox并由两道关卡验证漏洞.md)（2026-12-12。只依据 OpenAI 客户故事页。没有 Mozilla 环境，不写漏洞细节，没有新增图片）
+- [Codex 在 Leave a Nest 的实践：CIO 从 2025 年 5 月起用 Codex 审查内部工具，团队在客户会议现场把刚谈妥的需求做出来，清晨散步时通过 dot 给 Codex 下指令](./10-Codex在Leave-a-Nest的实践-CIO用Codex审查内部工具-客户会议现场开发与散步时通过dot下指令.md)

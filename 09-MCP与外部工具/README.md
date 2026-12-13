@@ -56,3 +56,4 @@
 - [Codex 接入 Figma MCP：在 App 里装 Figma 插件，或用 codex mcp add 连远程服务器，把设计稿做成界面再送回画布](./37-Codex接入Figma-MCP-App装Figma插件或codex-mcp-add连远程服务器把设计稿做成界面再送回画布.md)（Figma 官方 MCP。2026-12-07 按 OpenAI 开发者博客和 Figma 安装说明整理。Linux 上未登录的 codex-cli 0.174.0 只核对了 `codex mcp add --help` 里的 `--url`。没有登录 Figma，没有新增图片）
 - [Codex 安装 Capture 插件：给 PR 录应用演示视频，或从 Code Review 点 Record a demo](./38-Codex安装Capture插件-给PR录应用演示视频或从Code-Review点Record-a-demo.md)（官方插件。2026-12-08 按 Code review 的 App 表面和 Plugins 文档整理。未登录打开插件页只有 ChatGPT 外壳。没有登录桌面端，没有录屏，没有新增图片）
 - [Codex 安装 Stack Overflow for Agents 插件：用 API Key 市场里的 SOFA 搜索可信技术知识与 Playbook，并按规则贡献经验](./39-Codex安装Stack-Overflow-for-Agents插件-搜索可信技术知识与Playbook并按规则贡献经验.md)（第三方插件。2026-12-11 按 openai/plugins 的 API Key 市场文件、插件清单和三个 Skill，以及 SOFA 官网整理。没有登录，没有安装插件，没有新增图片）
+- [Codex 安装 Taste Skill：用 design-taste-frontend 做公司官网，按业务类型分配配色和首屏布局，并用真实浏览器检查页面](./40-Codex安装Taste-Skill-design-taste-frontend做公司官网-按业务类型分配配色与首屏布局并用浏览器检查.md)
