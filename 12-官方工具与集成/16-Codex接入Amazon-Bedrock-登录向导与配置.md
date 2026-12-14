@@ -1,6 +1,6 @@
 ---
 id: codex-amazon-bedrock
-title: "Codex 接入 Amazon Bedrock（2026-12 更新）：Runtime 与 Mantle 怎么选、Global／Geo 跨区域推理、Daybreak 模型与 AWS 凭证配置"
+title: "Codex 接入 Amazon Bedrock：Runtime 与 Mantle 怎么选、Global／Geo 跨区域推理、Daybreak 模型与 AWS 凭证配置"
 seo_title: "Codex 接入 Amazon Bedrock：登录向导、Runtime/Mantle 与凭证配置"
 description: "2026-12 的 Bedrock 文档补上 Daybreak Blue 与 Daybreak Red 的 Mantle 模型 ID，并更新了功能表。本文保留 2026-10-24、CLI 0.164.0 的登录向导记录，按 2026-12-02 的文档核对 Runtime、Mantle、凭证和可用功能。"
 lede: "新配置仍从 Runtime 起步。Daybreak Blue 和 Daybreak Red 要改走 Mantle，并且只用文档页上的模型 ID，不加 us. 或 global. 前缀。"
@@ -36,7 +36,7 @@ faq:
     a: "不能。官方文档写明 Fast 模式依赖优先处理，而最初的 Amazon Bedrock 提供只支持按需推理。"
 ---
 
-# Codex 接入 Amazon Bedrock（2026-12 更新）：Runtime 与 Mantle 怎么选、Global／Geo 跨区域推理、Daybreak 模型与 AWS 凭证配置
+# Codex 接入 Amazon Bedrock：Runtime 与 Mantle 怎么选、Global／Geo 跨区域推理、Daybreak 模型与 AWS 凭证配置
 
 > 本文在线版：[codexguide.io/guides/codex-amazon-bedrock](https://codexguide.io/guides/codex-amazon-bedrock)
 

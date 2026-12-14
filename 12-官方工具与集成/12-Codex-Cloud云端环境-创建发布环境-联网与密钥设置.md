@@ -1,6 +1,6 @@
 ---
 id: cloud-environments
-title: "Codex Cloud 云端环境配置（2026-12 更新）：默认环境免仓库起步，GitLab 仓库、Tailscale TCP 与 OIDC 短期凭据怎么配"
+title: "Codex Cloud 云端环境配置：默认环境免仓库起步，GitLab 仓库、Tailscale TCP 与 OIDC 短期凭据怎么配"
 seo_title: Codex Cloud 云端环境：创建发布、联网与网络密钥
 description: "Codex Cloud 让编程任务在云端继续跑。本文按 Cloud environments 说明默认环境、GitLab.com 仓库、Tailscale 连接 TCP 服务和 OIDC 短期凭据。0.175.0 起，终端用 codex --cloud 与 codex exec --cloud；子命令 codex cloud 和 codex apply 已移除。"
 lede: "选择器里如果有默认环境，可以先不选仓库。要复用仓库、依赖、联网和短期云凭据时，再创建并发布一份环境。终端里的脚本入口是 codex exec --cloud。"
@@ -35,7 +35,7 @@ faq:
     a: "不会。Edit 之后让 Codex 准备并测试，再 Republish。新任务才用更新后的快照。已有任务保留自己的工作区，包括未提交改动和已装工具。"
 ---
 
-# Codex Cloud 云端环境配置（2026-12 更新）：默认环境免仓库起步，GitLab 仓库、Tailscale TCP 与 OIDC 短期凭据怎么配
+# Codex Cloud 云端环境配置：默认环境免仓库起步，GitLab 仓库、Tailscale TCP 与 OIDC 短期凭据怎么配
 
 > 本文在线版：[codexguide.io/guides/codex-cloud-environments](https://codexguide.io/guides/codex-cloud-environments)
 
