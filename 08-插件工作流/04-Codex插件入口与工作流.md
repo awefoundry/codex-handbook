@@ -1,9 +1,9 @@
 ---
 id: codex-chajian-rukou-yu-gongzuoliu
-title: Codex 插件入口怎么用：桌面端 Plugins 目录、CLI /plugins 与权限边界
+title: Codex 插件入口怎么用：安装后分别检查本地会话和 Cloud 会话
 seo_title: Codex 插件入口：Plugins 目录、/plugins、安装与卸载
-description: Codex 的插件在哪里装、装完怎么调用、卸载会留下什么？按官方 Plugins 文档整理桌面端 Plugins 目录和 CLI /plugins 的用法，附 Codex CLI 0.166.0 的 codex plugin 命令实测输出，并说明 IDE 扩展不支持、API Key 登录的限制和插件 Hook 的信任规则。
-lede: 插件把 Skills、MCP 服务和 Hooks 打成一个包。桌面端从 Plugins 目录装，CLI 用 /plugins 或 codex plugin；IDE 扩展里暂时用不了。
+description: 按桌面端、CLI 和 Cloud 查找 Codex 插件，区分安装、当前会话可用性和服务连接权限，并核对 Desktop only 的执行环境。
+lede: 找到插件后，回到实际工作的会话，确认它能看到哪个工具。Cloud 会话还要核对所在工作区和运行环境。
 url: /guides/codex-chajian-rukou-yu-gongzuoliu
 status: published
 section: guides
@@ -11,14 +11,14 @@ category: G-extensions
 topic: Skills 与外部工具
 content_type: 教程
 source_tag: 官方功能
-entry_tags: [App, CLI]
+entry_tags: [App, CLI, Cloud]
 difficulty: 入门
 order: 4
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-08-24
-date_modified: 2026-11-04
-verified_on: 2026-11-04
+date_modified: 2026-12-14
+verified_on: 2026-12-14
 tested_cli_version: 0.166.0
 official_ref: https://learn.chatgpt.com/docs/plugins
 keywords: [Codex 插件, Codex Plugins, Codex /plugins, codex plugin add, Codex 插件卸载, Codex 插件权限]
@@ -34,11 +34,11 @@ faq:
     a: 可以浏览、安装和管理受支持的 OpenAI 精选插件，但部分插件的连接流程需要 API Key 登录不支持的 OAuth 能力，这些插件用不了。
 ---
 
-# Codex 插件入口怎么用：桌面端 Plugins 目录、CLI /plugins 与权限边界
+# Codex 插件入口怎么用：安装后分别检查本地会话和 Cloud 会话
 
 > 本文在线版：[codexguide.io/guides/codex-chajian-rukou-yu-gongzuoliu](https://codexguide.io/guides/codex-chajian-rukou-yu-gongzuoliu)
 
-> 核对依据：OpenAI 官方 [Plugins 文档](https://learn.chatgpt.com/docs/plugins)（2026-11-04 查看）；命令行部分在 Linux 上用 Codex CLI 0.166.0 实测，用的是本地搭的演示 marketplace 和演示插件，没有登录任何真实服务。桌面端界面以官方文档的文字描述为准，本文没有放桌面端截图。
+> 2026-12-14 对照 OpenAI 官方 Plugins 文档补充 Cloud 会话部分，并在 macOS 上核对 Codex CLI 0.177.4 的插件子命令帮助。下文命令示例的安装与卸载输出来自之前用 Linux、CLI 0.166.0 和本地演示 marketplace 做的实测。桌面及 Cloud 界面步骤按官方文档整理。[Plugins 文档](https://learn.chatgpt.com/docs/plugins)
 
 插件（Plugin）是 Codex 和 ChatGPT 共用的扩展包。一个插件可以带 Skills、MCP 服务、浏览器扩展和 Hooks，装一次就能把一整套工作流带进来，不用自己逐个配置。
 
@@ -48,9 +48,10 @@ faq:
 
 | 问题 | 答案 |
 | --- | --- |
-| 在哪装 | ChatGPT 桌面端的 **Plugins** 标签页，或 Codex CLI 里输入 `/plugins` |
+| 在哪装 | 打开桌面端或网页的 **Plugins** 标签页，或者在 CLI 中使用 `/plugins` |
 | IDE 扩展 | 不支持插件 |
 | 装完怎么用 | 新开对话，直接描述任务，或输入 `@` 点名插件 |
+| 已有 Cloud 会话 | 在同一工作区确认插件已安装且启用，再回原会话询问可用工具 |
 | 权限 | 插件能力在 Codex 里运行时，照样受沙箱和审批策略约束 |
 | 卸载 | 只移除插件包；单独连接的 MCP 服务要另外断开 |
 | Hooks | 插件带的 Hook 要先审查并信任才会运行 |
@@ -76,6 +77,7 @@ ChatGPT 和 Codex 用同一个公共插件目录，所以在两边能看到同�
 | --- | --- |
 | ChatGPT 桌面端里的 Codex | 能，从 **Plugins** 标签页浏览和安装 |
 | Codex CLI | 能，用 `/plugins` 插件浏览器或 `codex plugin` 命令 |
+| 已有 Codex Cloud 会话 | 在当前工作区使用账号已安装且启用的受支持插件 |
 | Codex IDE 扩展 | 不能。官方让你改用桌面端或 CLI 安装 |
 | ChatGPT 网页版和移动端 | Chat 和 Work 里能用；移动端只能用账号里已有的插件 |
 
@@ -178,6 +180,14 @@ demo-api@demo-mkt  installed, disabled  0.1.0    /workspace/codex-lab/mkt/plugin
 $ codex mcp list
 No MCP servers configured yet. Try `codex mcp add my-tool -- my-command`.
 ```
+
+## 在已有 Cloud 会话里检查插件
+
+1. 在原 Cloud 会话里先问「当前会话有哪些插件工具？」也可以点名目标服务，只询问工具是否可用。
+2. 工具缺失时，到网页或 ChatGPT 桌面端切换到**同一个工作区**，打开 **Plugins**。即使原会话没显示 **Sources**，也可以从目录查看 **Installed** 和工作区标签。确认插件启用，必要时安装并按提示连接服务。
+3. 回原会话重复询问。若工具仍没有出现，用一个新的 Cloud 会话验证，再回原会话继续处理原有文件。
+
+**Desktop only** 的插件需要桌面端的本地执行环境。在桌面应用里打开 Cloud 会话，文件、凭据与工具仍按云端环境的权限访问。工具列出来却执行失败时，按顺序检查工作区的插件策略、连接账号的权限和 Cloud 环境权限。[官方 Cloud 会话核对步骤](https://learn.chatgpt.com/docs/plugins#check-a-plugin-in-an-existing-codex-cloud-chat)
 
 ## 调用插件：直接描述，或用 @ 点名
 

@@ -16,9 +16,11 @@
 
 - [Codex MCP 入门：config.toml、/mcp login、Docs MCP 与权限边界，补上 OAuth 客户端注册、远程环境、插件自带 MCP 和服务器 instructions](./01-Codex-MCP入门-config与mcp-login.md)
 - [Codex 常用 MCP 推荐：官方列出的 7 个 MCP 服务器怎么选](./02-Codex常用MCP服务器推荐-官方示例7个怎么选.md)
-- [Codex MCP 排障：服务器连不上、工具不显示、OAuth 登录失败](./03-Codex-MCP排障-连不上-没有工具与OAuth登录失败.md)
+- [Codex MCP 排障：服务器已登记、工具未加载和调用失败怎么区分](./03-Codex-MCP排障-连不上-没有工具与OAuth登录失败.md)
 - [Codex 代码智能 MCP 实测：Serena 和 codebase-memory-mcp 怎么装、怎么选](./04-Codex代码智能MCP-Serena与codebase-memory-mcp怎么装怎么选.md)
 - [Codex Site tools（WebMCP）入门：网站怎么把操作交给内置浏览器里的 Codex，以及怎么给自己的网站加工具](./05-Codex-Site-tools-WebMCP网站工具入门.md)
+- [Codex 接入 Playwright MCP：用隔离浏览器验证本地页面的按钮和状态](./41-Codex接入Playwright-MCP-用隔离浏览器验证本地页面.md)
+- [Codex 接入 GitHub MCP Server：用只读工具查看 Issue 和 Pull Request](./42-Codex接入GitHub-MCP-Server-只读查看Issue和Pull-Request.md)
 
 ## 已上线文章
 

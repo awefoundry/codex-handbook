@@ -1,6 +1,6 @@
 ---
 id: mcp-troubleshooting
-title: Codex MCP 排障：服务器连不上、工具不显示、OAuth 登录失败，按这个顺序查
+title: Codex MCP 排障：服务器已登记、工具未加载和调用失败怎么区分
 seo_title: Codex MCP 排障：连不上、没有工具、OAuth 失败排查顺序
 description: Codex 接了 MCP 却用不起来？按「进程能否启动 → 工具是否加载 → 认证是否有效 → 调用是否超时」排查，讲清 startup_timeout_sec、enabled_tools、env_vars、OAuth 注册与回调等关键设置，并整理社区常见症状。
 lede: MCP 坏了别同时改十处。先分清是哪一层，再对着官方设置逐项查。
@@ -17,7 +17,7 @@ order: 3
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-22
-date_modified: 2026-10-22
+date_modified: 2026-12-14
 models: [gpt-6.1-sol, gpt-6-luna, gpt-6-astra]
 official_ref: https://learn.chatgpt.com/docs/extend/mcp
 keywords: [Codex MCP 排障, MCP 连不上, startup timeout, mcp login, MCP OAuth, enabled_tools, tool_timeout]
@@ -31,7 +31,7 @@ faq:
     a: 不能。官方已移除 codex mcp-server 与独立的 codex-mcp-server 二进制。要把外部工具接进 Codex，用 codex mcp；深度集成请看 Codex app server（另一套协议，不是 MCP）。
 ---
 
-# Codex MCP 排障：服务器连不上、工具不显示、OAuth 登录失败，按这个顺序查
+# Codex MCP 排障：服务器已登记、工具未加载和调用失败怎么区分
 
 > 本文在线版：[codexguide.io/guides/codex-mcp-troubleshooting](https://codexguide.io/guides/codex-mcp-troubleshooting)
 
@@ -49,25 +49,29 @@ faq:
 | 2. 启动 | 会话起不来、报 startup／初始化失败、可选服务器一直不进目录 | `command`／`url`、`env_vars`、`startup_timeout_sec`、`required` |
 | 3. 工具列表 | 服务器在，但对话里看不到／调不到工具 | `enabled_tools`／`disabled_tools`、审批、插件 MCP 路径、是否 Restart |
 | 4. 认证 | Authenticate／`mcp login` 失败，或工具一调就 401／invalid_grant | HTTP vs STDIO、OAuth 注册方式、回调、`bearer_token_env_var` |
-| 5. 调用 | 工具能看见，但卡住、超时、内存／进程暴涨 | `tool_timeout_sec`、单服务器无法热重启、进程泄漏类症状 |
+| 5. 调用 | 工具能看见，但卡住、超时、内存／进程暴涨 | `tool_timeout_sec`、配置是否生效、进程占用 |
 
-**我的用法：** 同一时间只动一层。先用 `list`／`/mcp` 钉住「有没有、启没启」，再动手改超时或 OAuth。
+每次只调整一层。先确认配置，再看当前会话提供了哪些工具，最后用一次小范围调用定位失败点。
 
 ## 看状态：`codex mcp list`、`/mcp`、日志在哪
 
 ### CLI
 
+先运行 `codex mcp list`，再把示例里的 `playwright` 换成列表中要排查的服务器名。
+
 ```bash
 codex mcp list
-codex mcp --help
+codex mcp get playwright
 ```
 
-`list` 回答的是「配置里登记了哪些服务器」。它不等于当前会话一定已经握手成功；握手结果要进会话后再用 TUI／桌面状态确认。
+`list` 查看登记的服务器及启用状态。`get` 查看这一项的具体配置，例如 STDIO 命令和参数，或 Streamable HTTP 的 URL。Codex CLI 0.177.4 中两条命令都支持 `--json`。本文用独立配置核对命令行为，分享输出前请清理可能包含内部信息的 URL、参数和请求头。
 
-对需要 OAuth 的 **Streamable HTTP** 服务器：
+如果 `get` 显示条目启用，打开出问题的项目和会话，用 `/mcp` 核对当前的服务器及工具。若在命令行看到了条目，当前会话里却没有服务器，先检查执行环境、配置目录与项目是否信任，再查启动日志。
+
+如果 **Streamable HTTP** 服务器需要 OAuth，请将 `my_server` 换成它的实际名称再登录。
 
 ```bash
-codex mcp login <server-name>
+codex mcp login my_server
 ```
 
 官方写明：`codex mcp login` **只适用于 Streamable HTTP**。STDIO 服务器不要走这条路，改用 `env`／`env_vars` 或服务器自己的本地登录。
@@ -257,7 +261,7 @@ mcp_oauth_callback_url = "https://devbox.example.internal/callback"
 4. 登录成功后**新开会话**再试工具。  
 5. 仍失败：脱敏后带上 CLI／App 版本、服务器 URL（可打码路径）、注册方式（auto／cimd／dcr／预注册），去 GitHub issue 对照；**不要**贴 `client_secret` 或完整 token。
 
-## 调用超时，以及不能单独重启某个服务器
+## 调用超时怎么查，改完配置怎么复测
 
 ### `tool_timeout_sec`
 
@@ -269,9 +273,9 @@ tool_timeout_sec = 120
 
 超时只说明「这一次工具调用超过预算」，不等于服务器进程死了。可配合 `tools.<name>.output_token_limit` 防止超大输出回灌。
 
-### 不能热重启单个 MCP（#4955）
+### 改完配置后复测
 
-社区 **#4955** 请求「单独重启某个 MCP 服务器」：现状是会话创建连接管理器时拉起服务器，之后不会按名热重启；要刷新通常得**结束并重开整个 CLI／应用会话**（或桌面 Restart）。在官方提供对应能力之前，请把「改了本地 MCP 代码却不生效」当成预期限制，而不是配置写错。
+根据当前客户端的刷新方式，新开 CLI 会话或使用桌面端的 **Restart**。先用 `/mcp` 查看工具，再选一个已知资源调用一次无写入的工具，例如只读取一条测试记录。记录服务器名、工具名和返回结果。如果能看到工具，但这次调用仍然失败，就针对该调用查权限、审批或超时。
 
 ## 进程越积越多、内存上涨（#30408）
 
@@ -306,13 +310,13 @@ tool_timeout_sec = 120
 3. 启动超时：默认 10 秒；慢启动加大 `startup_timeout_sec`；慎用 `required`。  
 4. 有服无工具：查白名单／黑名单顺序、审批、插件路径、信任项目、Restart。  
 5. OAuth：仅 HTTP；注册方式与预注册；回调与端口一致；登录后新会话。  
-6. 调用：加大 `tool_timeout_sec`；接受「不能单服热重启」；进程泄漏先减服务器、退出再查进程。  
+6. 调用超时时，先用只读操作复测，确认耗时后再调整 `tool_timeout_sec`。进程持续增加时，退出会话后检查残留进程。
 7. 仍不行：带清单去官方文档与 GitHub issue，不贴密钥。
 
 ## 接下来读什么
 
-- 《Codex MCP 入门》→ `/guides/codex-mcp-getting-started`（计划）  
-- 《Codex 常用 MCP 服务器推荐》→ 计划 id `mcp-servers-recommended`  
+- [Codex MCP 入门](./01-Codex-MCP入门-config与mcp-login.md)
+- [Codex 常用 MCP 服务器推荐](./02-Codex常用MCP服务器推荐-官方示例7个怎么选.md)
 - config 字段覆盖与排查 → `/advanced/config-toml`  
 - 新手常见误区（含 MCP 报错一行）→ `/guides/codex-xin-shou-chang-jian-wu-qu`  
 - 权限沙箱与审批 → `/guides/codex-quan-xian-sha-xiang-yu-shen-pi`
