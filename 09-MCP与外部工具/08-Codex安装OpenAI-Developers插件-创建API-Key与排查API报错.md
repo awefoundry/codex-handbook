@@ -1,6 +1,6 @@
 ---
 id: codex-openai-developers-plugin
-title: Codex 安装 OpenAI Developers 插件（2026-12 更新）：创建 API Key、把旧应用迁移到 Responses API、排查 API 报错
+title: Codex 安装 OpenAI Developers 插件：创建 API Key、把旧应用迁移到 Responses API、排查 API 报错
 seo_title: Codex OpenAI Developers 插件：创建 API Key 与排查 API 报错
 description: OpenAI Developers 是官方 Codex 插件。本文保留创建 API Key、写入 .env.local 和排查报错的步骤，并按 2026-12 官方页补上迁移到 Responses API 的提示词和检查清单。迁移 Skill 是否包含在安装里，以你的插件版本为准。
 lede: 想让 Codex 帮你做一个调用 OpenAI API 的应用，又不想把 API Key 贴进对话，就用这个插件。
@@ -39,7 +39,7 @@ faq:
 related: [mcp-getting-started, codex-chatgpt-subscription-api-credits, codex-developers-plugin-showcase-api-credits, codex-chajian-rukou-yu-gongzuoliu, codex-custom-model-provider]
 ---
 
-# Codex 安装 OpenAI Developers 插件（2026-12 更新）：创建 API Key、把旧应用迁移到 Responses API、排查 API 报错
+# Codex 安装 OpenAI Developers 插件：创建 API Key、把旧应用迁移到 Responses API、排查 API 报错
 
 > 本文在线版：[codexguide.io/guides/codex-openai-developers-plugin](https://codexguide.io/guides/codex-openai-developers-plugin)
 

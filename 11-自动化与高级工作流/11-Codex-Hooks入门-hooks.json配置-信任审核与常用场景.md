@@ -1,6 +1,6 @@
 ---
 id: hooks-guide
-title: "Codex Hooks 入门（2026-12 更新）：补上后台 async hook、PreModelRequest／PostModelRequest 和过大输出的处理，再写 PreToolUse 与 Stop"
+title: "Codex Hooks 入门：补上后台 async hook、PreModelRequest／PostModelRequest 和过大输出的处理，再写 PreToolUse 与 Stop"
 seo_title: Codex Hooks 入门：hooks.json、/hooks 信任、PreToolUse 与 Stop
 description: "Codex Hooks 在工具调用、模型请求和回合结束时跑你的脚本。本文说明 hooks.json 放在哪、为什么要先在 /hooks 里信任，并按 2026-12-01 的官方页补上后台 async hook、PreModelRequest 与过大输出的处理。"
 lede: "Hooks 是生命周期上的护栏。先放对文件、在 /hooks 里信任，再决定用同步 hook 拦操作，还是用后台 hook 只做记录。"
@@ -34,7 +34,7 @@ faq:
     a: "不能。官方写后台 hook 不能阻止、批准或改写触发它的操作。要拦命令，用同步的 PreToolUse。SessionEnd 即使写了 async，也始终同步运行。"
 ---
 
-# Codex Hooks 入门（2026-12 更新）：补上后台 async hook、PreModelRequest／PostModelRequest 和过大输出的处理，再写 PreToolUse 与 Stop
+# Codex Hooks 入门：补上后台 async hook、PreModelRequest／PostModelRequest 和过大输出的处理，再写 PreToolUse 与 Stop
 
 > 本文在线版：[codexguide.io/guides/codex-hooks-guide](https://codexguide.io/guides/codex-hooks-guide)
 

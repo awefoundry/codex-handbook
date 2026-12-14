@@ -1,6 +1,6 @@
 ---
 id: windows-sandbox-mxc
-title: Codex Windows 沙箱配置（2026-12 更新）：启用 MXC 原生隔离、一条命令验证，以及 elevated／unelevated 回退和常见报错
+title: Codex Windows 沙箱配置：启用 MXC 原生隔离、一条命令验证，以及 elevated／unelevated 回退和常见报错
 seo_title: Codex Windows 沙箱：启用 MXC、验证命令与 elevated／unelevated 回退
 description: 在 Windows 上用原生沙箱跑 Codex，不必先上 WSL。本文按官方 Windows sandbox 文档讲清 mxc、elevated、unelevated 三种实现，桌面端如何自动优先 MXC，CLI 怎样写 prefer_mxc，一条官方验证命令，以及回退与常见报错怎么处理。
 lede: 能开 MXC 就开；开不了就优先 elevated，unelevated 只当临时回退——再配上官方那条验证命令。
@@ -35,7 +35,7 @@ faq:
     a: 会。2026-12-03 的 Windows sandbox 文档写，托管要求里的 windows.allow_mxc = false 会同时挡住自动选择和显式 windows.sandbox = "mxc"。已有的旧版沙箱设置和要求仍然生效。
 ---
 
-# Codex Windows 沙箱配置（2026-12 更新）：启用 MXC 原生隔离、一条命令验证，以及 elevated／unelevated 回退和常见报错
+# Codex Windows 沙箱配置：启用 MXC 原生隔离、一条命令验证，以及 elevated／unelevated 回退和常见报错
 
 > 本文在线版：[codexguide.io/guides/codex-windows-sandbox-mxc](https://codexguide.io/guides/codex-windows-sandbox-mxc)
 
