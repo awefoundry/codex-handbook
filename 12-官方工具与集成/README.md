@@ -60,4 +60,7 @@
 - [Codex CLI 0.175.0：用 codex exec --cloud 跑云端任务并输出 JSON，/diff 看整个 worktree，插件可在 plugin.json 声明 hooks；旧 codex cloud / codex apply 已移除](./44-Codex-CLI-0.175-exec-cloud跑Cloud任务输出JSON与plugin-json声明hooks.md)（2026-12-10。依据更新日志 2026-12-09 和 GitHub Release rust-v0.175.0。Linux 上未登录的 `codex-cli 0.175.0` 核对了 `exec --cloud`、`--json`，以及 `codex cloud` / `codex apply` 已无法调用。没有打开 TUI，没有提交 Cloud 任务，没有新增图片）
 - [Codex CLI 的 Agents 总览怎么管理：稳定版搜索和归档，预览 Cloud 任务的本机置顶](./45-Codex-CLI-0.176与0.177-审批默认交回用户-Agents总览搜索归档对话与Cloud插件提及.md)（稳定版资料核对到 v0.177.4。Linux 上用未登录的 `codex-cli 0.177.0` 核对了子命令列表和 `--cloud`。没有打开 TUI）
 - [Codex dev box 怎么搭：用桌面端通过 SSH 连接远程 Linux 开发机，按官方 EC2 示例配置私有子网、Session Manager 和 Codex](./46-Codex-dev-box远程开发机-桌面端通过SSH连接私有EC2并安装配置Codex.md)（2026-12-11。依据官方 Set up a dev box 文档。没有创建 AWS 资源，没有连接远程主机，没有新增图片）
+
+## 待上线文章
+
 - [Skydive 怎么用：在 Mac 上用语音或文字控制应用，并在动作进行时接管和纠偏](./47-Skydive怎么用-Mac桌面端语音文字控制应用并实时接管.md)（2026-12-15 按 OpenAI Skydive 文档整理。没有登录桌面端，没有实际操作，没有新增图片）

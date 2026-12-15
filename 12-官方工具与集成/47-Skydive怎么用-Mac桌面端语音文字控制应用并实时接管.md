@@ -3,7 +3,7 @@ id: codex-skydive-mac-desktop-control
 title: "Skydive 怎么用：在 Mac 上用语音或文字控制应用，并在动作进行时接管和纠偏"
 seo_title: "Skydive 怎么用：Mac 桌面端语音和文字控制应用"
 description: "Skydive 是 ChatGPT macOS 桌面端的逐步开放功能，可以用语音或文字控制 Mac 上的应用，并在动作进行时接管、纠偏和停止。本文按官方文档整理资格、权限、设置和验收边界。"
-lede: "Skydive 不是让你把 Mac 交出去：它在动作时接受语音或文字指令，你可以移动鼠标、开始输入或按两次 Esc 随时接管和停止。"
+lede: "Skydive 在执行动作时也接受语音或文字指令。移动鼠标或在其他应用开始输入可以接管，一秒内按两次 Esc 可以停止 Skydive。"
 url: /guides/codex-skydive-mac-desktop-control
 status: draft
 section: guides
@@ -42,7 +42,7 @@ faq:
 
 ## 一句话结论：先确认资格和 macOS 权限，再用可随时接管的小任务试用
 
-Skydive 是 ChatGPT macOS 桌面端里的新界面：你可以打字或说话，让它在 Mac 应用之间点击、输入和滚动；它工作时仍能接受新的指令。官方强调，用户可以移动鼠标或开始在其他应用输入来接管，也可以按两次 Esc 停止当前操作。
+Skydive 是 ChatGPT macOS 桌面端里的新界面。你可以打字或说话，让它在 Mac 应用之间点击、输入和滚动。它工作时仍能接受新的指令。
 
 这不是把电脑交给一个不可打断的脚本。真正的验收标准是：你知道它看到了什么、下一步准备做什么，能在提交、发送或修改前停下来检查。
 
@@ -57,11 +57,11 @@ Skydive 是 ChatGPT macOS 桌面端里的新界面：你可以打字或说话，
 官方给出的准备步骤是：
 
 1. 更新 Mac 上的 ChatGPT 桌面应用到最新版本。
-2. 第一次使用时，在 macOS 弹窗中允许 ChatGPT 录制屏幕和控制 Mac。权限名称可能随 macOS 版本不同。
-3. 需要语音时，再允许 ChatGPT 使用麦克风。
+2. 在 ChatGPT 侧栏底部点头像旁的 **Skydive**。第一次使用时，在 macOS 弹窗中允许 ChatGPT 录制屏幕和控制 Mac。权限名称可能随 macOS 版本不同。
+3. 可以直接打字。需要语音时点麦克风，首次使用按提示授权。
 4. 如果看不到 Skydive 按钮，先退出并重新打开应用。
 
-功能正在逐步开放。Pro 页面列出 Pro 100、Pro 200 和 Pro 500 的默认速度，以及 Pro 500 的 Fastest；Business 页面列出 Business Premium。当前官方页还写明，Pro 初始开放范围不包括欧洲经济区、英国和瑞士，具体资格以当天页面和账号实际显示为准。
+功能正在逐步开放。Pro 100、Pro 200 和 Pro 500 可用默认速度，Fastest 仅面向 Pro 500。Pro 首发覆盖 ChatGPT 支持地区，欧洲经济区、英国和瑞士除外。Business Premium 席位在 ChatGPT 支持地区逐步获得默认速度。
 
 ## 边做边纠偏：文字、语音、接管、停止
 
@@ -70,13 +70,13 @@ Skydive 的使用方式可以按四步理解：
 1. **先给有边界的目标**：例如“打开日历，找到明天下午的会议，但不要保存任何修改”。
 2. **观察动作**：看它是否选中了正确的窗口、字段和日期。
 3. **及时纠偏**：可以继续说话；也可以重新选中 Skydive 文本框输入跟进指令。
-4. **需要时接管**：在其他应用移动鼠标或开始输入，Skydive 会在你暂停后继续；要取消当前动作，按两次 Esc（官方要求在一秒内完成）。波形按钮可以停止监听。
+4. 移动鼠标或在其他应用开始输入，可以暂停并接管。你停手后，Skydive 可能继续执行。点击 **Stop** 取消当前动作，点击**波形**停止监听，在一秒内按两次 **Esc** 停止 Skydive。
 
 在做发送消息、改表格或提交表单这类不可逆动作前，先把任务拆成“读取—预览—人工确认—提交”。不要把账号登录、付款、删除和批量发送作为第一次验收任务。
 
 ## 设置项、用量和已知限制
 
-入口是 **Settings → Integrations → Skydive**。官方文档列出三类设置：自定义指令、鼠标速度，以及与保持 Skydive 焦点有关的选项。鼠标速度可以调慢，给自己更多观察和接管时间。
+设置入口是 **Settings → Integrations → Skydive**。文档介绍了自定义指令和鼠标速度。可以调慢鼠标速度，留出观察和接管的时间。官方界面示意图还展示了 **Keep focus in Skydive** 选项。
 
 后台监听也会计入用量，即使当时没有说话。需要停止监听时选波形按钮。功能需要 macOS 桌面端和逐步开放的账号资格；本文没有把“官方文档写有”扩大成所有套餐、地区都能立即使用。
 
@@ -93,6 +93,7 @@ Skydive 的使用方式可以按四步理解：
 ## 参考资料
 
 - [Skydive](https://learn.chatgpt.com/docs/features/skydive)
+- [ChatGPT 发布说明](https://help.openai.com/en/articles/6825453-chatgpt-release-notes)
 - [Computer Use](https://learn.chatgpt.com/docs/computer-use)
 - [ChatGPT 桌面应用](https://learn.chatgpt.com/docs/app)
 
