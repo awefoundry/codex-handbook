@@ -21,6 +21,7 @@
 - [Codex Site tools（WebMCP）入门：网站怎么把操作交给内置浏览器里的 Codex，以及怎么给自己的网站加工具](./05-Codex-Site-tools-WebMCP网站工具入门.md)
 - [Codex 接入 Playwright MCP：用隔离浏览器验证本地页面的按钮和状态](./41-Codex接入Playwright-MCP-用隔离浏览器验证本地页面.md)
 - [Codex 接入 GitHub MCP Server：用只读工具查看 Issue 和 Pull Request](./42-Codex接入GitHub-MCP-Server-只读查看Issue和Pull-Request.md)
+- [Codex 接入 DBHub：用一个只读 MCP 网关查询多种数据库，并把权限和查询范围锁住](./43-Codex接入DBHub-MCP-只读探索多种数据库并配置安全护栏.md)（第三方项目 Bytebase/dbhub，MIT。2.2.0 已用独立 MCP 客户端验证本地 SQLite，Codex 会话调用待验证）
 
 ## 已上线文章
 

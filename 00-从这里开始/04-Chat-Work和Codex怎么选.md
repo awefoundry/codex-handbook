@@ -38,6 +38,8 @@ faq:
 
 > 本文在线版：[codexguide.io/guides/chat-work-he-codex-zen-me-xuan](https://codexguide.io/guides/chat-work-he-codex-zen-me-xuan)
 
+> 入口提示：2026 年 12 月 14 日起，Chat 和 Work 合并分批开放。已更新的账号可以直接在 ChatGPT 对话里使用原 Work 工具，桌面端 Codex 入口仍独立。下文的「切换到 Work」对应旧界面。具体变化与排查见 [Chat 和 Work 合并后怎么选](./09-Chat和Work现在合并到同一对话-Codex仍独立-按交付物选择.md)。
+
 > 核对依据：2026-12-06 打开的 [Use ChatGPT](https://learn.chatgpt.com/docs/use-chatgpt)、[Meet dots](https://learn.chatgpt.com/docs/dots)、[Get started with Work](https://learn.chatgpt.com/docs/get-started-with-work)、[ChatGPT Space](https://learn.chatgpt.com/docs/space) 和 [Work with agents in Space](https://learn.chatgpt.com/docs/space/agents)。没有登录，没有创建 dot，没有打开 Space，没有新增图片。2026-11-17 曾引用的帮助中心 Getting started with your dot 这次没有重开，正文不再沿用那天的资格句子。Control your dot 这次也没有重开，不重复当时的菜单路径。
 
 ## 这篇文章适合谁
