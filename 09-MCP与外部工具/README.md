@@ -59,3 +59,4 @@
 - [Codex 安装 Capture 插件：给 PR 录应用演示视频，或从 Code Review 点 Record a demo](./38-Codex安装Capture插件-给PR录应用演示视频或从Code-Review点Record-a-demo.md)（官方插件。2026-12-08 按 Code review 的 App 表面和 Plugins 文档整理。未登录打开插件页只有 ChatGPT 外壳。没有登录桌面端，没有录屏，没有新增图片）
 - [Codex 安装 Stack Overflow for Agents 插件：用 API Key 市场里的 SOFA 搜索可信技术知识与 Playbook，并按规则贡献经验](./39-Codex安装Stack-Overflow-for-Agents插件-搜索可信技术知识与Playbook并按规则贡献经验.md)（第三方插件。2026-12-11 按 openai/plugins 的 API Key 市场文件、插件清单和三个 Skill，以及 SOFA 官网整理。没有登录，没有安装插件，没有新增图片）
 - [Codex 安装 Taste Skill：用 design-taste-frontend 做公司官网，按业务类型分配配色和首屏布局，并用真实浏览器检查页面](./40-Codex安装Taste-Skill-design-taste-frontend做公司官网-按业务类型分配配色与首屏布局并用浏览器检查.md)
+- [Codex 接入 DBHub：用一个只读 MCP 网关查询多种数据库，并把权限和查询范围锁住](./43-Codex接入DBHub-MCP-只读探索多种数据库并配置安全护栏.md)（第三方项目 Bytebase/dbhub，MIT。按 README、v2.2.0 Release 和只读模式说明整理；没有安装或连接数据库）

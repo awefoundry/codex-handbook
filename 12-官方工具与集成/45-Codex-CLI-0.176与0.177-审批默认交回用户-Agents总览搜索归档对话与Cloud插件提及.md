@@ -1,9 +1,9 @@
 ---
 id: codex-cli-0-176-0-177-approvals-archived-plugins
-title: "Codex CLI 0.176.0 与 0.177.0：审批默认交回用户，Agents 总览可搜索并只读查看已归档对话，Cloud 里用 /plugins 找已安装插件，Vim 模式支持数字计数"
+title: "Codex CLI 的 Agents 总览怎么管理：稳定版搜索和归档，预览 Cloud 任务的本机置顶"
 seo_title: "Codex CLI 0.176.0 与 0.177.0：审批默认、归档对话搜索与 Cloud /plugins"
-description: "Codex CLI 在 2026-12-11 凌晨先后发布 0.176.0 和 0.177.0，npm latest 现在是 0.177.0。0.176.0 把审批请求默认交回用户，Agents 总览能搜索已归档对话并按 R 恢复；0.177.0 让 Cloud 里的 /plugins 能搜索已安装插件，Vim 模式支持数字计数。"
-lede: "两个稳定版隔了四个多小时。审批默认交给谁、归档的对话怎么找回来，是 0.176.0 最值得看的两处；0.177.0 主要改 Cloud 里的插件提及和界面切换。"
+description: "Codex CLI 0.176.0、0.177.0 和 0.177.4 的稳定版能力包括审批默认交回用户、Agents 总览搜索归档对话和 Cloud 插件提及。上游 2026-12-15 合并的 PR #68029 增加 Cloud 任务的设备本地置顶，但尚未核实进入稳定发行，本文将其标为预览。"
+lede: "稳定版负责搜索、归档和插件提及；Cloud 任务的设备本地置顶已在上游合并，但当前仍按预览功能阅读，不把它写成 0.177.4 已发布能力。"
 url: /guides/codex-cli-0-176-0-177-approvals-archived-plugins
 status: published
 section: guides
@@ -17,14 +17,16 @@ order: 45
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-12-11
-date_modified: 2026-12-11
-verified_on: 2026-12-11
+date_modified: 2026-12-15
+verified_on: 2026-12-15
 tested_cli_version: 0.177.0
-official_ref: https://github.com/openai/codex/releases/tag/rust-v0.177.0
+official_ref: https://github.com/openai/codex/pull/68029
 keywords: [Codex CLI 0.177.0, Codex CLI 0.176.0, approvals_reviewer 默认, Codex 已归档对话, Codex Cloud /plugins]
 related: [codex-cli-0-174-cloud-from-terminal-status-reasoning, codex-auto-review, cli-manage-multiple-sessions, codex-cli-commands-cheatsheet]
 howto: false
 faq:
+  - q: Cloud 任务的本机置顶已经在稳定版里了吗？
+    a: 不能这样写。PR #68029 于 2026-12-15 05:37（北京时间）合并到上游，但当前稳定版 v0.177.4 早于该合并，尚未核实功能进入稳定发行；本文把它标为预览。
   - q: 0.176.0 为什么在官方更新日志里找不到？
     a: 2026-12-11 打开的 ChatGPT & Codex 更新日志里，December 2026 的最新条目是 2026-12-11 的 0.177.0，上一条是 2026-12-09 的 0.175.0，中间没有 0.176.0。0.176.0 在 GitHub 上是正式 Release（published_at 为 2026-12-10T19:52:23Z），npm 上也有这个版本（time 为 2026-12-10T19:58:49.538Z）。本文对 0.176.0 的描述以 GitHub Release 为准。
   - q: 升级以后，审批还会交给自动审查吗？
@@ -32,16 +34,16 @@ faq:
   - q: 在 Agents 总览里选中一条已归档对话，会直接恢复它吗？
     a: 按 PR #66360 的说明，打开归档结果时如果后端报告这条对话已归档，会以只读方式显示它的历史，由用户再决定是否恢复；Release 写按 R 恢复。本文没有打开 TUI，没有实际搜索或恢复过归档对话。
   - q: 现在的 npm latest 是哪个版本？
-    a: 2026-12-11 上午查询 npm registry，@openai/codex 的 latest 是 0.177.0，alpha 是 0.178.0-alpha.2。预发布版本不在本文范围。
+    a: 公开 release 列表显示稳定版 v0.177.4 已在 0.178/0.179 alpha 之前发布；本文实际核对过的 CLI 是 0.177.0，未安装或运行 v0.177.4。预发布版本不在本文稳定版操作范围。
 ---
 
-# Codex CLI 0.176.0 与 0.177.0：审批默认交回用户，Agents 总览可搜索并只读查看已归档对话，Cloud 里用 /plugins 找已安装插件，Vim 模式支持数字计数
+# Codex CLI 的 Agents 总览怎么管理：稳定版搜索和归档，预览 Cloud 任务的本机置顶
 
 > 本文在线版：[codexguide.io/guides/codex-cli-0-176-0-177-approvals-archived-plugins](https://codexguide.io/guides/codex-cli-0-176-0-177-approvals-archived-plugins)
 
-> 核对依据：GitHub Release [rust-v0.176.0](https://github.com/openai/codex/releases/tag/rust-v0.176.0)（`published_at` 2026-12-10T19:52:23Z，即 2026-12-11 03:52 北京时间）和 [rust-v0.177.0](https://github.com/openai/codex/releases/tag/rust-v0.177.0)（`published_at` 2026-12-11T00:32:06Z，即 2026-12-11 08:32 北京时间）；ChatGPT Learn [更新日志](https://learn.chatgpt.com/docs/changelog) 2026-12-11 的 0.177.0 条目；PR [#66480](https://github.com/openai/codex/pull/66480)、[#65659](https://github.com/openai/codex/pull/65659)、[#66360](https://github.com/openai/codex/pull/66360)。npm registry 中 `@openai/codex` 的 `latest` 为 `0.177.0`，该版本 `time` 为 `2026-12-11T00:37:24.385Z`（2026-12-11 08:37 北京时间）。2026-12-11 在 Linux x86_64、独立 `HOME` 与 `CODEX_HOME`、未登录的环境里解压 `@openai/codex@0.177.0-linux-x64`，`codex --version` 为 `codex-cli 0.177.0`，只看了 `--help`、`exec --help`、`agents --help` 和子命令列表。没有登录，没有打开 TUI，没有发起审批，没有搜索归档对话。
+> 核对依据：GitHub Release [rust-v0.176.0](https://github.com/openai/codex/releases/tag/rust-v0.176.0)、[rust-v0.177.0](https://github.com/openai/codex/releases/tag/rust-v0.177.0) 和稳定版 [rust-v0.177.4](https://github.com/openai/codex/releases/tag/rust-v0.177.4)；ChatGPT Learn [更新日志](https://learn.chatgpt.com/docs/changelog) 2026-12-11 的 0.177.0 条目；PR [#66480](https://github.com/openai/codex/pull/66480)、[#65659](https://github.com/openai/codex/pull/65659)、[#66360](https://github.com/openai/codex/pull/66360)。此前 2026-12-11 的 npm 核对记录显示 `latest` 为 `0.177.0`；本次只读核对了公开 release 列表中已发布的稳定版 v0.177.4，没有重新安装或运行 npm 包。2026-12-11 在 Linux x86_64、独立 `HOME` 与 `CODEX_HOME`、未登录的环境里解压 `@openai/codex@0.177.0-linux-x64`，`codex --version` 为 `codex-cli 0.177.0`，只看了 `--help`、`exec --help`、`agents --help` 和子命令列表。没有登录，没有打开 TUI，没有发起审批，没有搜索归档对话；本机也没有验证上游 PR #68029 的预览功能。
 
-这篇给已经在用 Codex CLI、想知道要不要升到 0.177.0 的人。0.175.0 的 `codex exec --cloud` 和移除旧子命令，本文不重复。
+这篇给已经在用 Codex CLI、想知道稳定版 Agents 总览能力和上游预览变化边界的人。0.175.0 的 `codex exec --cloud` 和移除旧子命令，本文不重复。
 
 ## 先说结论
 
@@ -106,6 +108,16 @@ Release 原文是：“Search archived chats from the Agents overview, browse th
 - **终端窗格恢复**：兼容的终端在恢复窗格时，可以重开已保存的本地 Codex 对话。
 - **`codex exec --json`**：会报告消息阶段和子代理创建事件，方便脚本区分过程输出和最终回复。
 
+## 预览：Cloud 任务的设备本地置顶
+
+上游 PR [#68029](https://github.com/openai/codex/pull/68029) 于 2026-12-15 05:37（北京时间）合并。改动允许在共享 Cloud 分组不可用时，把 Cloud 任务固定在当前设备的 Pinned 组；本机只保存按用户和工作区区分的有序 thread ID，不会在刷新时把设备置顶上传，已有共享置顶优先。
+
+这是上游已合并的实现，不等于稳定版已经包含。稳定版 v0.177.4 在该 PR 合并前发布；公开 CLI release 列表里 0.178/0.179 仍是 alpha。没有在本机安装包含该改动的构建，也没有打开 TUI，因此这里不写具体按键或成功截图。等正式版发布后，再按实际帮助文本补充验收步骤。
+
+## 预览：切换 Cloud 时排队发送
+
+上游 PR [#66860](https://github.com/openai/codex/pull/66860) 描述了切换到 Cloud 时按 Enter 可以排队当前草稿，显示 “Queued for Cloud”；按 Esc 或 Ctrl+C 可取消，切换失败时草稿保留且不会发回源对话。它同样是上游实现资料，本文不把它扩大成当前稳定版保证。
+
 ## 0.177.0：Cloud 里的 /plugins 与插件提及
 
 Release 原文是：“Search installed ChatGPT plugins with `/plugins` in Cloud and mention them using autocomplete.”
@@ -143,7 +155,7 @@ Release 原文是：“Search installed ChatGPT plugins with `/plugins` in Cloud
 
 ## 常见问题
 
-**两个版本要分别安装吗？** 不用。npm `latest` 已经是 0.177.0，直接更新到最新稳定版即可同时得到两版的变化。
+**两个版本要分别安装吗？** 不用。0.176.0 和 0.177.0 的稳定版变更包含在后续稳定版本中；本次公开 release 列表显示 v0.177.4 已发布。安装前仍应按自己的渠道核对实际版本。
 
 **0.176.0 的审批变化会影响脚本吗？** `codex exec` 是非交互模式，本来就不会停下来等人审批。这次变化针对的是交互式审批请求交给谁。
 
