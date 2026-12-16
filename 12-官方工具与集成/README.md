@@ -64,3 +64,5 @@
 ## 待上线文章
 
 - [Skydive 怎么用：在 Mac 上用语音或文字控制应用，并在动作进行时接管和纠偏](./47-Skydive怎么用-Mac桌面端语音文字控制应用并实时接管.md)（2026-12-15 按 OpenAI Skydive 文档整理。没有登录桌面端，没有实际操作，没有新增图片）
+- [Windows 用 Codex CLI 打开 Cloud 对话：在实验性 /agents 入口选任务，并用 $ 区分三类 Skills](./48-Codex-CLI-Windows用agents打开Cloud对话并选择Skills.md)（Windows Cloud 账号与 TUI 待实测）
+- [Codex CLI 0.178 的 exec --json 怎么接：区分工具事件、warning 和失败，不把中间输出当最终结果](./49-Codex-CLI-0.178-exec-JSONL工具事件警告与失败怎么区分.md)（已用合成 JSONL 检查解析与退出逻辑）
