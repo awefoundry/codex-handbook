@@ -22,7 +22,7 @@ verified_on: 2026-12-16
 tested_cli_version: 0.178.0
 official_ref: https://circleci.com/docs/guides/toolkit/circleci-mcp-overview/
 keywords: ["CircleCI MCP", "Codex MCP", "托管 MCP", "失败 Job", "CI 日志"]
-related: ["codex-mcp-getting-started", "codex-mcp-troubleshooting", "codex-github-mcp-server-read-only"]
+related: ["mcp-getting-started", "mcp-troubleshooting", "codex-github-mcp-server-read-only"]
 howto: true
 ---
 

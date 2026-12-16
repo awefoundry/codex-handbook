@@ -22,7 +22,7 @@ verified_on: 2026-12-16
 tested_cli_version: 0.178.0
 official_ref: https://learn.chatgpt.com/docs/developer-commands
 keywords: [Codex CLI 命令速查, codex --cloud, codex exec --cloud, codex --env, Codex CLI 参数]
-related: [codex-cli-0-175-exec-cloud-json-plugin-hooks, codex-cli-0-174-cloud-from-terminal-status-reasoning, cloud-environments, codex-cli-tui-customization, codex-doctor, codex-config-toml-cheatsheet, codex-cli-manage-multiple-sessions, codex-exec-json-events-0-178]
+related: [codex-cli-0-175-exec-cloud-json-plugin-hooks, codex-cli-0-174-cloud-from-terminal-status-reasoning, cloud-environments, codex-cli-tui-customization, codex-doctor, codex-config-toml-cheatsheet, cli-manage-multiple-sessions, codex-exec-json-events-0-178]
 faq:
   - q: codex 和 codex exec 有什么区别？
     a: 直接运行 codex 会打开交互式终端界面；codex exec（简写 codex e）跑完就退出，适合脚本和 CI。2026-12-10 的 0.175.0 顶层帮助仍有 --search，这次的 codex exec --help 里没有 --search。

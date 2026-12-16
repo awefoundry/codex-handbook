@@ -22,7 +22,7 @@ verified_on: 2026-12-16
 tested_cli_version: 0.178.0
 official_ref: https://github.com/openai/codex/releases/tag/rust-v0.178.0
 keywords: ["Windows", "Codex CLI 0.178.0", "/agents", "Codex Cloud", "Skills"]
-related: ["windows-wsl-install-codex-cli", "codex-cloud-preview-ssh", "codex-cli-manage-multiple-sessions"]
+related: ["windows-wsl-install-codex-cli", "codex-cloud-preview-ssh", "cli-manage-multiple-sessions"]
 howto: true
 ---
 
