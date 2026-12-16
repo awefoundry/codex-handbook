@@ -1,9 +1,9 @@
 ---
 id: codex-goal-mode-long-running-work
-title: Codex 使用 Goal 模式运行长任务：/goal 启动、暂停恢复，和 Plan、Persistent mode 怎么分工
+title: "Codex Goal 模式怎么跑长任务：补上 /goal 单独启动，以及 exec 等待后续轮次的边界"
 seo_title: Codex Goal 模式：/goal 启动、暂停恢复，和 Plan 怎么分工
-description: 任务要跑很久时，用 /goal 把完成标准挂在当前对话上。本文按现行官方 Long-running work 文档更新：在 GPT-6.3 Astra 等支持的模型上，/goal 和 /persistent 会打开 Persistent mode，Persistent mode 不可用时 /goal 启动 Goal mode；并说明怎么启动、暂停、恢复和并行，以及它和 Plan 模式、长任务工作流怎么分工。
-lede: Goal 管的是这一条对话的完成标准。支持 Persistent mode 的模型上，/goal 会打开 Persistent mode；其他模型继续用 Goal mode。计划还没定时用 Plan。主会话、侧边提问和子任务怎么摆，看长任务工作流。
+description: "在原教程补充 0.178 的交互启动与非交互等待行为，给出判断真实完成的检查点和已知例外。"
+lede: "先写下可验收的完成标准。0.178.0 支持在符合条件的交互会话单独输入 /goal 再发任务；非交互 exec 只等待当前调用所启动任务的后续 Goal 轮次。"
 url: /guides/codex-goal-mode-long-running-work
 status: published
 section: guides
@@ -17,12 +17,12 @@ order: 5
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-13
-date_modified: 2026-12-12
-verified_on: 2026-12-12
+date_modified: 2026-12-16
+verified_on: 2026-12-16
 tested_cli_version: 0.177.3
 official_ref: https://learn.chatgpt.com/docs/long-running-work
 keywords: [Codex Goal 模式, Codex /goal, Codex Persistent mode, /persistent, Codex 长任务, Goal pause resume, Codex Plan]
-related: [codex-persistent-mode-gpt-6-3-astra, codex-plan-mode, codex-long-task-collaboration-workflow, codex-subagents-parallel-work]
+related: [codex-persistent-mode-gpt-6-3-astra, codex-plan-mode, codex-long-task-collaboration-workflow, codex-subagents-parallel-work, codex-cli-commands-cheatsheet, codex-exec-json-events-0-178]
 howto: false
 faq:
   - q: /goal 的目标最长能写多少？
@@ -30,20 +30,23 @@ faq:
   - q: 开了 Goal，Codex 会获得更大的权限吗？
     a: 不会。Long-running work 写明它沿用当前的沙箱和审批策略，需要你做决定时会暂停。
   - q: 用了 GPT-6.3 Astra 以后，/goal 还是原来的 Goal mode 吗？
-    a: 不一定。桌面端的斜杠命令文档写，支持的模型上 /goal 和 /persistent 都会打开 Persistent mode；Persistent mode 不可用时，/goal 启动 Goal mode。Long-running work 的 Persistent mode 说明目前只写在桌面端部分，CLI 和 IDE 部分仍写用 /goal 启动 Goal mode。
+    a: 不一定。桌面端的斜杠命令文档写，支持的模型上 /goal 和 /persistent 都会打开 Persistent mode；Persistent mode 不可用时，/goal 启动 Goal mode。CLI 0.178.0 的发布说明也写明在支持的交互会话中可单独运行 /goal，再发任务。不代表所有 CLI 或 IDE 会话都支持 Persistent mode。
   - q: 先 /plan 再 /goal，和直接 /goal 有什么差别？
     a: 结果、约束和验证都已经能写死时，直接 /goal。还要先问清约束时，官方建议先 /plan，整理成可衡量的目标后再 /goal。Codex 已经在干活时，/plan 暂时不可用。
   - q: goals.max_goal_token_budget 要不要填一个数？
     a: 配置参考把它定义成正整数：新 Goal 的默认 token 预算，以及一个 Goal 能请求的上限。不写这项，就是没有配置过的限制。Long-running work 没有要求在目标文本里写预算。本文没有在本机改过这个字段。
 ---
 
-# Codex 使用 Goal 模式运行长任务：/goal 启动、暂停恢复，和 Plan、Persistent mode 怎么分工
+# Codex Goal 模式怎么跑长任务：补上 /goal 单独启动，以及 exec 等待后续轮次的边界
 
 > 本文在线版：[codexguide.io/guides/codex-goal-mode-long-running-work](https://codexguide.io/guides/codex-goal-mode-long-running-work)
 
 > 核对依据：OpenAI 官方文档 [Long-running work](https://learn.chatgpt.com/docs/long-running-work)、[Slash commands in Codex CLI](https://learn.chatgpt.com/docs/cli/slash-commands) 和 [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)，核对日期 2026-11-06。本文没有在登录状态下跑一个 Goal。命令和字段均引自上述文档。`tested_cli_version` 当时仍是 2026-10-24 那次文章所记的 0.164.0，那次没有用更新的 CLI 复测。
 >
 > 2026-12-12 更新：GPT-6.3 Astra 发布后，Long-running work 新增 Persistent mode 的说明。本文新增「Goal mode 与 Persistent mode」一节，并在运行中纠偏和分工表里补上两者的关系。当天重新核对了 Long-running work、桌面端 [Slash commands](https://learn.chatgpt.com/docs/reference/slash-commands)、CLI [Developer commands](https://learn.chatgpt.com/docs/developer-commands?surface=cli) 和 Configuration Reference 里的 `features.goals`、`goals.max_goal_token_budget`。在 Linux x86_64、未登录的 Codex CLI 0.177.3 里只看了 `codex debug models` 的内置目录，没有登录，没有打开 TUI，没有跑 Goal 或 Persistent mode。
+
+>
+> 2026-12-16 更新：按 CLI 0.178.0 正式发布说明和上游测试补上交互启动和非交互续跑的区别；此次未登录、未开启交互会话，也没有实际运行 Goal 或 Persistent mode。
 
 适合任务会跨很多步、你又怕它跑着跑着改了验收标准的人。短修改不必开 Goal。
 
@@ -71,14 +74,14 @@ GPT-6.3 Astra 发布后，`/goal` 在支持的模型上会打开 Persistent mode
 
 2026-12-12 的 Long-running work 把桌面端的长任务分成两部分：先讲 Persistent mode，再讲「Use Goal mode on other models」。
 
-- **支持的模型上**，`/persistent` 和 `/goal` 都会打开 Persistent mode。你可以继续输入 `/goal` 加上请求，文档写没有单独需要管理的目标。
+- **桌面端支持的模型上**，`/persistent` 和 `/goal` 都会打开 Persistent mode；桌面端文档说没有单独需要管理的目标。CLI 0.178.0 的写法见下一节。
 - **Persistent mode 不可用时**，输入 `/goal` 启动 Goal mode。进度条可以暂停、继续、编辑或清除目标。
 - **继续方式不同**：原来的 `/goal` 流程靠轮次之间的提醒继续未完成的工作；Persistent mode 里，Codex 可以根据对一部分工作的反馈，在同一轮里继续其余部分。
 - **Persistent mode 默认关闭**：桌面端要先在 Settings > General 打开 Persistent mode，选择器里才会出现 ∞ 按钮。开启步骤以 GPT-6.3 Astra 为例。
 
 桌面端的 Slash commands 页面也这样写 `/goal`：Turn on Persistent mode on supported models or start Goal mode。
 
-CLI 和 IDE 扩展这边，Long-running work 仍写在交互会话或 IDE 对话里输入 `/goal` 启动 Goal mode；CLI 的 Developer commands 里 `/goal` 的说明仍是设置、编辑、暂停、恢复、查看或清除任务目标，没有列出 `/persistent`。CLI 里怎么打开 Persistent mode，官方文档目前没有写清，本文不写 CLI 的开启步骤。
+CLI 0.178.0 的正式发布记录已补上 TUI 的 `/persistent` 与 `/goal`；IDE 扩展仍按对应入口的 Long-running work 指南核对，不套用 CLI 变更。
 
 Persistent mode 的开启步骤、Resting 等待和视觉类迭代，见 [Codex Persistent mode 怎么用](./18-Codex-Persistent-mode怎么用-GPT-6.3-Astra开启无穷按钮-persistent与goal及Resting等待.md)。下面各节讲的是 Goal mode。
 
@@ -92,12 +95,12 @@ Persistent mode 的开启步骤、Resting 等待和视觉类迭代，见 [Codex 
 | Codex CLI | 交互会话里输入 `/goal` | 同一会话里继续发消息，或用下面的子命令 |
 | IDE 扩展 | 对话框输入 `/goal`，作用于当前打开的工作区 | 同一条对话里继续调整。运行期间保持工作区可用 |
 
-CLI 里的子命令（2026-12-12 重新核对的 Developer commands，与 2026-11-06 一致）：
+CLI 的 Goal 模式命令（下表适用于保有 Goal 能力的会话，不是 Persistent mode 的命令表）：
 
 | 命令 | 作用 |
 | --- | --- |
 | `/goal <目标>` | 设置目标。文档中的例子是 `/goal Finish the migration and keep tests green` |
-| `/goal` | 查看当前目标 |
+| `/goal` | 查看现有目标或打开 Goal 菜单；支持 Persistent mode 的交互会话见下文 |
 | `/goal edit` | 修改目标 |
 | `/goal pause` | 暂停 |
 | `/goal resume` | 继续 |
@@ -109,11 +112,15 @@ CLI 里的子命令（2026-12-12 重新核对的 Developer commands，与 2026-1
 /goal 按 docs/migration-plan.md 完成 checkout 模块的错误处理迁移，完成标准见该文件的“验收”一节
 ```
 
-配置项 `features.goals` 在配置参考里的描述是：Enable persisted goals and automatic continuation (stable; on by default)。也就是稳定功能，默认开启。一般不用为了使用 Goal 去手动打开它。
+配置参考把 `features.goals` 标为默认开启的稳定功能。CLI 0.178.0 可能为符合条件的新交互线程改用 Persistent mode，不能用全局默认值推断每条会话的实际设置。
 
 目标还说不清楚时，官方建议先 `/plan`：让 Codex 问你问题、找出约束，把讨论收成一个带可衡量成功标准的目标，然后再用 `/goal` 启动。斜杠命令文档补充了一点：Codex 已经在干活时，`/plan` 暂时不可用。所以顺序是先计划，再开 Goal，而不是等它跑起来再补一次 `/plan`。
 
 Plan 模式里能做和不能做的事、Shift+Tab，以及计划之后的三种执行方式，都在 [Plan 一文](../02-核心概念与任务方法/08-Codex-Plan模式-先出计划再动手.md)。本文不重复。
+
+### CLI 先输 `/goal` 再发任务
+
+从 CLI 0.178.0 起，在支持 Persistent mode 的交互式 TUI 会话里，先单独发送 `/goal`。如果出现模型选择器，选支持的模型；确认模式状态后，把任务和验收标准作为下一条普通消息发送。`/persistent` 可切换模式。这种会话中 `/goal <目标>` 可能作为普通提示发出；依赖旧 Goal 行为时先核对会话设置，别根据命令开头推断已创建目标。旧 Goal 的暂停、恢复、编辑和清除仍以该会话的有效设置为准。
 
 ## 定义完成标准：结果、约束、验证
 
@@ -185,6 +192,18 @@ CLI 用上一节的 `/goal pause`、`/goal resume`、`/goal edit`、`/goal clear
 
 一套能对上官方文档的顺序是：`/plan` 把目标和约束问清；你确认后 `/goal` 把完成标准挂上；跑的过程中用 `/side` 问一句不影响主记录的问题；互不依赖的只读调查交给子 agent；两个 Goal 要同时改代码时，各自用 worktree。本文没有把这套顺序在登录环境里跑通。
 
+## `exec` 何时等待后续轮次
+
+交互式 `/goal` 与 shell 里的 `codex exec` 是两个入口。按 [OpenAI #66928](https://github.com/openai/codex/pull/66928)，0.178.0 的 `exec` 在 Goal 活跃时会等待自动后续轮次，但只跟踪本次提示词启动的根任务。刚收到第一轮的文字或 `turn.completed` 时，不要立刻把它作为最终答复。这个变更不会让进程长期附着到其他任务、也不等价于重新启动一条被中断的会话。
+
+### 何时只跑初始轮次
+
+从 Plan mode 恢复的调用，以及指定 `--output-schema` 的调用，不走这条自动 Goal 续跑逻辑。后续轮次不会继承本次请求的输出 schema，不能一边加 schema 一边假设整个 Goal 会接着跑。它与交互会话中 Persistent mode 在同一轮继续工作的方式也不同。
+
+### 怎么验收完成而非中间答复
+
+等进程退出并记录退出码，用 `-o` 读取最后答复，再对照原目标检查产物、测试和未决项。JSONL 的 `turn.completed` 和 token 用量都是按轮报告；不要把先出现的一条完成事件当成整个任务完成。上游集成测试覆盖两轮及 `-o` 写入的最终答复；本次未复跑真实 Goal。脚本接线见 [CLI 命令速查](../16-图解与速查/01-Codex-CLI命令速查-子命令与启动参数.md) 与 [JSONL 事件验收](../12-官方工具与集成/49-Codex-CLI-0.178-exec-JSONL工具事件警告与失败怎么区分.md)。
+
 ## 什么时候不该用 Goal
 
 - 小改动，开 Goal 的说明比改动本身还长。
@@ -194,6 +213,8 @@ CLI 用上一节的 `/goal pause`、`/goal resume`、`/goal edit`、`/goal clear
 判断标准仍然是：目标稳定、过程能拆开、结果能验证。三条里缺一条，就先 Plan 或先写长任务工作流里的主会话说明，不要先挂上 Goal。
 
 ## 参考资料
+
+- [CLI 0.178.0 正式发布记录](https://github.com/openai/codex/releases/tag/rust-v0.178.0) · [交互式 TUI 的 `/goal` #67314](https://github.com/openai/codex/pull/67314) · [新会话与旧会话的配置边界 #67315](https://github.com/openai/codex/pull/67315) · [exec 续跑 #66928](https://github.com/openai/codex/pull/66928)
 
 - [Long-running work](https://learn.chatgpt.com/docs/long-running-work)
 - [Slash commands（桌面端）](https://learn.chatgpt.com/docs/reference/slash-commands)

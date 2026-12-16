@@ -1,9 +1,9 @@
 ---
 id: codex-cli-commands-cheatsheet
-title: "Codex CLI 命令速查：0.175.0 移除 codex cloud 与 codex apply，脚本改走 codex exec --cloud"
+title: "Codex CLI 命令速查：更新 /statusline 的 MCP 页脚、/status 月度支出与 exec resume/fork 的参数承接"
 seo_title: Codex CLI 命令速查：子命令与启动参数一览
-description: "Codex CLI 0.175.0 移除了子命令 codex cloud 和 codex apply。脚本跑 Cloud 任务用 codex exec --cloud。交互式 codex --cloud、resume --cloud 和 --env 仍在。-c 与 --config 已弃用，只覆盖旧配置键。"
-lede: "0.175.0 少了 codex cloud 和 codex apply 两个子命令。交互式开 Cloud 对话仍用 codex --cloud。脚本用 codex exec --cloud。"
+description: "保留 CLI 入口和环境变量速查，补充 0.178 的本地状态、支出信息和非交互续接的参数规则。"
+lede: "在交互终端查状态和页脚，在脚本里用 exec 续接。0.178.0 的新增条件和更早版本的命令记录分开标注。"
 url: /guides/codex-cli-commands-cheatsheet
 status: published
 section: guides
@@ -17,12 +17,12 @@ order: 1
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-26
-date_modified: 2026-12-10
-verified_on: 2026-12-10
-tested_cli_version: 0.175.0
+date_modified: 2026-12-16
+verified_on: 2026-12-16
+tested_cli_version: 0.178.0
 official_ref: https://learn.chatgpt.com/docs/developer-commands
 keywords: [Codex CLI 命令速查, codex --cloud, codex exec --cloud, codex --env, Codex CLI 参数]
-related: [codex-cli-0-175-exec-cloud-json-plugin-hooks, codex-cli-0-174-cloud-from-terminal-status-reasoning, cloud-environments, codex-cli-tui-customization, codex-doctor]
+related: [codex-cli-0-175-exec-cloud-json-plugin-hooks, codex-cli-0-174-cloud-from-terminal-status-reasoning, cloud-environments, codex-cli-tui-customization, codex-doctor, codex-config-toml-cheatsheet, cli-manage-multiple-sessions, codex-exec-json-events-0-178]
 faq:
   - q: codex 和 codex exec 有什么区别？
     a: 直接运行 codex 会打开交互式终端界面；codex exec（简写 codex e）跑完就退出，适合脚本和 CI。2026-12-10 的 0.175.0 顶层帮助仍有 --search，这次的 codex exec --help 里没有 --search。
@@ -34,15 +34,32 @@ faq:
     a: "官方命令文档写明，codex mcp-server 和单独的 codex-mcp-server 程序已经移除，改用 codex app-server。2026-12-05 的 0.174.0 上，codex help mcp-server 输出 error: unrecognized subcommand 'mcp-server'，退出码 2。"
 ---
 
-# Codex CLI 命令速查：0.175.0 移除 codex cloud 与 codex apply，脚本改走 codex exec --cloud
+# Codex CLI 命令速查：更新 /statusline 的 MCP 页脚、/status 月度支出与 exec resume/fork 的参数承接
 
 > 本文在线版：[codexguide.io/guides/codex-cli-commands-cheatsheet](https://codexguide.io/guides/codex-cli-commands-cheatsheet)
 
 > 核对依据：2026-12-10 打开的 [Developer commands](https://learn.chatgpt.com/docs/developer-commands)、[更新日志](https://learn.chatgpt.com/docs/changelog) 2026-12-09 的 Codex CLI 0.175.0，以及 GitHub Release [rust-v0.175.0](https://github.com/openai/codex/releases/tag/rust-v0.175.0)（`published_at` 为 `2026-12-09T01:53:45Z`）。同一天在 Linux x86_64、Node.js v22.23.5、独立 `HOME` 与 `CODEX_HOME`、未登录的环境里解压 `@openai/codex@0.175.0-linux-x64`。`codex --version` 为 `codex-cli 0.175.0`。`codex login status` 为 `Not logged in`，退出码 1。跑过顶层 `--help`、`resume --help`、`exec --help`、`exec resume --help` 和 `exec fork --help`。`codex cloud --help`、`codex apply --help` 和 `codex a --help` 的退出码都是 2。没有登录，没有打开 TUI，没有执行 `codex --cloud` 或 `codex exec --cloud`。文中标成 2026-12-05、0.174.0，或 2026-11-15、0.169.0 的输出没有重跑。不同版本的命令会有差异，以你本机 `codex --help` 为准。
 
+>
+> 2026-12-16 更新：按 [0.178.0 正式发布记录](https://github.com/openai/codex/releases/tag/rust-v0.178.0)与上游实现核对本地 `/statusline`、`/status` 和 `exec resume/fork`。用官方 macOS 二进制在独立环境核对了 `--version`、`exec --help` 和两个子命令的帮助；没有打开 TUI、连接提供方或续接真实会话。其余表格保留原有验证记录。
+
 这篇是给已经装好 Codex CLI 的人查命令用的。按要做的事分组，每组只列常用写法。第一次安装和登录请先看 [Codex 安装登录常见问题](../01-安装与首次使用/13-安装登录常见问题.md)。终端里以 `/` 开头的斜杠命令见 [斜杠命令与快捷键](../01-安装与首次使用/14-斜杠命令与快捷键.md)。
 
-## 这次改掉什么
+## 命令速查与版本条件
+
+| 要做什么 | 入口 | 条件 |
+|---|---|---|
+| 换本地终端的 MCP 页脚 | `/statusline` | 交互式本地 TUI；0.178.0 起不需要旧实验开关 |
+| 查月度美元支出 | `/status` | 当前线程的提供方或网关返回适用数据时才显示 |
+| 在脚本中续接或分叉 | `codex exec resume` / `codex exec fork` | 指定已保存的会话；0.178.0 的承接规则见非交互一节 |
+
+## 本地 `/statusline` 和受支持的 `/status`
+
+`/statusline` 在本地 TUI 里可选自定义 MCP 页脚，无需先去 `/experimental` 开开关再重启。前提是已有可用的状态栏提供方，且服务端配置和策略允许。没选时保留内置页脚；升级后旧的选择可能继续读取快照。需要停止读取时，在 `/statusline` 选 **Default status line**。不把本地行为写成桌面端或原生 Cloud 的通用能力。见 [OpenAI #66774](https://github.com/openai/codex/pull/66774)。
+
+`/status` 查看当前对话的状态；0.178.0 也会读取受支持的自定义提供方或托管网关报告的月度美元支出。有限的月度支出上限才适用 70% 和 85% 提示，超过两档的一次更新只提示较高一档。字段缺失不代表支出为零，也不是 ChatGPT 共用额度或 API 通用余额。提供方和网关的差异见 [#66752](https://github.com/openai/codex/pull/66752)、[#66772](https://github.com/openai/codex/pull/66772) 和 [#66783](https://github.com/openai/codex/pull/66783)。
+
+## Cloud 命令的版本沿革
 
 0.175.0 从帮助里拿掉了 `codex cloud` 和 `codex apply`，并给 `codex exec` 加上 `--cloud`。Release 的 Chores 原文是：
 
@@ -177,6 +194,16 @@ codex queue --thread <SESSION_ID> --message "Run the remaining checks"
 | `codex exec resume --last "继续"` | 继续最近一次已记录的会话。默认仍看当前目录，`--all` 才跨目录 |
 | `codex exec --worktree "实现下一步"` | 在新的受管 Git worktree 里跑。文档写这要求本地执行 |
 | `codex exec fork <SESSION_ID> "试另一种做法"` | 把已保存会话复制成新会话再执行 |
+
+### 非交互 `resume/fork` 与默认承接
+
+| 事项 | 0.178.0 规则 |
+|---|---|
+| 模型、提供方、推理强度 | 优先保留已保存会话的值。显式覆盖项才替换对应值；带 `--oss` 而不显式指定模型时，使用所选本地提供方的默认模型 |
+| stdin 和显式提示词 | `resume` 和 `fork` 把管道输入作为 `<stdin>` 块追加到提示词，管道写端要先关闭；`resume` 的提示词为 `-` 时，stdin 是完整提示词 |
+| 交互式命令 | 这里讲的是 `codex exec resume/fork`，不能把这条规则直接套到交互式 `codex resume/fork` |
+
+OpenAI [#66960](https://github.com/openai/codex/pull/66960) 核对了保存设置和显式推理强度覆盖；[#67523](https://github.com/openai/codex/pull/67523) 覆盖两种续接命令的管道输入及 `resume` 的 `-` 写法。用 `codex exec resume --help` 和 `codex exec fork --help` 核对本机参数；若从脚本传入标准输入，先用合成文本，不带生产 diff 或凭证。JSONL 验收见 [工具事件与失败判断](../12-官方工具与集成/49-Codex-CLI-0.178-exec-JSONL工具事件警告与失败怎么区分.md)。
 
 在不是 Git 仓库的目录里直接运行 `codex exec`，2026-12-05 的 0.174.0 仍会拒绝，退出码 1，原文是：
 
@@ -387,11 +414,15 @@ codex resume --all
 
 2026-12-10 的帮助仍写：`-c` 的值按 TOML 解析，解析失败时当作字面字符串。它同时把这个旗标标成 Deprecated，并限制为旧配置键。本文没有用它覆盖任何一个键。
 
+## 适用账号、提供方与快速核对
+
+先用 `codex --version` 确认执行的是预期二进制。本地会话用 `/statusline` 看实际可选页脚；用 `/status` 时先确认当前线程对应的提供方，再与该提供方的用量页面或管理员记录比对，不用另一个账号的限额推断。区分会话已有设置和本次显式覆盖；相关字段见 [config.toml 与环境变量速查](./02-Codex-config.toml常用字段与环境变量速查.md)。
+
 ## 小结
 
 - 日常三个入口：`codex`（交互）、`codex exec`（非交互）、`codex resume --last`（继续）。给已经在跑的会话补消息，用 `codex queue`。
 - 0.175.0 要单独记住的是：交互式 `codex --cloud`、`codex resume --cloud` 和 `--env <ENV_ID>` 仍在；脚本用 `codex exec --cloud`。子命令 `codex cloud` 和 `codex apply` 已移除。`-c` / `--config` 已弃用，只覆盖旧配置键。
 - `codex exec --trust` / `codex review --trust` 仍在。2026-12-05 的 `exec --help` 还能看到 `--trust`。`codex queue --resume` 和 `codex doctor --network-only` 的说明没有在这次逐条重读，仍按上文已核对过的帮助记录使用。
-- 终端里的界面：命令中心、工作区和 `/status` 的新报告见 0.174.0 专文。按键和菜单以发布说明里写出的为准。
+- 交互终端的页脚用 `/statusline`；是否显示月度支出取决于 `/status` 能否从当前提供方或网关获取信息。启动参数和已保存会话的设置按上面的承接规则区分。
 - 权限从严到宽：`-s read-only`，然后 `-s workspace-write` 加 `--add-dir`，再是 `danger-full-access`。`--approve-for-me` 单独使用。带 `dangerously` 的参数只在隔离环境里用。
 - 遇到问题先跑 `codex --version` 和 `codex doctor`，再查具体子命令的 `--help`。升级见 [更新与卸载](../01-安装与首次使用/12-Codex更新与卸载.md)。

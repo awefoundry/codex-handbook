@@ -20,7 +20,7 @@
 - [Codex 长任务工作流：主任务定方向，/side 讨论、Subagents 分担、独立审查，最后留交接记录](./05-Codex长任务工作流.md)
 - [Codex 任务收尾怎么做：AGENTS.md、Memories 与 Markdown 交接记录各管什么](./06-Codex任务收尾系统.md)
 - [Codex 自动化与 CI：0.169 起未信任目录要加 --trust，否则 exec 不会加载项目配置和 MCP](./07-Codex自动化与定时任务-从手动流程到稳定执行.md)
-- [Codex 使用 Goal 模式运行长任务：/goal 启动、暂停恢复，和 Plan、Persistent mode 怎么分工](./08-Codex使用Goal模式运行长任务.md)（2026-12-12 按现行 Long-running work 补上 GPT-6.3 Astra 的 Persistent mode，以及 /goal 与 /persistent 的关系）
+- [Codex Goal 模式怎么跑长任务：补上 /goal 单独启动，以及 exec 等待后续轮次的边界](./08-Codex使用Goal模式运行长任务.md)（补上 CLI 交互启动与 exec 后续轮次边界）
 - [Codex 使用 Subagents 并行处理任务：/subagents、继承沙箱，和主会话怎么分工](./09-Codex使用Subagents并行处理任务.md)
 - [Codex Worktree 教程：用 Git worktree 并行跑多个任务，并把结果交回本地（Handoff）](./10-Codex用Worktree并行运行多个任务.md)（2026-12-08 按 Worktrees 文档重核。手机不在本地跑 worktree；不能再从项目菜单新建永久 worktree。没有登录桌面端，没有新增图片）
 - [Codex Hooks 入门：补上后台 async hook、PreModelRequest／PostModelRequest 和过大输出的处理，再写 PreToolUse 与 Stop](./11-Codex-Hooks入门-hooks.json配置-信任审核与常用场景.md)
