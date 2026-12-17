@@ -60,6 +60,8 @@
 - [Codex CLI 0.175.0：用 codex exec --cloud 跑云端任务并输出 JSON，/diff 看整个 worktree，插件可在 plugin.json 声明 hooks；旧 codex cloud / codex apply 已移除](./44-Codex-CLI-0.175-exec-cloud跑Cloud任务输出JSON与plugin-json声明hooks.md)（2026-12-10。依据更新日志 2026-12-09 和 GitHub Release rust-v0.175.0。Linux 上未登录的 `codex-cli 0.175.0` 核对了 `exec --cloud`、`--json`，以及 `codex cloud` / `codex apply` 已无法调用。没有打开 TUI，没有提交 Cloud 任务，没有新增图片）
 - [Codex CLI 的 Agents 总览怎么管理：稳定版搜索和归档，预览 Cloud 任务的本机置顶](./45-Codex-CLI-0.176与0.177-审批默认交回用户-Agents总览搜索归档对话与Cloud插件提及.md)（稳定版资料核对到 v0.177.4。Linux 上用未登录的 `codex-cli 0.177.0` 核对了子命令列表和 `--cloud`。没有打开 TUI）
 - [Codex dev box 怎么搭：用桌面端通过 SSH 连接远程 Linux 开发机，按官方 EC2 示例配置私有子网、Session Manager 和 Codex](./46-Codex-dev-box远程开发机-桌面端通过SSH连接私有EC2并安装配置Codex.md)（2026-12-11。依据官方 Set up a dev box 文档。没有创建 AWS 资源，没有连接远程主机，没有新增图片）
+- [Codex CLI 预发行怎么设置推理强度：用 exec 帮助核对 --effort 在本地与 Cloud 的参数边界](./50-Codex-CLI设置推理强度回答详略与推理摘要.md)（在 macOS 核对了预发行和稳定版的帮助与拒绝行为，未运行 Cloud 任务）
+- [Codex CLI 卡在 Running hook 怎么查：用 TUI 耗时定位慢钩子，区分主干预览与稳定版](./51-Codex-CLI-Running-hook耗时与报告日志排查.md)（上游主干源码与快照核对；未运行交互式慢 Hook）
 
 ## 待上线文章
 

@@ -1,9 +1,9 @@
 ---
 id: windows-install-codex-app
-title: Windows 安装 Codex App：Microsoft Store、winget 和离线 MSIX，原生与 WSL2 怎么选
+title: "Windows 安装 Codex App：按商店可用性选 winget 或离线 MSIX，装完核对发布者和 Codex 入口"
 seo_title: Windows 安装 Codex App：Microsoft Store、winget 与离线 MSIX
-description: Codex 已并入 ChatGPT 桌面端。本文按官方文档写 Windows 上的 Microsoft Store、winget 和企业离线 MSIX 三种装法，以及 Agent 跑在原生 Windows 还是 WSL2、开发工具和配置目录怎么准备。
-lede: 普通电脑用 Microsoft Store 或 winget。访问不了商店时，用官方文档上的离线 MSIX 和许可证，不要从第三方网站解析安装包。
+description: "在 Windows 找到官方 ChatGPT 桌面端。根据能否访问 Microsoft Store、是否有管理员权限及设备架构选择安装方式，装完依次核对发布者、应用和 Codex 入口。"
+lede: 先看电脑能否使用 Microsoft Store。商店源可用就选 Store 或 winget；确需离线部署时再选官方 MSIX。
 url: /guides/windows-install-codex-app
 status: published
 section: guides
@@ -17,8 +17,8 @@ order: 3
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-08-17
-date_modified: 2026-11-03
-official_ref: https://learn.chatgpt.com/docs/windows/windows-app
+date_modified: 2026-12-17
+official_ref: https://learn.chatgpt.com/docs/enterprise/windows-deployment
 keywords: [Codex Windows 安装, Codex App Windows, winget 安装 Codex, Codex 离线安装包, Codex WSL2]
 related: [windows-sandbox-mxc, macos-install-codex-app]
 faq:
@@ -32,21 +32,21 @@ faq:
     a: Windows 应用用 %USERPROFILE%\.codex。WSL 里的 Codex CLI 默认用 Linux 家目录。要和 Windows 共用同一份配置，可在 WSL 里把 CODEX_HOME 指到 /mnt/c/Users/<windows-user>/.codex。
 ---
 
-# Windows 安装 Codex App：Microsoft Store、winget 和离线 MSIX，原生与 WSL2 怎么选
+# Windows 安装 Codex App：按商店可用性选 winget 或离线 MSIX，装完核对发布者和 Codex 入口
 
 > 本文在线版：[codexguide.io/guides/windows-install-codex-app](https://codexguide.io/guides/windows-install-codex-app)
 
-> 核对依据：OpenAI 文档 [ChatGPT desktop app for Windows](https://learn.chatgpt.com/docs/windows/windows-app) 和 [Deploy the Windows app and Codex CLI](https://learn.chatgpt.com/docs/enterprise/windows-deployment)（2026-11-03 抓取）。文中的 Windows 界面图是仓库里已有的真实截图，不是这次在 Windows 上重新安装得到的。右上角账号图标已打掉。本文没有在 Windows 上重新执行 Store、winget 或 MSIX 安装。
+Windows 上的 Codex 在 ChatGPT 桌面端里。装桌面应用时先看电脑能否访问 Microsoft Store；如果只想在终端运行 `codex`，请走 [Windows 和 WSL 安装 Codex CLI](./05-Windows和WSL安装Codex-CLI.md)。
 
-Windows 上的 Codex 在 ChatGPT 桌面端里。官方 Windows 应用页写的能力包括 worktree、定时任务、Git、内置浏览器、文件预览、插件和 Skills。Agent 可以跑在原生 Windows（PowerShell 和 Windows 沙箱），也可以改到 WSL2。
+| 电脑的情况 | 选哪条路 | 装完查什么 |
+| --- | --- | --- |
+| 商店能打开 | 从 [ChatGPT 下载页](https://chatgpt.com/download)进入 Microsoft Store。 | 应用名为 ChatGPT，发布者为 OpenAI。 |
+| 不想打开商店界面，但电脑允许使用商店源 | 用 `winget` 安装同一个 Store 产品。 | 产品 ID 为 `9PLM9XGG6VKS`，源为 `msstore`。 |
+| 目标电脑不能使用 Microsoft 的分发服务，管理员可以部署 | 从 [OpenAI 部署指南](https://learn.chatgpt.com/docs/enterprise/windows-deployment)取得匹配架构的 MSIX 和离线许可证。 | 核对 x64／Arm64、签名、应用注册和开始菜单。离线安装后，使用 ChatGPT 仍需要联网。 |
 
-普通个人电脑用 Microsoft Store 或 `winget`。公司电脑访问不了商店时，用部署文档里的离线 MSIX。终端里的 `codex` 命令是另一条安装，见 [Windows 和 WSL 安装 Codex CLI](./05-Windows和WSL安装Codex-CLI.md)。
+> 核对范围：2026-12-17 重新查看 OpenAI 的 [Windows 应用文档](https://learn.chatgpt.com/docs/windows/windows-app)和[部署指南](https://learn.chatgpt.com/docs/enterprise/windows-deployment)。本文沿用仓库已有的脱敏 Windows 界面图；这次未在 Windows 上重装或重新截屏。
 
-## 系统要求：文档没有写最低 Windows 版本
-
-2026-11-03 的 Windows 应用页没有列出“Windows 10”或“Windows 11”这样的最低版本。安装走 Microsoft Store 或 MSIX，能不能装上，取决于这台系统是否接受该商店包。x64 和 Arm64 的离线包是分开的，先确认任务管理器或 `systeminfo` 里的系统类型，再选包。
-
-部署文档写明：离线包仍然要联网才能使用 ChatGPT。没有单独的 MSI，也没有商店之外的 EXE。
+Windows 应用文档没有给出可代替商店兼容性检查的最低版本号。走离线部署时，在 **设置 → 系统 → 关于** 查看系统类型，再选对应架构的包。官方不提供单独的 MSI 或商店之外的 EXE。
 
 ## 方法一：Microsoft Store
 
@@ -90,7 +90,7 @@ winget install --id 9PLM9XGG6VKS -s msstore
 
 自助安装的步骤，按部署页 “Install from an offline package”：
 
-1. 下载 x64 或 Arm64 的 MSIX，以及离线许可证。把包改名为 `ChatGPT.msix`，和许可证放在同一文件夹。
+1. 从 OpenAI 部署指南下载 x64 或 Arm64 的 Store 签名 MSIX，以及离线许可证。把包改名为 `ChatGPT.msix`，和许可证放在同一文件夹。如果 Windows 报签名或信任错误，请管理员核对下载来源和组织策略，不要关闭签名检查。
 2. 在该文件夹用管理员身份打开 Windows PowerShell，执行：
 
 ```powershell
@@ -124,7 +124,7 @@ Add-AppxProvisionedPackage -Online `
 
 图 6：已有的英文登录页，没有邮箱或头像。中文界面的同一页见 [登录 Codex](./07-登录Codex.md)。
 
-登录方式、API Key 和浏览器授权的差别都在那篇文章里。本文没有新的“已经进入 Codex 工作区”截图。
+装完先确认开始菜单能启动 ChatGPT，再登录并确认应用中能打开 Codex 入口；能启动 ChatGPT 只证明安装完成。如果可以打开 ChatGPT、却没看到 Codex，核对应用版本及登录的账号或工作区，参考 [登录 Codex](./07-登录Codex.md)；不要把这种情况当作 MSIX 安装失败。本文没有新的 Codex 工作区截图。
 
 官方 Windows 页还写了：如果 Codex 要运行需要提权的命令，把 ChatGPT 桌面端本身以管理员身份启动（开始菜单里对该应用选“以管理员身份运行”）。Agent 会继承这个权限级别。没有这种需要时，用普通身份打开。
 
