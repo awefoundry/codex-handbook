@@ -58,7 +58,7 @@
 - [Codex CLI 0.173.0：同步 Hook 失败可拦下工具调用，MCP 连接默认共享，管理员能禁用守护进程更新](./42-Codex-CLI-0.173-Hook失败可拦下工具-MCP连接默认共享与管理员禁用守护进程更新.md)（依据更新日志 2026-12-02 和 GitHub Release rust-v0.173.0。Linux 上未登录的 `codex-cli 0.173.0` 核对了 `codex --version`、`codex features list` 和 `codex features disable daemon_updates`。没有打开 TUI，没有在会话里验证 Hook 或 MCP 共享，没有新增图片）
 - [Codex CLI 0.174.0：在终端用 codex --cloud 开 Cloud 对话，任务列表可和对话并排，/status 能看实时用量和权限](./43-Codex-CLI-0.174-终端用codex-cloud开Cloud对话-并排任务列表与tabbed-status.md)（2026-12-05。依据更新日志和 GitHub Release rust-v0.174.0。Linux 上未登录的 `codex-cli 0.174.0` 核对了 `--cloud`、`--env` 和子命令列表。没有打开 Cloud 对话，没有新增图片）
 - [Codex CLI 0.175.0：用 codex exec --cloud 跑云端任务并输出 JSON，/diff 看整个 worktree，插件可在 plugin.json 声明 hooks；旧 codex cloud / codex apply 已移除](./44-Codex-CLI-0.175-exec-cloud跑Cloud任务输出JSON与plugin-json声明hooks.md)（2026-12-10。依据更新日志 2026-12-09 和 GitHub Release rust-v0.175.0。Linux 上未登录的 `codex-cli 0.175.0` 核对了 `exec --cloud`、`--json`，以及 `codex cloud` / `codex apply` 已无法调用。没有打开 TUI，没有提交 Cloud 任务，没有新增图片）
-- [Codex CLI 的 Agents 总览怎么管理：稳定版搜索和归档，预览 Cloud 任务的本机置顶](./45-Codex-CLI-0.176与0.177-审批默认交回用户-Agents总览搜索归档对话与Cloud插件提及.md)（稳定版资料核对到 v0.177.4。Linux 上用未登录的 `codex-cli 0.177.0` 核对了子命令列表和 `--cloud`。没有打开 TUI）
+- [Codex CLI 的 Agents 总览怎么管理：搜索归档对话，并在 0.179 稳定版置顶 Cloud 任务](./45-Codex-CLI-0.176与0.177-审批默认交回用户-Agents总览搜索归档对话与Cloud插件提及.md)（按 0.179.0 Release 更新 Cloud pin 的稳定版状态；本地只核对 CLI 版本，没有真实 Cloud 账号实测）
 - [Codex dev box 怎么搭：用桌面端通过 SSH 连接远程 Linux 开发机，按官方 EC2 示例配置私有子网、Session Manager 和 Codex](./46-Codex-dev-box远程开发机-桌面端通过SSH连接私有EC2并安装配置Codex.md)（2026-12-11。依据官方 Set up a dev box 文档。没有创建 AWS 资源，没有连接远程主机，没有新增图片）
 - [Codex CLI 预发行怎么设置推理强度：用 exec 帮助核对 --effort 在本地与 Cloud 的参数边界](./50-Codex-CLI设置推理强度回答详略与推理摘要.md)（在 macOS 核对了预发行和稳定版的帮助与拒绝行为，未运行 Cloud 任务）
 - [Codex CLI 卡在 Running hook 怎么查：用 TUI 耗时定位慢钩子，区分主干预览与稳定版](./51-Codex-CLI-Running-hook耗时与报告日志排查.md)（上游主干源码与快照核对；未运行交互式慢 Hook）
@@ -68,3 +68,4 @@
 - [Skydive 怎么用：在 Mac 上用语音或文字控制应用，并在动作进行时接管和纠偏](./47-Skydive怎么用-Mac桌面端语音文字控制应用并实时接管.md)（2026-12-15 按 OpenAI Skydive 文档整理。没有登录桌面端，没有实际操作，没有新增图片）
 - [Windows 用 Codex CLI 打开 Cloud 对话：在实验性 /agents 入口选任务，并用 $ 区分三类 Skills](./48-Codex-CLI-Windows用agents打开Cloud对话并选择Skills.md)（Windows Cloud 账号与 TUI 待实测）
 - [Codex CLI 0.178 的 exec --json 怎么接：区分工具事件、warning 和失败，不把中间输出当最终结果](./49-Codex-CLI-0.178-exec-JSONL工具事件警告与失败怎么区分.md)（已用合成 JSONL 检查解析与退出逻辑）
+- [Codex CLI 0.179 的转录选择模式怎么用：Vim 式复制、整行 yank 与 Enter 打开链接](./52-Codex-CLI-0.179-转录选择模式Vim复制与链接打开.md)（Release 与上游实现核对；未完整实测跨页 yank 与外部链接打开）
