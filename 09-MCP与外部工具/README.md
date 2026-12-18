@@ -16,7 +16,7 @@
 
 - [Codex MCP 入门：config.toml、/mcp login、Docs MCP 与权限边界，补上 OAuth 客户端注册、远程环境、插件自带 MCP 和服务器 instructions](./01-Codex-MCP入门-config与mcp-login.md)
 - [Codex 常用 MCP 推荐：官方列出的 7 个 MCP 服务器怎么选](./02-Codex常用MCP服务器推荐-官方示例7个怎么选.md)
-- [Codex MCP 排障：服务器已登记、工具未加载和调用失败怎么区分](./03-Codex-MCP排障-连不上-没有工具与OAuth登录失败.md)
+- [Codex MCP 排障：临时 HTTP 启动失败后，0.179 会在后续轮次重试并恢复工具](./03-Codex-MCP排障-连不上-没有工具与OAuth登录失败.md)（保留原网址；补充 0.179.0 临时 HTTP 启动失败重试边界）
 - [Codex 代码智能 MCP 实测：Serena 和 codebase-memory-mcp 怎么装、怎么选](./04-Codex代码智能MCP-Serena与codebase-memory-mcp怎么装怎么选.md)
 - [Codex Site tools（WebMCP）入门：网站怎么把操作交给内置浏览器里的 Codex，以及怎么给自己的网站加工具](./05-Codex-Site-tools-WebMCP网站工具入门.md)
 - [Codex 接入 Playwright MCP：用隔离浏览器验证本地页面的按钮和状态](./41-Codex接入Playwright-MCP-用隔离浏览器验证本地页面.md)
@@ -24,6 +24,7 @@
 - [Codex 接入 DBHub：用一个只读 MCP 网关查询多种数据库，并把权限和查询范围锁住](./43-Codex接入DBHub-MCP-只读探索多种数据库并配置安全护栏.md)（第三方项目 Bytebase/dbhub，MIT。2.2.0 已用独立 MCP 客户端验证本地 SQLite，Codex 会话调用待验证）
 - [Codex 接入 CircleCI 托管 MCP：按项目定位失败的 Job，只诊断、不重跑流水线](./44-Codex接入CircleCI托管MCP按项目定位失败Job不重跑流水线.md)（第三方托管服务；本地登记已核对，远端认证与调用待实测）
 - [Codex 接入 Microsoft Learn MCP：查 Windows 开发文档并回链核对原文](./45-Codex接入Microsoft-Learn-MCP查询并核对微软文档.md)（Microsoft 托管服务；实测 CLI 登记和端点搜索、抓取，会话调用待验证）
+- [Codex MCP 长任务怎么显示实时进度：上游主干已支持 TUI、exec 与 JSONL progress，0.179 稳定版还没有](./46-Codex-MCP任务实时进度-主干预览TUI-exec与JSONL.md)（PR #68972 在 0.179.0 发布后合入；未构建主干）
 
 ## 已上线文章
 

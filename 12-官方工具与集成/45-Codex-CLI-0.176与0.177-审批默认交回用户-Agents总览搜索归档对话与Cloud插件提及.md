@@ -1,9 +1,9 @@
 ---
 id: codex-cli-0-176-0-177-approvals-archived-plugins
-title: "Codex CLI 的 Agents 总览怎么管理：稳定版搜索和归档，预览 Cloud 任务的本机置顶"
+title: "Codex CLI 的 Agents 总览怎么管理：搜索归档对话，并在 0.179 稳定版置顶 Cloud 任务"
 seo_title: "Codex CLI 0.176.0 与 0.177.0：审批默认、归档对话搜索与 Cloud /plugins"
-description: "Codex CLI 0.176.0、0.177.0 和 0.177.4 的稳定版能力包括审批默认交回用户、Agents 总览搜索归档对话和 Cloud 插件提及。上游 2026-12-15 合并的 PR #68029 增加 Cloud 任务的设备本地置顶，但尚未核实进入稳定发行，本文将其标为预览。"
-lede: "稳定版负责搜索、归档和插件提及；Cloud 任务的设备本地置顶已在上游合并，但当前仍按预览功能阅读，不把它写成 0.177.4 已发布能力。"
+description: "Codex CLI 的 Agents 总览可搜索、只读查看并恢复已归档对话；0.179.0 稳定版进一步加入 Cloud 任务置顶，并在共享分组不可用时提供按用户和工作区区分的设备本地置顶。"
+lede: "Agents 总览的搜索和归档来自 0.176；Cloud 任务置顶已在 0.179.0 进入稳定版。共享置顶不可用时，会回退到设备本地置顶。"
 url: /guides/codex-cli-0-176-0-177-approvals-archived-plugins
 status: published
 section: guides
@@ -17,31 +17,31 @@ order: 45
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-12-11
-date_modified: 2026-12-15
-verified_on: 2026-12-15
-tested_cli_version: 0.177.0
-official_ref: https://github.com/openai/codex/pull/68029
-keywords: [Codex CLI 0.177.0, Codex CLI 0.176.0, approvals_reviewer 默认, Codex 已归档对话, Codex Cloud /plugins]
+date_modified: 2026-12-18
+verified_on: 2026-12-18
+tested_cli_version: 0.179.0
+official_ref: https://github.com/openai/codex/releases/tag/rust-v0.179.0
+keywords: [Codex Agents 总览, Codex Cloud 任务置顶, Codex 已归档对话, Codex CLI 0.179, Cloud pin]
 related: [codex-cli-0-174-cloud-from-terminal-status-reasoning, codex-auto-review, cli-manage-multiple-sessions, codex-cli-commands-cheatsheet]
 howto: false
 faq:
-  - q: Cloud 任务的本机置顶已经在稳定版里了吗？
-    a: 0.177.4 的发布标签未包含 PR #68029 的合并提交。0.179.0-alpha.3 的标签已包含该提交，属于预发布。
+  - q: Cloud 任务置顶已经在稳定版里了吗？
+    a: 是。0.179.0 Release 明确列出 Agents 总览中的 Cloud task pins；共享分组不可用时，PR #68029 提供设备本地置顶回退。本文没有用真实 Cloud 账号实测置顶。
   - q: 0.176.0 为什么在官方更新日志里找不到？
     a: 2026-12-11 打开的 ChatGPT & Codex 更新日志里，December 2026 的最新条目是 2026-12-11 的 0.177.0，上一条是 2026-12-09 的 0.175.0，中间没有 0.176.0。0.176.0 在 GitHub 上是正式 Release（published_at 为 2026-12-10T19:52:23Z），npm 上也有这个版本（time 为 2026-12-10T19:58:49.538Z）。本文对 0.176.0 的描述以 GitHub Release 为准。
   - q: 升级以后，审批还会交给自动审查吗？
     a: 0.176.0 的 Release 写审批请求默认直接交给你，自动审查仍可通过 approvals_reviewer 使用。对应的 PR #66480 写明，显式设置 approvals_reviewer 或托管要求要求自动审查时，仍会走自动审查。现行 Agent approvals & security 页写 approvals_reviewer = "user" 是默认。之前已经显式配置 auto_review 的，本文没有实测升级后是否保持。
   - q: 在 Agents 总览里选中一条已归档对话，会直接恢复它吗？
     a: 按 PR #66360 的说明，打开归档结果时如果后端报告这条对话已归档，会以只读方式显示它的历史，由用户再决定是否恢复；Release 写按 R 恢复。本文没有打开 TUI，没有实际搜索或恢复过归档对话。
-  - q: 现在的 npm latest 是哪个版本？
-    a: 2026-12-15 核对 npm，latest 是 0.177.4，alpha 是 0.179.0-alpha.3。本文历史实测使用 0.177.0。
+  - q: 本文对 0.179.0 实测了什么？
+    a: 2026-12-18 使用 OpenAI GitHub Release 的 macOS Apple Silicon 官方二进制确认 codex-cli 0.179.0 与登录状态；没有打开真实 Cloud Agents 总览执行 pin/unpin。
 ---
 
-# Codex CLI 的 Agents 总览怎么管理：稳定版搜索和归档，预览 Cloud 任务的本机置顶
+# Codex CLI 的 Agents 总览怎么管理：搜索归档对话，并在 0.179 稳定版置顶 Cloud 任务
 
 > 本文在线版：[codexguide.io/guides/codex-cli-0-176-0-177-approvals-archived-plugins](https://codexguide.io/guides/codex-cli-0-176-0-177-approvals-archived-plugins)
 
-> 核对依据：GitHub Release [rust-v0.176.0](https://github.com/openai/codex/releases/tag/rust-v0.176.0)、[rust-v0.177.0](https://github.com/openai/codex/releases/tag/rust-v0.177.0)、[rust-v0.177.4](https://github.com/openai/codex/releases/tag/rust-v0.177.4) 和 ChatGPT Learn [更新日志](https://learn.chatgpt.com/docs/changelog)。2026-12-11 在 Linux x86_64 的隔离环境中，用未登录的 `codex-cli 0.177.0` 检查了版本、`--help`、`exec --help`、`agents --help` 和子命令列表。12 月 15 日复核了 npm 标签与上游源码，未启动 TUI 或验证账号开放情况。
+> 核对依据：GitHub Release [rust-v0.176.0](https://github.com/openai/codex/releases/tag/rust-v0.176.0)、[rust-v0.177.0](https://github.com/openai/codex/releases/tag/rust-v0.177.0) 与 [rust-v0.179.0](https://github.com/openai/codex/releases/tag/rust-v0.179.0)。2026-12-18 使用 OpenAI GitHub Release 的 macOS Apple Silicon 官方二进制确认 `codex-cli 0.179.0` 与登录状态；没有打开真实 Cloud Agents 总览，也没有执行 pin/unpin。0.176、0.177 的历史核对记录保留。
 
 这篇给已经在用 Codex CLI、想知道稳定版 Agents 总览能力和上游预览变化边界的人。0.175.0 的 `codex exec --cloud` 和移除旧子命令，本文不重复。
 
@@ -108,11 +108,16 @@ Release 原文是：“Search archived chats from the Agents overview, browse th
 - **终端窗格恢复**：兼容的终端在恢复窗格时，可以重开已保存的本地 Codex 对话。
 - **`codex exec --json`**：会报告消息阶段和子代理创建事件，方便脚本区分过程输出和最终回复。
 
-## 预览：Cloud 任务的设备本地置顶
+## 0.179.0：Cloud 任务置顶进入稳定版
 
-上游 PR [#68029](https://github.com/openai/codex/pull/68029) 于 2026-12-15 05:37（北京时间）合并。改动允许在共享 Cloud 分组不可用时，把 Cloud 任务固定在当前设备的 Pinned 组；本机只保存按用户和工作区区分的有序 thread ID，不会在刷新时把设备置顶上传，已有共享置顶优先。
+0.179.0 的稳定版 Release 明确列出 Agents 总览中的 Cloud task pins，并同时引用 [#68016](https://github.com/openai/codex/pull/68016) 与 [#68029](https://github.com/openai/codex/pull/68029)。因此 12 月 15 日文中“仍是预览”的判断现在已经过时。
 
-稳定版 [v0.177.4](https://github.com/openai/codex/releases/tag/rust-v0.177.4) 早于该 PR 发布，标签未包含合并提交。[v0.179.0-alpha.3](https://github.com/openai/codex/releases/tag/rust-v0.179.0-alpha.3) 的标签包含该提交，[源码比较](https://github.com/openai/codex/compare/8b6f08c1ee68645382241d102192276c59047854...rust-v0.179.0-alpha.3) 可核对。本文只核对发布标签与源码，Alpha 的 TUI 行为及 Cloud 账号能否使用仍待验证。
+两项改动分工不同：
+
+- #68016 负责在 Agents 总览里跨页面固定 Cloud thread，并允许直接 pin / unpin，不必先加载整条任务；
+- #68029 在共享分组不可用时增加设备本地置顶，按用户和工作区分别保存有序 thread ID；共享 pin 可用时，以共享结果优先，本地回退不会在刷新时自动上传。
+
+这说明“Cloud 任务置顶”已经是稳定版能力，但“你的账号当前是否显示共享置顶、是否触发本地回退”仍取决于实际 Cloud 会话与服务端状态。本文没有用真实 Cloud 账号完成 pin/unpin，所以不写成账号侧实测。
 
 ## 预览：切换 Cloud 时排队发送
 
@@ -155,7 +160,7 @@ Release 原文是：“Search installed ChatGPT plugins with `/plugins` in Cloud
 
 ## 常见问题
 
-**两个版本要分别安装吗？** 不用。0.176.0 和 0.177.0 的稳定版变更包含在后续稳定版本中；本次公开 release 列表显示 v0.177.4 已发布。安装前仍应按自己的渠道核对实际版本。
+**0.176、0.177 和 0.179 要分别安装吗？** 不用。后续稳定版包含此前稳定版改动；本文新增的 Cloud task pin 以 0.179.0 Release 为准。安装前仍按自己的渠道核对实际版本。
 
 **0.176.0 的审批变化会影响脚本吗？** `codex exec` 是非交互模式，本来就不会停下来等人审批。这次变化针对的是交互式审批请求交给谁。
 
@@ -170,6 +175,9 @@ Release 原文是：“Search installed ChatGPT plugins with `/plugins` in Cloud
 
 - [GitHub Release rust-v0.176.0](https://github.com/openai/codex/releases/tag/rust-v0.176.0)
 - [GitHub Release rust-v0.177.0](https://github.com/openai/codex/releases/tag/rust-v0.177.0)
+- [GitHub Release rust-v0.179.0](https://github.com/openai/codex/releases/tag/rust-v0.179.0)
+- [PR #68016：Support cloud thread pins in the TUI agents overview](https://github.com/openai/codex/pull/68016)
+- [PR #68029：Support device-local pins for Cloud tasks in the TUI](https://github.com/openai/codex/pull/68029)
 - [ChatGPT & Codex 更新日志](https://learn.chatgpt.com/docs/changelog)
 - [Agent approvals & security](https://learn.chatgpt.com/docs/agent-approvals-security)
 - [Plugins](https://learn.chatgpt.com/docs/plugins)

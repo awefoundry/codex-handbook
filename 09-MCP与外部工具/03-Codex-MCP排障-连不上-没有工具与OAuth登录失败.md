@@ -1,9 +1,9 @@
 ---
 id: mcp-troubleshooting
-title: Codex MCP 排障：服务器已登记、工具未加载和调用失败怎么区分
+title: Codex MCP 排障：临时 HTTP 启动失败后，0.179 会在后续轮次重试并恢复工具
 seo_title: Codex MCP 排障：连不上、没有工具、OAuth 失败排查顺序
-description: Codex 接了 MCP 却用不起来？按「进程能否启动 → 工具是否加载 → 认证是否有效 → 调用是否超时」排查，讲清 startup_timeout_sec、enabled_tools、env_vars、OAuth 注册与回调等关键设置，并整理社区常见症状。
-lede: MCP 坏了别同时改十处。先分清是哪一层，再对着官方设置逐项查。
+description: Codex MCP 接上却用不起来时，先区分配置、启动、工具目录、认证和调用层。0.179.0 对部分临时 HTTP 启动失败会在后续普通轮次重试并恢复工具，但认证错误、STDIO 启动失败和永久错误仍要按原流程排查。
+lede: MCP 坏了先分层。0.179.0 会自动恢复一部分临时 HTTP 启动失败，但它不是“所有 MCP 故障自动修复”，认证、配置和永久错误仍要人工定位。
 url: /guides/codex-mcp-troubleshooting
 status: published
 section: guides
@@ -17,10 +17,10 @@ order: 3
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-22
-date_modified: 2026-12-14
+date_modified: 2026-12-18
 models: [gpt-6.1-sol, gpt-6-luna, gpt-6-astra]
-official_ref: https://learn.chatgpt.com/docs/extend/mcp
-keywords: [Codex MCP 排障, MCP 连不上, startup timeout, mcp login, MCP OAuth, enabled_tools, tool_timeout]
+official_ref: https://github.com/openai/codex/releases/tag/rust-v0.179.0
+keywords: [Codex MCP 排障, MCP HTTP 重试, Codex 0.179, startup timeout, mcp login, enabled_tools, tool_timeout]
 related: [mcp-getting-started, mcp-servers-recommended]
 faq:
   - q: codex mcp list 能看见服务器，对话里却没有工具，先查什么？
@@ -31,11 +31,11 @@ faq:
     a: 不能。官方已移除 codex mcp-server 与独立的 codex-mcp-server 二进制。要把外部工具接进 Codex，用 codex mcp；深度集成请看 Codex app server（另一套协议，不是 MCP）。
 ---
 
-# Codex MCP 排障：服务器已登记、工具未加载和调用失败怎么区分
+# Codex MCP 排障：临时 HTTP 启动失败后，0.179 会在后续轮次重试并恢复工具
 
 > 本文在线版：[codexguide.io/guides/codex-mcp-troubleshooting](https://codexguide.io/guides/codex-mcp-troubleshooting)
 
-> 核对依据：learn.chatgpt.com／developers.openai.com 的 MCP 扩展文档与 Configuration Reference（`mcp_servers.*`、`mcp_oauth_*`），以及 Codex MCP server 移除说明。文中「我的用法」是操作建议；社区 issue 只作症状对照，不是官方修复承诺。
+> 核对依据：OpenAI Codex [0.179.0 Release](https://github.com/openai/codex/releases/tag/rust-v0.179.0)、[#67948](https://github.com/openai/codex/pull/67948)，以及 MCP 扩展文档与 Configuration Reference。2026-12-18 未在本地搭建 503→恢复 fixture；重试条件和恢复行为按上游集成测试说明，本文不把它写成本地复现。社区 issue 仍只作症状对照。
 
 这篇接在《Codex MCP 入门》之后：入门讲怎么接，这篇讲**接上却坏了怎么按层查**。推荐装哪些服务器，见姊妹篇《Codex 常用 MCP 服务器推荐》。
 
@@ -52,6 +52,34 @@ faq:
 | 5. 调用 | 工具能看见，但卡住、超时、内存／进程暴涨 | `tool_timeout_sec`、配置是否生效、进程占用 |
 
 每次只调整一层。先确认配置，再看当前会话提供了哪些工具，最后用一次小范围调用定位失败点。
+
+
+## 0.179.0：临时 HTTP 启动失败会在后续轮次重试
+
+0.179.0 的 Release 新增一条 MCP 修复：HTTP MCP 在启动阶段遇到临时失败后，后续轮次可以重新尝试并恢复工具。对应的 [#67948](https://github.com/openai/codex/pull/67948) 把范围限定得很清楚。
+
+可以自动进入后续轮次重试的 HTTP 状态码是：`408`、`429`、`500`、`502`、`503`、`504`。它处理的是启动、初始化或 discovery 阶段的临时 HTTP 失败，不是任意工具调用错误。
+
+恢复逻辑还有几个边界：
+
+- 只在后续普通轮次首次重新绑定该 MCP 时尝试；
+- 第一次重试失败后会进入退避，而不是每次事件都立即狂刷请求；
+- 已经是 ready 或 pending 的连接不被这条逻辑重启；
+- 恢复后的工具目录不会直接写入共享缓存，避免把一次局部恢复扩散成错误的全局状态。
+
+上游集成测试覆盖了 `503` 启动失败，再在下一轮恢复工具的场景。本文没有本地复现这个 fixture，因此只能确认官方实现与测试，不宣称在本站环境里实际制造过 503。
+
+### 什么情况下不要等自动恢复
+
+下列问题不在这条修复的承诺范围内：
+
+- STDIO 命令不存在、PATH 错、进程直接退出；
+- OAuth、Bearer token 或权限错误；
+- `enabled_tools` 把工具全部过滤掉；
+- HTTP 返回明显的永久错误，例如错误 URL 导致的 404；
+- 工具已经加载，只是某一次调用失败或超时。
+
+这些仍按本文下面的分层流程排查。
 
 ## 看状态：`codex mcp list`、`/mcp`、日志在哪
 
@@ -323,6 +351,8 @@ tool_timeout_sec = 120
 
 ## 参考资料
 
+- [OpenAI Codex CLI 0.179.0 Release](https://github.com/openai/codex/releases/tag/rust-v0.179.0)
+- [PR #67948：Retry transient MCP HTTP startup failures on later turns](https://github.com/openai/codex/pull/67948)
 - [Model Context Protocol（Codex 扩展 MCP）](https://learn.chatgpt.com/docs/extend/mcp)  
 - [Configuration Reference（`mcp_servers.*`／`mcp_oauth_*`）](https://developers.openai.com/codex/config-reference)  
 - [Codex MCP server removal](https://learn.chatgpt.com/docs/mcp-server)  
