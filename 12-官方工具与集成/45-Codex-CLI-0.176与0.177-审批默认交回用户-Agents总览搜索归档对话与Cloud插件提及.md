@@ -43,7 +43,7 @@ faq:
 
 > 核对依据：GitHub Release [rust-v0.176.0](https://github.com/openai/codex/releases/tag/rust-v0.176.0)、[rust-v0.177.0](https://github.com/openai/codex/releases/tag/rust-v0.177.0) 与 [rust-v0.179.0](https://github.com/openai/codex/releases/tag/rust-v0.179.0)。2026-12-18 使用 OpenAI GitHub Release 的 macOS Apple Silicon 官方二进制确认 `codex-cli 0.179.0` 与登录状态；没有打开真实 Cloud Agents 总览，也没有执行 pin/unpin。0.176、0.177 的历史核对记录保留。
 
-这篇给已经在用 Codex CLI、想知道稳定版 Agents 总览能力和上游预览变化边界的人。0.175.0 的 `codex exec --cloud` 和移除旧子命令，本文不重复。
+这篇给已经在用 Codex CLI、想了解稳定版 Agents 总览能力及 Cloud 功能边界的人。0.175.0 的 `codex exec --cloud` 和移除旧子命令，本文不重复。
 
 ## 先说结论
 
@@ -59,7 +59,7 @@ faq:
 沿用原来的安装渠道更新即可。用 npm 安装的，可以执行：
 
 ```bash
-npm install -g @openai/codex@0.177.4
+npm install -g @openai/codex@0.179.0
 ```
 
 装完新开一个终端，再核对版本：
@@ -119,9 +119,9 @@ Release 原文是：“Search archived chats from the Agents overview, browse th
 
 这说明“Cloud 任务置顶”已经是稳定版能力，但“你的账号当前是否显示共享置顶、是否触发本地回退”仍取决于实际 Cloud 会话与服务端状态。本文没有用真实 Cloud 账号完成 pin/unpin，所以不写成账号侧实测。
 
-## 预览：切换 Cloud 时排队发送
+## 切换 Cloud 时排队发送
 
-上游 PR [#66860](https://github.com/openai/codex/pull/66860) 描述了切换到 Cloud 时按 Enter 可以排队当前草稿，显示 “Queued for Cloud”；按 Esc 或 Ctrl+C 可取消，切换失败时草稿保留且不会发回源对话。它同样是上游实现资料，本文不把它扩大成当前稳定版保证。
+上游 PR [#66860](https://github.com/openai/codex/pull/66860) 描述了切换到 Cloud 时按 Enter 可以排队当前草稿，显示 “Queued for Cloud”；按 Esc 或 Ctrl+C 可取消，切换失败时草稿保留且不会发回源对话。该提交已包含在 0.179.0 发布标签中；在两个 Cloud 环境之间切换时仍只能编辑，不能排队发送。本文没有实测这个流程。
 
 ## 0.177.0：Cloud 里的 /plugins 与插件提及
 
@@ -160,7 +160,7 @@ Release 原文是：“Search installed ChatGPT plugins with `/plugins` in Cloud
 
 ## 常见问题
 
-**0.176、0.177 和 0.179 要分别安装吗？** 不用。后续稳定版包含此前稳定版改动；本文新增的 Cloud task pin 以 0.179.0 Release 为准。安装前仍按自己的渠道核对实际版本。
+**0.176、0.177 和 0.179 要分别安装吗？** 不用。如果只要本文介绍的 Cloud task pin，使用 0.179.0 即可。安装前仍按自己的渠道核对实际版本。
 
 **0.176.0 的审批变化会影响脚本吗？** `codex exec` 是非交互模式，本来就不会停下来等人审批。这次变化针对的是交互式审批请求交给谁。
 

@@ -33,8 +33,6 @@ faq:
 
 # Codex CLI 0.179 的转录选择模式怎么用：Vim 式复制、整行 yank 与 Enter 打开链接
 
-> 本文在线版：[codexguide.io/guides/codex-cli-0-179-transcript-select-copy-links](https://codexguide.io/guides/codex-cli-0-179-transcript-select-copy-links)
-
 Codex CLI 0.179.0 把 transcript select 的键盘操作补齐了一截：不用先拖出选区，也能用 Vim 风格的 `y` 加移动命令复制文字；光标落在 Markdown 链接上时，`Enter` 可以直接打开链接。
 
 > 核对范围：2026-12-18 使用 OpenAI GitHub Release 的 macOS Apple Silicon 官方二进制核对 `codex-cli 0.179.0` 与登录状态；本文没有在交互 TUI 中完整走一遍跨页 yank，也没有把任意外部链接真正交给系统浏览器打开。具体键位与跨页行为以稳定版 Release、[#67780](https://github.com/openai/codex/pull/67780) 和 [#67667](https://github.com/openai/codex/pull/67667) 的实现与测试说明为准。
@@ -45,8 +43,6 @@ Codex CLI 0.179.0 把 transcript select 的键盘操作补齐了一截：不用�
 
 - 用 Vim 风格移动命令复制 transcript 文本；
 - 在选择模式里按 `Enter` 打开链接。
-
-这不是 0.180 的主干预览。对应 PR 都在 0.179.0 发布前合并，并出现在稳定版 changelog 中。
 
 ## 没有选区时，用 y 加移动命令复制
 
@@ -94,7 +90,7 @@ command -v codex
 codex --version
 ```
 
-确认是 `0.179.0` 或更高稳定版后，再进入一个不含敏感内容的测试会话，打开 transcript select，依次检查：
+确认版本后，进入一个不含敏感内容的测试会话。0.179.0 中，`select_transcript` 没有默认专用快捷键；可在配置文件中为 `tui.keymap.global.select_transcript` 绑定一个不冲突的键，再进入选择模式。`Ctrl+T` 默认打开转录浏览，不等于进入选择模式。进入后依次检查：
 
 1. 在普通文本行上试 `yy`；
 2. 在一句话中间试 `yw` 和 `y$`；
@@ -114,3 +110,4 @@ codex --version
 - [OpenAI Codex CLI 0.179.0 Release](https://github.com/openai/codex/releases/tag/rust-v0.179.0)
 - [PR #67780：Add Vim-style yank motions to TUI transcript select mode](https://github.com/openai/codex/pull/67780)
 - [PR #67667：Open links with Enter in transcript select mode](https://github.com/openai/codex/pull/67667)
+- [0.179.0 TUI 默认键位与配置源码](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/tui/src/keymap.rs)

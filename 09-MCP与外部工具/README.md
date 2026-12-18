@@ -24,7 +24,7 @@
 - [Codex 接入 DBHub：用一个只读 MCP 网关查询多种数据库，并把权限和查询范围锁住](./43-Codex接入DBHub-MCP-只读探索多种数据库并配置安全护栏.md)（第三方项目 Bytebase/dbhub，MIT。2.2.0 已用独立 MCP 客户端验证本地 SQLite，Codex 会话调用待验证）
 - [Codex 接入 CircleCI 托管 MCP：按项目定位失败的 Job，只诊断、不重跑流水线](./44-Codex接入CircleCI托管MCP按项目定位失败Job不重跑流水线.md)（第三方托管服务；本地登记已核对，远端认证与调用待实测）
 - [Codex 接入 Microsoft Learn MCP：查 Windows 开发文档并回链核对原文](./45-Codex接入Microsoft-Learn-MCP查询并核对微软文档.md)（Microsoft 托管服务；实测 CLI 登记和端点搜索、抓取，会话调用待验证）
-- [Codex MCP 长任务怎么显示实时进度：上游主干已支持 TUI、exec 与 JSONL progress，0.179 稳定版还没有](./46-Codex-MCP任务实时进度-主干预览TUI-exec与JSONL.md)（PR #68972 在 0.179.0 发布后合入；未构建主干）
+- [Codex 如何显示 MCP Tasks 调用进度：TUI、exec 与 JSONL 主干预览](./46-Codex-MCP任务实时进度-主干预览TUI-exec与JSONL.md)（PR #68972 在 0.179.0 发布后合入；未构建主干）
 
 ## 已上线文章
 

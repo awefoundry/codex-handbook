@@ -62,10 +62,10 @@
 - [Codex dev box 怎么搭：用桌面端通过 SSH 连接远程 Linux 开发机，按官方 EC2 示例配置私有子网、Session Manager 和 Codex](./46-Codex-dev-box远程开发机-桌面端通过SSH连接私有EC2并安装配置Codex.md)（2026-12-11。依据官方 Set up a dev box 文档。没有创建 AWS 资源，没有连接远程主机，没有新增图片）
 - [Codex CLI 预发行怎么设置推理强度：用 exec 帮助核对 --effort 在本地与 Cloud 的参数边界](./50-Codex-CLI设置推理强度回答详略与推理摘要.md)（在 macOS 核对了预发行和稳定版的帮助与拒绝行为，未运行 Cloud 任务）
 - [Codex CLI 卡在 Running hook 怎么查：用 TUI 耗时定位慢钩子，区分主干预览与稳定版](./51-Codex-CLI-Running-hook耗时与报告日志排查.md)（上游主干源码与快照核对；未运行交互式慢 Hook）
-- [Codex CLI 0.179 的转录选择模式怎么用：Vim 式复制、整行 yank 与 Enter 打开链接](./52-Codex-CLI-0.179-转录选择模式Vim复制与链接打开.md)（Release 与上游实现核对；未完整实测跨页 yank 与外部链接打开）
 
 ## 待上线文章
 
 - [Skydive 怎么用：在 Mac 上用语音或文字控制应用，并在动作进行时接管和纠偏](./47-Skydive怎么用-Mac桌面端语音文字控制应用并实时接管.md)（2026-12-15 按 OpenAI Skydive 文档整理。没有登录桌面端，没有实际操作，没有新增图片）
 - [Windows 用 Codex CLI 打开 Cloud 对话：在实验性 /agents 入口选任务，并用 $ 区分三类 Skills](./48-Codex-CLI-Windows用agents打开Cloud对话并选择Skills.md)（Windows Cloud 账号与 TUI 待实测）
 - [Codex CLI 0.178 的 exec --json 怎么接：区分工具事件、warning 和失败，不把中间输出当最终结果](./49-Codex-CLI-0.178-exec-JSONL工具事件警告与失败怎么区分.md)（已用合成 JSONL 检查解析与退出逻辑）
+- [Codex CLI 0.179 的转录选择模式怎么用：Vim 式复制、整行 yank 与 Enter 打开链接](./52-Codex-CLI-0.179-转录选择模式Vim复制与链接打开.md)（Release 与上游实现核对；未完整实测跨页 yank 与外部链接打开）
