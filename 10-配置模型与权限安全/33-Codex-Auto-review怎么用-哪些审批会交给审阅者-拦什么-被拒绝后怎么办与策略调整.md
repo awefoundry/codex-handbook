@@ -1,8 +1,8 @@
 ---
 id: codex-auto-review
-title: "Codex Auto-review 怎么用：哪些审批会交给审阅者、会拦什么、看得到什么，被拒绝后怎么重试，怎么调策略"
+title: "Codex Auto-review 怎么用：为本地 exec 恢复指定审批审阅者，分清 user、auto-review 与旧参数冲突"
 seo_title: "Codex Auto-review：哪些审批交给审阅者、被拒后怎么重试"
-description: "Auto-review 把仍要交互审批的请求交给独立审阅 agent，不扩大沙箱。本文按官方文档说明何时生效、Approve for me 与 approvals_reviewer 怎么开、会审和会拦什么、被拒绝后如何重试，以及策略怎么替换。"
+description: "Codex Auto-review 怎么用：为本地 exec 恢复指定审批审阅者，分清 user、auto-review 与旧参数冲突。"
 lede: "换的是谁来审，不是代理能做什么。沙箱、命令规则和工具设置仍然决定哪些动作要停下来问。"
 url: /guides/codex-auto-review
 status: published
@@ -17,8 +17,9 @@ order: 33
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-11-27
-date_modified: 2026-11-27
-verified_on: 2026-11-27
+date_modified: 2026-12-19
+verified_on: 2026-12-19
+tested_cli_version: "0.179.0, 0.180.0-alpha.8"
 official_ref: https://learn.chatgpt.com/docs/sandboxing/auto-review
 keywords: [Codex Auto-review, Codex Approve for me, Codex approvals_reviewer, Codex 自动审批, Codex /approve]
 related: [permissions-sandbox-approvals, codex-rules-prefix-rule, codex-persistent-agent-hardening, codex-sandbox-host-trust, codex-sandbox-command]
@@ -34,7 +35,7 @@ faq:
     a: "不能这么判断。官方页把超时和明确拒绝分开，并写明主 agent 会被告知：仅凭超时不能证明动作不安全。"
 ---
 
-# Codex Auto-review 怎么用：哪些审批会交给审阅者、会拦什么、看得到什么，被拒绝后怎么重试，怎么调策略
+# Codex Auto-review 怎么用：为本地 exec 恢复指定审批审阅者，分清 user、auto-review 与旧参数冲突
 
 > 本文在线版：[codexguide.io/guides/codex-auto-review](https://codexguide.io/guides/codex-auto-review)
 
@@ -50,7 +51,7 @@ Auto-review 把符合条件的审批请求交给一个独立的审阅 agent。�
 
 哪些动作需要审批，仍由沙箱、命令规则和工具设置决定。已经有权限的动作直接执行，不经过审阅。
 
-## 什么时候才生效
+## 审批门槛与审阅者
 
 Auto-review 只在审批仍然是交互式的时候生效。官方页写的实际情况是：
 
@@ -63,7 +64,7 @@ Auto-review 只在审批仍然是交互式的时候生效。官方页写的实�
 
 Sandbox 页把两个常见审批策略写成：`on-request` 时代理默认在沙箱里工作，要越界才问；`never` 时不再为审批停下来。交互式审批下，还可以用 `approvals_reviewer` 选择审阅者：`user` 是默认，提示交给用户；`auto_review` 把符合条件的提示交给审阅 agent。
 
-## 怎么打开
+## 稳定版做法
 
 桌面端和 CLI 不是同一个开关。
 
@@ -76,6 +77,15 @@ approvals_reviewer = "auto_review"
 ```
 
 只改 approval policy，不会选定审阅者。
+
+0.179.0 的 `codex exec --help` 还有父级 `--approve-for-me`，帮助说明它会使用 workspace-write 沙箱并把审批请求交给自动审阅。它不等于只换审阅者。想在本地恢复时仅选择审阅者，稳定版用 `-c` 覆盖，不要为此顺带换沙箱：
+
+```bash
+codex exec resume --last -c approvals_reviewer='"auto_review"' "先列出下一步，不改文件"
+```
+
+TOML 用 `auto_review`（下划线）；人工审阅写 `user`。覆盖顺序见 [config.toml 配置指南](./04-Codex-config.toml深入配置-字段覆盖关系与排查方法.md)。
+
 
 **管理员可以强制**。Managed configuration 写：要让 Auto-review 成为默认，在 **Global** > **Defaults** > **Command execution** > **Approval reviewer** 里选。用户仍可以改选另一个被允许的审阅者。要强制使用，或要替换审阅策略，用 **Edit as TOML** 改 Global 的 `requirements.toml`。浏览器动作有单独的 Auto-review 控制，不要和命令执行混成一项。
 
@@ -94,6 +104,28 @@ allowed_approvals_reviewers = ["auto_review"]
 - 为一个获准的安全模型打开 **Full Access** 之前，桌面端会显示针对该模型的危险动作警告，建议改用 **Approve for me**，并链到审阅策略配置。这则警告不会恢复沙箱边界，也不会覆盖组织策略。
 
 本文没有桌面端，没有看过这则警告的界面。
+
+## 预发行本地恢复
+
+在 `0.180.0-alpha.8`，通过 `--approvals-reviewer` 给**本地**线程恢复时指定审阅者。上游实现会保存这项恢复设置；它不是只针对当前一次审批的开关。
+
+```bash
+# 自动审阅符合条件的审批请求
+codex exec resume --last --approvals-reviewer auto-review "先列出下一步，不改文件"
+
+# 或改用人工审阅
+codex exec resume --last --approvals-reviewer user "先列出下一步，不改文件"
+```
+
+两条二选一。手里有线程 ID 时把 `--last` 换成目标 ID，不要在并行任务中凭最近会话猜。帮助也接受拼写 `auto_review`，示例统一用专门旗标的 `auto-review`。仍然要先检查线程的审批策略和组织要求；`never` 不会因为换了审阅者而开始弹审批。
+
+## 不支持范围和冲突检查
+
+- `--approvals-reviewer` 用于本地 `exec` 提示、本地 `exec resume` 和本地 `exec fork`，不适用于 `--cloud`、`--remote` 或 `exec review`。
+- 不要同时传 `--approve-for-me`。即使一个旗标放在 `exec`、另一个放在 `resume` 后面，也会冲突。想仅选审阅者就保留新参数；依赖旧参数的 workspace-write 行为则不要直接等价替换，应另行核对原沙箱要求。
+- alpha.8 的 [上游变更](https://github.com/openai/codex/pull/68935) 会对旧的 `-c approvals_reviewer=...` 参数给出迁移提示，并按是否已使用 `--approve-for-me` 调整提示；不要把这个提醒误读成已删除 TOML 配置字段。
+
+**核对范围**：macOS Apple Silicon、隔离配置、未登录。0.179.0 拒绝 `--approvals-reviewer`；alpha.8 的 `exec` / `resume` / `fork` 帮助列出该旗标，跨父子命令同时传旧旗标实测报 `--approvals-reviewer cannot be combined with --approve-for-me`，`exec review` 也拒绝该旗标。未恢复真实线程，未验证持久化或实际审阅决策，Cloud 与远程的限制按上游测试说明。
 
 ## 哪些请求会交给审阅者
 
@@ -237,3 +269,4 @@ Auto-review 改善的是长时间代理工作的默认工作点。它不是确�
 - [权限沙箱与审批](../02-核心概念与任务方法/06-权限沙箱与审批-什么时候放行什么时候收紧.md)
 - [Codex Rules](../11-自动化与高级工作流/13-Codex-Rules命令规则-用prefix_rule控制沙箱外命令.md)
 - [常驻 Agent 安全加固](./27-Codex常驻Agent安全加固-照OpenAI的OpenClaw部署配requirements.toml与权限profile.md)
+- [OpenAI PR #68935：本地 exec 的 --approvals-reviewer](https://github.com/openai/codex/pull/68935)

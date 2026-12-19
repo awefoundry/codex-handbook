@@ -28,7 +28,7 @@
 - [Codex 防范 AGENTS.md 投毒：别在 Downloads 目录启动，5 分钟自查 config.toml 和 MCP](./15-Codex防范AGENTS.md投毒-Downloads目录风险与config.toml自查.md)
 - [Codex 与 ChatGPT 订阅 API 额度：Pro 和 Business 每月最高 500 美元怎么领，能不能用在 Codex](./16-Codex与ChatGPT订阅API额度-Pro和Business每月额度怎么领能不能用在Codex.md)
 - [Codex 用量上调：Pro 100 和 Pro 500 翻倍、Pro 200 取消降额、Business Premium 也在内，怎么确认你的额度变了](./17-Codex用量上调-Pro100与Pro500翻倍-Pro200取消降额.md)
-- [Codex 网页搜索设置：cached、indexed、live、disabled 怎么选，--search 单次联网，allowed_domains 限定站点](./18-Codex网页搜索设置-cached-indexed-live与allowed_domains.md)
+- [Codex 网页搜索设置：区分交互式 --search 与预发行 exec --web-search，核对四种模式和适用范围](./18-Codex网页搜索设置-cached-indexed-live与allowed_domains.md)（实测稳定版与预发行参数边界；未运行实际搜索）
 - [Codex IDE 扩展安全自查：Cursor 扩展市场出现 Claude Code 后门后，怎么确认你装的是官方 openai.chatgpt](./19-Codex-IDE扩展安全自查-确认官方openai.chatgpt与扩展投毒防范.md)
 - [ChatGPT 与 Codex 共用额度已落地：按 Settings → Usage 查看，Instant 文本不计入](./20-Codex和ChatGPT用量合并-12月起共用额度按token计算.md)
 - [Codex 内置浏览器本地文件读取风险：EMBRACE 漏洞修复前，别打开不可信的本地 HTML](./21-Codex内置浏览器本地文件读取风险-EMBRACE自查与防护.md)
@@ -43,7 +43,7 @@
 - [Codex 沙箱怎么工作：拆解 OpenAI 官方《Inside the Codex sandbox》，:workspace 权限 profile 默认放行什么、拦住什么，三个系统分别怎么执行](./30-Codex沙箱怎么工作-拆解OpenAI官方文章-workspace权限profile与三系统实现.md)
 - [Codex sandbox 命令：用权限 profile 在沙箱里试跑任意命令，验证 profile 拦不拦得住，并给 MCP 服务器套上沙箱](./31-Codex-sandbox命令-用权限profile测试脚本和MCP服务器的沙箱.md)
 - [Codex 额度重置怎么用：banked reset 在哪看、怎么兑换，80% 门槛和下次刷新时间为什么会变](./32-Codex额度重置怎么用-banked-reset在哪看怎么兑换与刷新时间变化.md)（按帮助中心整理三种重置、80% 门槛和刷新时间。Linux 上未登录的 codex-cli 0.172.0 只核对了帮助文本，没有打开 /usage 菜单，没有配图）
-- [Codex Auto-review 怎么用：哪些审批会交给审阅者、会拦什么、看得到什么，被拒绝后怎么重试，怎么调策略](./33-Codex-Auto-review怎么用-哪些审批会交给审阅者-拦什么-被拒绝后怎么办与策略调整.md)（按 Auto-review、Permissions、Rules 和 Managed configuration 整理。没有登录桌面端，没有打开 TUI，没有配图）
+- [Codex Auto-review 怎么用：为本地 exec 恢复指定审批审阅者，分清 user、auto-review 与旧参数冲突](./33-Codex-Auto-review怎么用-哪些审批会交给审阅者-拦什么-被拒绝后怎么办与策略调整.md)（实测预发行旗标及旧旗标冲突；未恢复真实会话）
 - [Codex 下线 GPT-5.6 Sol 和 Terra：选择器里已经没有，12 月 23 日起旧线程自动换到 GPT-6.2 Sol 和 GPT-6.1 Terra，怎么提前迁移](./34-Codex下线GPT-5.6-Sol和Terra-12月23日旧线程自动切换与提前迁移.md)（2026-12-04 按 Changelog、Models、Model Release Notes 和 Pricing 整理。Linux 上未登录的 codex-cli 0.173.0 只核对了 -m/--model，没有打开选择器，没有新增图片）
 - [Codex 企业部署怎么选：通过网关还是直连模型提供商，一台试点客户端验证后再用托管配置下发](./35-Codex企业部署怎么选-网关与直连模型提供商试点验证与托管配置下发.md)（2026-12-09 按 Advanced deployments、Connect to a gateway、Roll out a gateway、Gateway compatibility 和 Managed configuration 整理。没有企业网关，没有登录，没有新增图片）
 - [Codex 用 GPT-6.3 Astra：在模型选择器或 /model 里切换，CLI 0.177.3 起成为内置默认模型，用量约为 GPT-6.2 Astra 的 3 倍，并支持直接理解音频和视频](./36-Codex用GPT-6.3-Astra-切换方法-CLI-0.177.3默认模型-3倍用量与音频视频理解.md)（2026-12-12。依据 OpenAI 发布文、What's new、Models、Pricing 和 GitHub Release rust-v0.177.3。Linux 上未登录的 codex-cli 0.177.3 只核对了内置模型目录，没有登录，没有新增图片）
