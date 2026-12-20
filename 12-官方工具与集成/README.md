@@ -69,3 +69,5 @@
 - [Windows 用 Codex CLI 打开 Cloud 对话：在实验性 /agents 入口选任务，并用 $ 区分三类 Skills](./48-Codex-CLI-Windows用agents打开Cloud对话并选择Skills.md)（Windows Cloud 账号与 TUI 待实测）
 - [Codex CLI 0.178 的 exec --json 怎么接：区分工具事件、warning 和失败，不把中间输出当最终结果](./49-Codex-CLI-0.178-exec-JSONL工具事件警告与失败怎么区分.md)（已用合成 JSONL 检查解析与退出逻辑）
 - [Codex CLI 0.179 的转录选择模式怎么用：Vim 式复制、整行 yank 与 Enter 打开链接](./52-Codex-CLI-0.179-转录选择模式Vim复制与链接打开.md)（Release 与上游实现核对；未完整实测跨页 yank 与外部链接打开）
+- [Codex CLI 云端会话怎么分叉：按 ID 或最近会话开分支，新线程打不开时用 resume 恢复](./53-Codex-CLI云端会话分叉-查找会话与恢复新线程.md)（对比稳定版与预发行的命令入口；未连接真实 Cloud 会话）
+- [Codex CLI 怎么导出完整对话：用 /export 保存或复制，并检查长会话分页有没有漏段](./54-Codex-CLI导出完整对话-export保存复制与分页检查.md)（按标签源码和上游测试核对分页修复；未运行交互导出）
