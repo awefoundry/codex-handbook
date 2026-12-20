@@ -15,7 +15,6 @@
 
 ## 已上线文章
 
-
 - [Codex CLI 终端界面设置速查：分别配置会话宽度、窗口标题和状态栏](./03-Codex-CLI终端界面设置速查-主题补全编辑器状态栏与改键.md)
 - [Codex CLI 命令速查：更新 /statusline 的 MCP 页脚、/status 月度支出与 exec resume/fork 的参数承接](./01-Codex-CLI命令速查-子命令与启动参数.md)
 - [Codex config.toml 常用字段与环境变量速查：按现行 Configuration Reference 补上 tui.max_conversation_width 等界面字段，并标出 -c / --config 已弃用](./02-Codex-config.toml常用字段与环境变量速查.md)

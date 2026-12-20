@@ -98,11 +98,11 @@ Codex 本身能读项目、改文件、跑命令。但很多信息在别处：�
 
 把 MCP 接入状态拆成三层，避免把 `codex mcp list` 的一行当成「工具已经可用」：
 
-1. **登记层：** `codex mcp list` 读取当前 `CODEX_HOME` 下的服务器配置，能看到名称、传输命令或 URL、启用状态和认证概况。它不等于已经启动 stdio，也不等于远程认证成功。
-2. **会话层：** 在 TUI 里输入 `/mcp`，看当前会话实际加载的服务器和工具；`/mcp verbose` 才看更细诊断。App Server 客户端也可用 `mcpServerStatus/list` 查看工具与认证状态。
-3. **授权层：** `enabled_tools` 是服务器级工具白名单，`disabled_tools` 在白名单之后再剔除。会话看得到工具，仍不代表它自动获得所有写操作权限；还要看审批配置和服务器本身的信任边界。
+1. **登记层**：`codex mcp list` 按当前 CLI 读到的有效配置列出已登记的服务器，可以查看名称、传输命令或 URL、启用状态和认证概况。它不会为列清单启动 stdio 服务器；HTTP 认证概况可能来自探测，不等于已认证或能调用工具。
+2. **会话层**：在 TUI 里输入 `/mcp`，查看当前会话的服务器和工具；`/mcp verbose` 可看更细的诊断。App Server 客户端可在 `mcpServerStatus/list` 中带 `threadId` 选择要检查的线程；查到工具不代表线程已经连接，也不代表调用成功。
+3. **权限层**：`enabled_tools` 是服务器级工具白名单，`disabled_tools` 在白名单之后再剔除。工具筛选限制 Codex 能访问哪些工具，不替代工具审批或服务器端账号权限。
 
-本次在无凭据临时配置中实测：`codex mcp list` 只列出本地假服务，没有启动它；随后无交互 App Server 会话才收到假服务的两个工具。将 `enabled_tools` 改成只含一个名称后，状态查询只返回该工具；再用 `disabled_tools` 排除它，工具目录为空。示例只证明这三个字段在本机 0.179.0 的最小行为，不证明真实服务器的认证或业务调用。
+本次在无凭据临时配置中实测：`codex mcp list` 只列出本地假服务，没有启动它；随后无交互 App Server 会话才收到假服务的两个工具。将 `enabled_tools` 改成只含一个名称后，状态查询只返回该工具；再用 `disabled_tools` 排除它，工具目录为空。这次验证只覆盖本机 0.179.0 的登记和工具筛选，不证明真实服务器的认证或业务调用。
 
 ## CLI 与 TUI：add／list／login、/mcp
 
@@ -378,7 +378,7 @@ output_token_limit = 30000
 
 ## 参考资料
 
-- [Model Context Protocol（Codex 扩展 MCP）](https://learn.chatgpt.com/docs/extend/mcp)（2026-11-21 核对）
+- [Model Context Protocol（Codex 扩展 MCP）](https://learn.chatgpt.com/docs/extend/mcp)（2026-12-20 核对）
 - [Docs MCP](https://developers.openai.com/learn/docs-mcp)
 - [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)
 - [Codex MCP server removal](https://learn.chatgpt.com/docs/mcp-server)

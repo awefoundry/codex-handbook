@@ -68,11 +68,11 @@ faq:
 
 | 设置 | 影响位置 | 最小配置 | 官方当前口径 |
 |---|---|---|---|
-| `tui.max_conversation_width` | 对话区和输入框的最大宽度 | `max_conversation_width = 80` | 20–65535 列；不写时使用整个终端宽度 |
-| `tui.terminal_title` | 终端窗口或标签页标题 | `terminal_title = ["project"]` | 数组；`null` 关闭标题更新 |
-| `tui.status_line` | TUI 底部状态栏 | `status_line = ["codex-version"]` | 按数组顺序显示项目；`null` 关闭状态栏 |
+| `tui.max_conversation_width` | 对话区和输入框的最大宽度 | `max_conversation_width = 80` | 20–65535 列；不写时使用可用宽度，原始滚动模式中的行内输出仍按终端宽度换行 |
+| `tui.terminal_title` | 终端窗口或标签页标题 | `terminal_title = ["project-name"]` | 按数组顺序展示项目；`[]` 清除 Codex 管理的标题 |
+| `tui.status_line` | TUI 底部状态栏 | `status_line = ["codex-version"]` | 按数组顺序显示项目；`[]` 关闭状态栏 |
 
-三项都在 `[tui]` 下，但不是同一条 UI。窗口标题不改变会话宽度，底部状态栏也不替代运行中的 `Working` 行。项目名以当前版本支持的标识为准；本页只用文档明确列出的 `project` 和 `codex-version` 做最小示例。
+三项都在 `[tui]` 下，但不是同一条 UI。窗口标题不改变会话宽度，底部状态栏也不替代运行中的 `Working` 行。项目名以当前版本支持的标识为准；这里采用 0.179.0 源码中的 `project-name` 和 `codex-version`；`project` 是标题项目的兼容名称。
 
 ## 最小配置与版本检查
 
@@ -81,24 +81,24 @@ faq:
 ```toml
 [tui]
 max_conversation_width = 80
-# terminal_title = ["project"]
+# terminal_title = ["project-name"]
 # status_line = ["codex-version"]
 ```
 
 重开 CLI 会话，先看会话区是否限制为约 80 列；再注释掉这一行、单独启用 `terminal_title`，观察终端标签页；最后单独启用 `status_line`，观察底部项目。本文没有打开全屏 TUI，所以没有把这些 UI 变化称为本地实测结果。
 
-本次在 `codex-cli 0.179.0` 的无凭据临时 `CODEX_HOME` 中，通过 `codex app-server --strict-config --print-startup-config` 核对了最小配置可加载，`terminal_title = []` 和 `status_line = []` 可用作关闭设置；把值写成布尔值或把 `max_conversation_width` 写成 19 会被拒绝。这个命令验证配置解析，不验证终端渲染。
+本次在 `codex-cli 0.179.0` 的无凭据临时 `CODEX_HOME` 中，通过 `codex app-server --strict-config --print-startup-config` 核对了最小配置和两个空数组都能加载；把值写成布尔值或把 `max_conversation_width` 写成 19 会被拒绝。这个命令验证配置解析，不验证终端渲染。
 
 ## 只改一项如何确认生效
 
 1. 记录当前 `CODEX_HOME` 和配置文件备份，不把个人路径贴进公开日志。
 2. 只打开一项并重开会话；不要同时改变主题、终端类型和三项布局设置。
-3. 观察对应展示位置，退出后用 `git diff -- ~/.codex/config.toml` 或备份对照确认只改了一行。
-4. 仍不确定时，把该项设为空数组（或移除该行）再重开；不要把 `null` 当作所有字段都支持的通用撤销值。
+3. 观察对应展示位置，退出后用编辑器的文件比较功能对照备份，确认只改了一项。
+4. 要还原就删掉刚加的那一行，或从备份恢复原来的值，再重开会话。
 
 ## 终端不支持时怎么撤回
 
-会话宽度恢复默认：删除 `max_conversation_width`；窗口标题恢复默认：删除 `terminal_title`，或按当前配置参考使用默认数组；状态栏恢复默认：删除 `status_line`。若明确要关闭，当前文档把 `null` 定义为关闭标题更新或状态栏，但本次 CLI 的临时解析检查对 `status_line = null` 报配置不可用，因此优先删行或用空数组，并以已安装版本的严格配置检查为准。
+如果没有其他配置层覆盖，删掉相应字段会使用默认设置。想明确关闭标题或状态栏，则分别使用 `terminal_title = []` 或 `status_line = []`；0.179.0 源码对空列表有相应处理。配置参考中的 `null` 不是 TOML 值，不要把 `status_line = null` 或 `terminal_title = null` 写进 `config.toml`。
 
 ## 主题
 
@@ -190,12 +190,12 @@ notification_condition = "unfocused"
 - `/statusline`：选择底部状态栏显示哪些项目、按什么顺序。
 - `/title`：选择终端窗口或标签页标题显示什么。
 
-写进配置是项目名数组，`null` 表示关闭：
+在 `config.toml` 中用项目名数组配置，空数组表示关闭：
 
 ```toml
 [tui]
 status_line = ["model-with-reasoning", "current-dir", "git-branch", "context-remaining", "five-hour-limit"]
-terminal_title = ["spinner", "project"]   # 这是默认值
+terminal_title = ["activity", "thread-name", "project-name"]   # 0.179.0 源码默认值
 ```
 
 0.165.0 源码里的默认状态栏是 `model-with-reasoning`、`current-dir`、`thread-name`。常用项目名：
@@ -346,3 +346,4 @@ rust-v0.168.0 Release：在 Ghostty 和 Kitty 里，tmux 设了 `allow-passthrou
 - [openai/codex rust-v0.165.0](https://github.com/openai/codex/releases/tag/rust-v0.165.0)
 - [openai/codex rust-v0.168.0](https://github.com/openai/codex/releases/tag/rust-v0.168.0)
 - [openai/codex rust-v0.169.0](https://github.com/openai/codex/releases/tag/rust-v0.169.0)
+- [0.179.0 TUI 配置 schema](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/core/config.schema.json) · [状态栏和窗口标题实现](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/tui/src/chatwidget/status_surfaces.rs)

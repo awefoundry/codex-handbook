@@ -43,7 +43,7 @@ howto: true
 
 如果 CLI 还有文件修改、信号、交互提示或 JSON schema，也应另列行为；不要用三条断言假装覆盖全部接口。
 
-## 用成功、空输入和错误样例冻结三路结果
+## 用成功、空结果和错误样例冻结三路结果
 
 找一个没有凭据和个人数据的练习 CLI。下面的 Python 文件只用于本地演示，接受一个参数：`ok` 输出结果并退出 `0`，`empty` 输出空 JSON 并退出 `0`，其他值把错误写入 stderr 并退出 `2`。
 
@@ -65,7 +65,7 @@ print("error: unknown input", file=sys.stderr)
 raise SystemExit(2)
 ```
 
-用标准库启动子进程，把 stdout 和 stderr 分开收集：
+在同一目录保存下面的 `test_cli.py`。用标准库启动子进程，把 stdout 和 stderr 分开收集，再用 pytest 发现并运行这三个测试函数：
 
 ```python
 # test_cli.py
@@ -107,13 +107,7 @@ def test_invalid_input_is_diagnostic_only():
 
 ## 先在旧实现上跑，再让 Codex 重构
 
-先运行原测试并记录完整结果：
-
-```bash
-python3 -m unittest discover -v  # 或项目原本的测试命令
-```
-
-如果项目使用上面的函数，可用：
+在两个示例文件所在的目录，用已安装 pytest 的 Python 运行下面的命令，并确认确实收集和通过了三条测试。真实项目则使用项目原有的测试命令。
 
 ```bash
 python3 -m pytest -q test_cli.py
@@ -123,7 +117,7 @@ python3 -m pytest -q test_cli.py
 
 ```text
 请重构 cli.py，但不要修改 test_cli.py。
-保持三条行为契约：成功和空输入退出 0，错误退出 2；正常结果只能写 stdout；错误诊断只能写 stderr。
+保持三条行为契约：成功和空结果退出 0，错误退出 2；正常结果只能写 stdout；错误诊断只能写 stderr。
 先说明准备改哪些函数，再修改；完成后运行 python3 -m pytest -q test_cli.py，并报告退出码、stdout/stderr 是否仍符合测试。
 ```
 
@@ -137,9 +131,9 @@ python3 -m pytest -q test_cli.py
 
 如果 Codex 修改了测试来让结果变绿，先撤销测试改动，回到行为契约重新判断。测试应描述调用方已经依赖的接口，不是配合新实现改变期望。
 
-## 用前后跑分和 diff 验收
+## 用前后测试结果和 diff 验收
 
-验收顺序保持固定：
+重构前后都用同一条命令跑测试，必要时用下面的重定向分别查看三路输出。`out.txt`、`err.txt` 会被下一次调用覆盖；检查失败分支时请在没有开启 `set -e` 的交互 Shell 中操作。
 
 ```bash
 python3 -m pytest -q test_cli.py
@@ -154,13 +148,14 @@ git diff -- cli.py test_cli.py
 
 ## 常见边界
 
-- **stdout 不能按字节全等吗？** 如果 CLI 的协议允许非固定换行或 JSON 字段顺序，断言解析后的结构；不要凭方便把所有输出都 `strip()` 后比较。
+- **stdout 不能按字节全等吗？** 如果 CLI 的协议允许换行或 JSON 字段顺序变化，可以断言解析后的结构；若调用方要求字节级一致，则去掉 `text=True`，直接比较捕获到的字节，避免文本模式转换换行。
 - **stderr 里有第三方库日志怎么办？** 先确认调用方是否依赖纯净 stderr；必要时给日志级别加约束，但不要把真实错误吞掉。
 - **错误一定是非零退出吗？** 这是本例契约，不是通用规定。以现有 CLI 的文档和调用方判断为准。
 - **能用真实服务测试吗？** 行为回归先用本地、无凭据的固定输入；网络、数据库和第三方服务另做集成测试。
 
 ## 参考资料
 
+- [Python：subprocess](https://docs.python.org/3/library/subprocess.html) · [pytest：运行测试](https://docs.pytest.org/en/stable/how-to/usage.html)
 - [OpenAI：Improve reliability with testing and review](https://learn.chatgpt.com/guides/best-practices#improve-reliability-with-testing-and-review)
 - [Codex 修复可复现 Bug](../04-代码修改与开发实战/04-修复一个可复现Bug-让补丁只解决当前问题.md)
 - [Codex CLI 0.178 的 exec --json](../12-官方工具与集成/49-Codex-CLI-0.178-exec-JSONL工具事件警告与失败怎么区分.md)
