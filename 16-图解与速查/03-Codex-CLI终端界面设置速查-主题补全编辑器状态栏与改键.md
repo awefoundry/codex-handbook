@@ -1,9 +1,9 @@
 ---
 id: codex-cli-tui-customization
-title: Codex CLI 终端界面设置速查：补上折叠轮次细节、tmux 里的图片预览和 osc777 通知
+title: Codex CLI 终端界面设置速查：分别配置会话宽度、窗口标题和状态栏
 seo_title: Codex CLI 界面设置速查：主题、补全、Ctrl+G 编辑器、通知、状态栏与快捷键
-description: Codex CLI 的终端界面可以换主题、加 Shell 补全、用 Ctrl+G 写长提示、改状态栏和快捷键。2026-11 补上 0.169.0 的折叠轮次细节、0.168.0 的 osc777 通知、tmux 图片预览，以及 features.tui_workspace 并排侧边对话。osc777 目前和配置参考页不一致。
-lede: 不想每次都在终端里凑合用 Codex？这些设置大多一条斜杠命令就能改，改完会写进 config.toml。
+description: Codex CLI 的终端界面设置分别控制对话宽度、终端窗口标题、底部状态栏、主题、补全和快捷键。本文给出最小配置、版本核对和撤回方法。
+lede: 会话宽度、窗口标题和底部状态栏是三项不同设置。一次只改一项，重开会话后才容易确认是哪项生效。
 url: /guides/codex-cli-tui-customization
 status: published
 section: guides
@@ -17,11 +17,11 @@ order: 3
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-28
-date_modified: 2026-11-16
-verified_on: 2026-11-16
-tested_cli_version: 0.169.0
+date_modified: 2026-12-20
+verified_on: 2026-12-20
+tested_cli_version: 0.179.0
 official_ref: https://learn.chatgpt.com/docs/cli-customization
-keywords: [Codex CLI 主题, Codex 快捷键, Codex 补全, codex completion, tui.keymap, Codex 状态栏, Codex Ctrl+G, tui.collapse_turn_details, osc777, tui_workspace]
+keywords: [Codex CLI TUI 设置, tui.max_conversation_width, terminal_title, status_line, Codex 状态栏, Codex 窗口标题]
 related: [codex-notifications-notify, codex-cli-commands-cheatsheet, codex-cli-0-167-agent-command-center]
 howto: true
 faq:
@@ -37,11 +37,11 @@ faq:
     a: 在 [tui] 下设 alternate_screen = "never"。默认 auto，在 Zellij 里会自动不用全屏备用屏幕。
 ---
 
-# Codex CLI 终端界面设置速查：补上折叠轮次细节、tmux 里的图片预览和 osc777 通知
+# Codex CLI 终端界面设置速查：分别配置会话宽度、窗口标题和状态栏
 
 > 本文在线版：[codexguide.io/guides/codex-cli-tui-customization](https://codexguide.io/guides/codex-cli-tui-customization)
 
-> 核对依据：OpenAI 官方文档 [CLI customization](https://learn.chatgpt.com/docs/cli-customization)、[Config basics](https://learn.chatgpt.com/docs/config-file/config-basic)、[Advanced Configuration](https://learn.chatgpt.com/docs/config-file/config-advanced) 和 [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)（2026-11-16 抓取），以及 [rust-v0.168.0](https://github.com/openai/codex/releases/tag/rust-v0.168.0)、[rust-v0.169.0](https://github.com/openai/codex/releases/tag/rust-v0.169.0) 的 Release。Shell 补全、keymap 未知字段报错和状态栏项目名仍是 2026-10-28 用 `codex-cli 0.165.0` 核对的记录，这次没有重跑。2026-11-16 用 `codex-cli 0.169.0` 核对了 `tui.notification_method`、`tui.collapse_turn_details` 和 `features.tui_workspace` 能否被配置加载接受。没有登录，没有全屏界面，没有 Ghostty、Kitty 或 tmux，所以没有截图。
+> 核对依据：2026-12-20 打开的 OpenAI 官方 [CLI customization](https://learn.chatgpt.com/docs/cli-customization) 和 [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)，以及 `rust-v0.179.0` 的源码。无凭据临时 CODEX_HOME 中用 `codex-cli 0.179.0` 通过 `codex app-server --strict-config --print-startup-config` 核对了有效配置、空数组撤回和错误配置的拒绝；没有打开交互 TUI，因此 UI 显示效果仍待实测。
 
 ## 先看总表
 
@@ -63,6 +63,42 @@ faq:
 | 通知方式，含 osc777 | — | `tui.notification_method`，取舍见 [任务完成通知](../11-自动化与高级工作流/15-Codex任务完成通知-tui.notifications与notify脚本.md) |
 
 斜杠命令改的设置会保存进 `$CODEX_HOME/config.toml`（默认 `~/.codex/config.toml`）。字段和值的写法，见 [config.toml 常用字段速查](./02-Codex-config.toml常用字段与环境变量速查.md)。
+
+## 三项分别影响哪里
+
+| 设置 | 影响位置 | 最小配置 | 官方当前口径 |
+|---|---|---|---|
+| `tui.max_conversation_width` | 对话区和输入框的最大宽度 | `max_conversation_width = 80` | 20–65535 列；不写时使用可用宽度，原始滚动模式中的行内输出仍按终端宽度换行 |
+| `tui.terminal_title` | 终端窗口或标签页标题 | `terminal_title = ["project-name"]` | 按数组顺序展示项目；`[]` 清除 Codex 管理的标题 |
+| `tui.status_line` | TUI 底部状态栏 | `status_line = ["codex-version"]` | 按数组顺序显示项目；`[]` 关闭状态栏 |
+
+三项都在 `[tui]` 下，但不是同一条 UI。窗口标题不改变会话宽度，底部状态栏也不替代运行中的 `Working` 行。项目名以当前版本支持的标识为准；这里采用 0.179.0 源码中的 `project-name` 和 `codex-version`；`project` 是标题项目的兼容名称。
+
+## 最小配置与版本检查
+
+先复制配置文件，再一次只改一项：
+
+```toml
+[tui]
+max_conversation_width = 80
+# terminal_title = ["project-name"]
+# status_line = ["codex-version"]
+```
+
+重开 CLI 会话，先看会话区是否限制为约 80 列；再注释掉这一行、单独启用 `terminal_title`，观察终端标签页；最后单独启用 `status_line`，观察底部项目。本文没有打开全屏 TUI，所以没有把这些 UI 变化称为本地实测结果。
+
+本次在 `codex-cli 0.179.0` 的无凭据临时 `CODEX_HOME` 中，通过 `codex app-server --strict-config --print-startup-config` 核对了最小配置和两个空数组都能加载；把值写成布尔值或把 `max_conversation_width` 写成 19 会被拒绝。这个命令验证配置解析，不验证终端渲染。
+
+## 只改一项如何确认生效
+
+1. 记录当前 `CODEX_HOME` 和配置文件备份，不把个人路径贴进公开日志。
+2. 只打开一项并重开会话；不要同时改变主题、终端类型和三项布局设置。
+3. 观察对应展示位置，退出后用编辑器的文件比较功能对照备份，确认只改了一项。
+4. 要还原就删掉刚加的那一行，或从备份恢复原来的值，再重开会话。
+
+## 终端不支持时怎么撤回
+
+如果没有其他配置层覆盖，删掉相应字段会使用默认设置。想明确关闭标题或状态栏，则分别使用 `terminal_title = []` 或 `status_line = []`；0.179.0 源码对空列表有相应处理。配置参考中的 `null` 不是 TOML 值，不要把 `status_line = null` 或 `terminal_title = null` 写进 `config.toml`。
 
 ## 主题
 
@@ -154,12 +190,12 @@ notification_condition = "unfocused"
 - `/statusline`：选择底部状态栏显示哪些项目、按什么顺序。
 - `/title`：选择终端窗口或标签页标题显示什么。
 
-写进配置是项目名数组，`null` 表示关闭：
+在 `config.toml` 中用项目名数组配置，空数组表示关闭：
 
 ```toml
 [tui]
 status_line = ["model-with-reasoning", "current-dir", "git-branch", "context-remaining", "five-hour-limit"]
-terminal_title = ["spinner", "project"]   # 这是默认值
+terminal_title = ["activity", "thread-name", "project-name"]   # 0.179.0 源码默认值
 ```
 
 0.165.0 源码里的默认状态栏是 `model-with-reasoning`、`current-dir`、`thread-name`。常用项目名：
@@ -310,3 +346,4 @@ rust-v0.168.0 Release：在 Ghostty 和 Kitty 里，tmux 设了 `allow-passthrou
 - [openai/codex rust-v0.165.0](https://github.com/openai/codex/releases/tag/rust-v0.165.0)
 - [openai/codex rust-v0.168.0](https://github.com/openai/codex/releases/tag/rust-v0.168.0)
 - [openai/codex rust-v0.169.0](https://github.com/openai/codex/releases/tag/rust-v0.169.0)
+- [0.179.0 TUI 配置 schema](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/core/config.schema.json) · [状态栏和窗口标题实现](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/tui/src/chatwidget/status_surfaces.rs)

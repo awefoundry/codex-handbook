@@ -1,9 +1,9 @@
 ---
 id: mcp-getting-started
-title: Codex MCP 入门：config.toml、/mcp login、Docs MCP 与权限边界，补上 OAuth 客户端注册、远程环境、插件自带 MCP 和服务器 instructions
+title: Codex MCP 入门：分清服务器登记和工具加载，用白名单限制会话能力
 seo_title: Codex MCP 入门：OAuth 客户端、远程环境与插件自带服务器
-description: 从零用 Codex 接入 MCP：分清 STDIO 与 Streamable HTTP，用 config.toml 或 codex mcp add 配置并完成 OAuth 登录，实操 Docs MCP。已对照最新官方文档，补上 OAuth 客户端注册、远程环境、插件自带服务器和权限边界。
-lede: MCP 是让 Codex 调用外部工具的协议。先选对传输方式，再配好登录与权限，别一上来就装一堆服务器。
+description: 从配置登记到会话工具发现，使用 codex mcp list、TUI 的 /mcp 和 enabled_tools 核对 Codex MCP 实际接入状态，再按最小权限收紧工具白名单。
+lede: 服务器出现在配置里，不代表当前会话已经加载工具。先核对登记、发现和白名单三层证据，再决定是否登录或放宽权限。
 url: /guides/codex-mcp-getting-started
 status: published
 section: guides
@@ -17,12 +17,12 @@ order: 1
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-22
-date_modified: 2026-11-21
-verified_on: 2026-11-21
-tested_cli_version: 0.171.0
+date_modified: 2026-12-20
+verified_on: 2026-12-20
+tested_cli_version: 0.179.0
 models: [gpt-6.1-sol, gpt-6-luna, gpt-6-astra]
 official_ref: https://learn.chatgpt.com/docs/extend/mcp
-keywords: [Codex MCP, codex mcp add --oauth-client-id, environment_id, 插件自带 MCP 服务器, MCP instructions]
+keywords: [Codex MCP 入门, codex mcp list, /mcp, enabled_tools, MCP 工具白名单]
 related: [mcp-servers-recommended, mcp-troubleshooting, codex-cli-0-170-voice-mcp-reconnect, codex-sandbox-command, serena-codebase-memory-mcp]
 faq:
   - q: 桌面端、CLI、IDE 要分别配一遍 MCP 吗？
@@ -33,11 +33,11 @@ faq:
     a: 不能。官方已移除 codex mcp-server 与独立的 codex-mcp-server 二进制。要把外部工具接进 Codex，用 codex mcp 管理外部 MCP；若要做深度集成，看 Codex app server，它不是 MCP。
 ---
 
-# Codex MCP 入门：config.toml、/mcp login、Docs MCP 与权限边界，补上 OAuth 客户端注册、远程环境、插件自带 MCP 和服务器 instructions
+# Codex MCP 入门：分清服务器登记和工具加载，用白名单限制会话能力
 
 > 本文在线版：[codexguide.io/guides/codex-mcp-getting-started](https://codexguide.io/guides/codex-mcp-getting-started)
 
-> 核对依据：2026-11-21 打开的 [Model Context Protocol](https://learn.chatgpt.com/docs/extend/mcp)。命令行对照 Codex CLI 0.171.0 的 `codex mcp --help`、`codex mcp add --help` 和 `codex mcp login --help`，没有走完一次 OAuth，没有添加真实服务器。0.169 的未信任目录行为沿用 [Codex CLI 0.169.0](../12-官方工具与集成/25-Codex-CLI-0.169-侧边对话标签页任务搜索与终端Cloud连接.md) 里已经做过的 `codex exec` 试验，本文没有重跑。0.170、0.171 的 MCP 条目来自对应 Release 和当天的 [更新日志](https://learn.chatgpt.com/codex/changelog)。文中「我的用法」是操作建议，不是官方规定。Docs MCP 与 Context7 的步骤仍是原文里的官方示例，2026-11-21 没有重新执行 `npx`。
+> 核对依据：2026-12-20 打开的 [Model Context Protocol](https://learn.chatgpt.com/docs/extend/mcp)。无凭据临时 CODEX_HOME 中用 Codex CLI 0.179.0 核对了 `codex mcp list`、`codex mcp --help` 和一个本地 stdio 假服务；未登录 OAuth，未连接真实服务器。0.169 的未信任目录行为沿用 [Codex CLI 0.169.0](../12-官方工具与集成/25-Codex-CLI-0.169-侧边对话标签页任务搜索与终端Cloud连接.md) 里已经做过的 `codex exec` 试验，本文没有重跑。0.170、0.171 的 MCP 条目来自对应 Release 和当天的 [更新日志](https://learn.chatgpt.com/codex/changelog)。文中「我的用法」是操作建议，不是官方规定。Docs MCP 与 Context7 的步骤仍是原文里的官方示例，2026-11-21 没有重新执行 `npx`。
 
 Codex 本身能读项目、改文件、跑命令。但很多信息在别处：最新官方文档、设计稿、工单系统、浏览器里的页面。**MCP（Model Context Protocol）** 就是让 Codex 按统一方式调用这些外部工具的协议。
 
@@ -93,6 +93,16 @@ Codex 本身能读项目、改文件、跑命令。但很多信息在别处：�
 4. 每个服务器是一张表：`[mcp_servers.<名字>]`。名字要短、好认，方便模型选对服务器。
 
 桌面端也可以走界面：Settings → MCP servers → Add server → 选 STDIO 或 Streamable HTTP → Save → Restart。IDE 扩展类似（齿轮 → MCP servers → Restart extension）。CLI 更适合脚本化与复制粘贴。
+
+## 三层证据：登记、发现和允许调用
+
+把 MCP 接入状态拆成三层，避免把 `codex mcp list` 的一行当成「工具已经可用」：
+
+1. **登记层**：`codex mcp list` 按当前 CLI 读到的有效配置列出已登记的服务器，可以查看名称、传输命令或 URL、启用状态和认证概况。它不会为列清单启动 stdio 服务器；HTTP 认证概况可能来自探测，不等于已认证或能调用工具。
+2. **会话层**：在 TUI 里输入 `/mcp`，查看当前会话的服务器和工具；`/mcp verbose` 可看更细的诊断。App Server 客户端可在 `mcpServerStatus/list` 中带 `threadId` 选择要检查的线程；查到工具不代表线程已经连接，也不代表调用成功。
+3. **权限层**：`enabled_tools` 是服务器级工具白名单，`disabled_tools` 在白名单之后再剔除。工具筛选限制 Codex 能访问哪些工具，不替代工具审批或服务器端账号权限。
+
+本次在无凭据临时配置中实测：`codex mcp list` 只列出本地假服务，没有启动它；随后无交互 App Server 会话才收到假服务的两个工具。将 `enabled_tools` 改成只含一个名称后，状态查询只返回该工具；再用 `disabled_tools` 排除它，工具目录为空。这次验证只覆盖本机 0.179.0 的登记和工具筛选，不证明真实服务器的认证或业务调用。
 
 ## CLI 与 TUI：add／list／login、/mcp
 
@@ -295,7 +305,9 @@ approval_mode = "approve"
 
 插件的 `oauth.callbackPort` 覆盖全局 `mcp_oauth_callback_port`。两个都没设时，Codex 选一个临时端口。`callbackUrl` 里嵌着的端口不会选中监听端口。直接的 loopback 若要固定端口，两个值写成一样。远程入口或别的代理上，回调 URL 的端口和本机监听端口可以有意不同。
 
-## 权限边界：白名单、审批、超时
+## 白名单怎么写、怎么验
+
+先在配置中只留需要的工具，再用新会话的 `/mcp` 或 App Server 状态查询核对结果；不要只看 `codex mcp list`。
 
 接上 MCP 之后，真正决定风险的是**哪些工具可见、调用前要不要点同意**。
 
@@ -366,7 +378,7 @@ output_token_limit = 30000
 
 ## 参考资料
 
-- [Model Context Protocol（Codex 扩展 MCP）](https://learn.chatgpt.com/docs/extend/mcp)（2026-11-21 核对）
+- [Model Context Protocol（Codex 扩展 MCP）](https://learn.chatgpt.com/docs/extend/mcp)（2026-12-20 核对）
 - [Docs MCP](https://developers.openai.com/learn/docs-mcp)
 - [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)
 - [Codex MCP server removal](https://learn.chatgpt.com/docs/mcp-server)

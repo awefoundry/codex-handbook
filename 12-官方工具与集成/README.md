@@ -14,6 +14,7 @@
 
 ## 已上线文章
 
+- [Codex CLI 的 Working 行：区分流式回复、计划流与中断提示](./55-Codex-CLI-Working行区分流式输出计划流与中断状态.md)
 - [Codex 远程连接：用手机或另一台电脑控制 Mac / Windows，SSH 远程项目和跨设备交接](./01-Codex远程控制另一台Mac.md)
 - [Codex 浏览器操作与登录态：内置浏览器、浏览器扩展和 Computer Use 怎么选](./02-Codex浏览器操作与登录态功能.md)
 - [Codex 使用 Computer Use 操作桌面应用：按现行文档完成授权，视觉判断任务改用 GPT-6.2 Astra](./03-Codex使用Computer-Use操作桌面应用.md)（2026-12-07 按 Computer Use 文档改了推荐模型和 Settings > Computer use 的 Any App。2026-10 的插件页截图保留。没有新增图片）
