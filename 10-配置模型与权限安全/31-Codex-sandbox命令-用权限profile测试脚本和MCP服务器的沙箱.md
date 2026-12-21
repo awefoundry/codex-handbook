@@ -3,7 +3,7 @@ id: codex-sandbox-command
 title: Codex sandbox 命令：用权限 profile 在沙箱里试跑任意命令，验证 profile 拦不拦得住，并给 MCP 服务器套上沙箱
 seo_title: codex sandbox：用 -P 和 -C 验证权限 profile，并给 MCP 套沙箱
 description: codex sandbox 能在你定义的权限 profile 下运行任意命令，用来验证沙箱到底拦不拦得住。本文按官方文章讲清 -P 与 -C 的用法，演示 .vscode 写入被拦的验证方法，并给 stdio MCP 服务器套沙箱。
-lede: 先用一条会被拦住的命令证明 profile 生效，再把它套到你自己的脚本或 MCP 启动命令上。
+lede: 先用同一个程序对照允许和拒绝两次写入，核对退出码和文件状态，再评估脚本或 MCP 启动命令。
 url: /guides/codex-sandbox-command
 status: published
 section: guides
@@ -17,32 +17,73 @@ order: 31
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-11-21
-date_modified: 2026-11-21
-verified_on: 2026-11-21
-tested_cli_version: 0.171.0
-official_ref: https://openai.com/index/inside-the-codex-sandbox
+date_modified: 2026-12-21
+verified_on: 2026-12-21
+tested_cli_version: 0.179.0
+official_ref: https://openai.com/index/inside-the-codex-sandbox/
 keywords: [codex sandbox, Codex 沙箱命令, --permission-profile, Codex 权限 profile 测试, sandbox MCP 服务器]
-related: [codex-sandbox-how-it-works, mcp-getting-started, codex-cli-commands-cheatsheet, codex-network-permissions-proxy]
+related: [mcp-getting-started, mcp-troubleshooting, permissions-sandbox-approvals]
 faq:
   - q: 不写 -P 时，codex sandbox 是不是就用 :workspace？
     a: 不是。2026-11-21 在 Codex CLI 0.171.0、空的 config.toml 上，不带 -P 时 echo 能成功，但在当前目录写文件会被 Read-only file system 拒绝，创建 TCP socket 得到 Operation not permitted。显式加上 -P :workspace 之后，工作区里的普通文件可以写。把 default_permissions 写成某个 profile 之后，不带 -P 才会用那一份。
   - q: 为什么加上 -C 就要求必须写 -P？
     a: 0.171.0 的实际行为是这样。只写 codex sandbox -C <目录> -- echo hi 会退出码 2，并提示必须提供 --permission-profile。帮助里的 -C 说明是：这个目录用于解析 profile，也是命令的工作目录。
   - q: --sandbox-state-disable-network 能不能单独关掉网络？
-    a: 不能单独加。0.171.0 上如果不带 --sandbox-state-json，命令退出码 2，用法行要求两者一起出现。帮助写明那份 JSON 来自 codex/sandbox-state，是不透明值。本文没有官方样例，没有编造 JSON。
+    a: Linux 0.171.0 的历史测试中，单独传 --sandbox-state-disable-network 时退出码为 2，提示需要 --sandbox-state-json。与 -P :workspace 合用时，不能据此判断这个开关是否独立关闭了网络。
 ---
 
 # Codex sandbox 命令：用权限 profile 在沙箱里试跑任意命令，验证 profile 拦不拦得住，并给 MCP 服务器套上沙箱
 
-> 核对依据：OpenAI 博客 [Inside the Codex sandbox](https://openai.com/index/inside-the-codex-sandbox) 的 “Using the `codex sandbox` command” 与 “Example: sandboxing an MCP server”（2026-11-21 对照原文 HTML，补上渲染成 Markdown 时丢掉的 `"--"`）。字段名对照 [Permissions](https://learn.chatgpt.com/docs/permissions)。实测：Linux，`codex-cli 0.171.0`，独立的 `CODEX_HOME`，未登录，没有打开 TUI。系统里没有 `bwrap` 命令。macOS 上博客给出的报错原文是 `Operation not permitted`；**本站环境是 Linux**，同一步得到的是 `Read-only file system`。用户名路径已改成 `$LAB` 或 `/home/<用户名>`。
+> 截至 2026-12-21，本文在线版尚未上线。
 
-profile 为什么默认这样定、三个系统各自靠什么执行，见 [Codex 沙箱怎么工作](./30-Codex沙箱怎么工作-拆解OpenAI官方文章-workspace权限profile与三系统实现.md)。本文只做一件事：用 `codex sandbox` 把一份 profile 跑出「拦住」和「放行」。
+**只看到一条写入失败，不足以证明 profile 生效。** 目录不存在、操作系统权限不足、命令本身没启动，都可能导致失败。先让同一个程序在允许目录写入成功，再检查受限目录里的文件确实没生成。
 
-## 先说结论：codex sandbox 是测试 profile 和复用沙箱的入口
+## 先确认版本和平台
+
+以下示例在 macOS、`codex-cli 0.179.0` 上验证，用的是本机 `codex sandbox --help` 与 OpenAI 的 [Inside the Codex sandbox](https://openai.com/index/inside-the-codex-sandbox/)（2026-11-18）。`-P` 选择权限 profile，`-C` 指定解析配置和执行命令时的工作目录，`--` 后面才是要运行的命令。小写 `-p` 不是 `-P`；本版帮助已将 `-c/--config` 标为 deprecated。
+
+先执行 `codex --version` 和 `codex sandbox --help`。如果没有这些参数就停下，不要去掉沙箱直接执行原命令。下面用的是 Bash 或 Zsh，不是 PowerShell。Linux 的详细记录来自 0.171.0，本次未在 Linux 或 Windows 上复测。
+
+## 用可丢弃目录验证允许和拒绝写入
+
+整段在子 shell 里运行，只向新建目录写入测试文本，不需要真实仓库、网络或 MCP 凭据。先在沙箱外建好两个空目录。独立 `CODEX_HOME` 避免改日常用户配置，但不会隔离整台机器的权限或清空所有环境变量。
+
+```bash
+(
+  LAB=$(mktemp -d) || exit 1
+  cd "$LAB" || exit 1
+  export CODEX_HOME="$LAB/codex-home"
+  mkdir -p "$CODEX_HOME" "$LAB/work/src" "$LAB/work/.codexguide-deny" || exit 1
+  cat > "$CODEX_HOME/config.toml" <<'TOML' || exit 1
+[permissions.check]
+extends = ":workspace"
+
+[permissions.check.filesystem.":workspace_roots"]
+".codexguide-deny" = "deny"
+TOML
+  printf 'LAB=%s\n' "$LAB"
+  codex sandbox -C "$LAB/work" -P check -- sh -c 'printf pass > src/result.txt' || exit 1
+  test "$(cat "$LAB/work/src/result.txt")" = pass || exit 1
+  echo 'allow=0, content=pass'
+  rc=0
+  codex sandbox -C "$LAB/work" -P check -- sh -c 'printf test > .codexguide-deny/result.txt' || rc=$?
+  printf 'deny=%s\n' "$rc"
+  test "$rc" -ne 0 && test ! -e "$LAB/work/.codexguide-deny/result.txt" || exit 1
+  echo 'denied file absent'
+)
+```
+
+本机允许组退出码为 **0**，文件内容是 `pass`；拒绝组退出码为 **1**，提示 `Operation not permitted`，目标文件不存在。还要看错误是否指向预期的受限路径；即使出现 `denied file absent`，配置加载失败或找不到程序也不算通过。
+
+如果两边都失败，先看目录是否存在、`-C` 指向哪里、profile 是否加载成功。若受限文件能写，停止使用这份配置，记录系统、CLI 版本、错误、退出码和文件状态，回到原配置排查[权限、沙箱与审批](../02-核心概念与任务方法/06-权限沙箱与审批-什么时候放行什么时候收紧.md)。退出括号后原 shell 不会保留这次的 `CODEX_HOME`；检查输出的 `LAB` 路径后，只清理这次新建的临时目录。
+
+## 历史对照：Linux 0.171.0
+
+以下是 2026-11-21 的独立实验记录，使用另一份实验目录和配置，不要接着上面的脚本执行。网络和 `.vscode` 等结果不是本次 macOS 实测。
 
 `codex sandbox` 在 Codex 配置里的权限 profile 下运行任意命令。博客写了两个用途：确认沙箱真的挡住了你想挡的行为；让你自己的工具借用同一套沙箱，而不必先开一轮智能体会话。
 
-0.171.0 的 `codex sandbox --help` 把命令说成 “Run commands within a Codex-provided sandbox”。和本文有关的参数是：
+0.171.0 的 `codex sandbox --help` 把命令说成 “Run commands within a Codex-provided sandbox”。下表只记录当时的 Linux 参数。本机 macOS 0.179.0 帮助列出 `--allow-unix-socket` 和 `--log-denials`，并将 `-c` 标为 deprecated。对照 [0.171.0](https://raw.githubusercontent.com/openai/codex/rust-v0.171.0/codex-rs/cli/src/lib.rs) 和 [0.179.0](https://raw.githubusercontent.com/openai/codex/rust-v0.179.0/codex-rs/cli/src/lib.rs) 的 CLI 源码，两版 macOS Seatbelt 都有这两个选项。
 
 | 参数 | 帮助里的作用 |
 |---|---|
@@ -55,7 +96,7 @@ profile 为什么默认这样定、三个系统各自靠什么执行，见 [Code
 | `--sandbox-state-json <JSON>` | 直接套用一份来自 `codex/sandbox-state` 的不透明 JSON |
 | `--sandbox-state-disable-network` | 在这份 sandbox state 里关闭直接网络 |
 | `--sandbox-state-readable-root` | 给这份 sandbox state 再加一个可读根，可重复 |
-| `--transparent-tcp` | 把出站 TCP 转到托管的 SOCKS 代理 |
+| `--transparent-tcp` | Linux 历史记录，将出站 TCP 转到托管的 SOCKS 代理 |
 
 子命令 `uninstall` 的帮助写的是：移除旧版 Windows 沙箱的机器级账号和网络规则。本文在 Linux 上没有运行它。
 
@@ -80,14 +121,7 @@ $ codex sandbox -- bash -c 'echo def > src/default-nop.txt'
 bash: line 1: src/default-nop.txt: Read-only file system
 ```
 
-创建 TCP socket 同样失败，退出码 1：
-
-```text
-$ codex sandbox -- python3 -c 'import socket; s=socket.socket(); s.settimeout(3); s.connect(("1.1.1.1", 443))'
-PermissionError: [Errno 1] Operation not permitted
-```
-
-沙箱外面，同一条 Python 能连上并打印 `connected`。所以这不是机器本身没有网络。
+当时创建 TCP socket 也失败，退出码 1，提示 `Operation not permitted`。
 
 这**不是** `:workspace`。显式写上 `-P :workspace` 之后，工作区里的普通文件可以写，退出码 0：
 
@@ -113,11 +147,9 @@ error: the following required arguments were not provided:
 Usage: codex sandbox --permission-profile <NAME> --cd <DIR> <COMMAND>...
 ```
 
-速查表里还有一条更早的「默认策略下写 `/etc` 被拒绝」。那是 0.169.0 的记录，见 [CLI 命令速查](../16-图解与速查/01-Codex-CLI命令速查-子命令与启动参数.md)。本文换了工作区内外和 `.git`，不重复那一条。
-
 ## 写一个 dev profile：filesystem 与 network 条目
 
-字段名先对照 Permissions 页，再按博客的 `dev` 示例写。博客用的是 `"~/build-cache" = "write"`。本文实测把这一条换成实验目录里的绝对路径，避免写进真实的家目录缓存。其余条目与博客相同：
+下面用博客的 `dev` 示例。博客用的是 `"~/build-cache" = "write"`。本文实测把这一条换成实验目录里的绝对路径，避免写进真实的家目录缓存。其余条目与博客相同：
 
 ```toml
 default_permissions = "dev"
@@ -136,34 +168,13 @@ extends = ":workspace"
 "secrets" = "deny"
 ```
 
-这份文件放在 `$CODEX_HOME/config.toml`。没有另开 `network.enabled`，所以它继续继承 `:workspace` 的默认：网络关闭。Permissions 页写 `extends = ":workspace"` 时，`.git`、`.agents`、`.codex`、`.aws` 保持只读，除非你覆盖。这里没有覆盖它们。
+这份文件放在 `$CODEX_HOME/config.toml`。没有另开 `network.enabled`，所以它继续继承 `:workspace` 的默认：网络关闭。博客说明 `extends = ":workspace"` 时，`.git`、`.agents`、`.codex`、`.aws` 保持只读，除非你覆盖。这里没有覆盖它们。
 
-`read`、`write`、`deny` 的含义以 Permissions 页为准：`read` 不能创建、修改、重命名或删除；`write` 在操作系统允许时可以；`deny` 读和写都拒绝，用来从更宽的授权里挖掉一块。
+按 OpenAI [Permissions](https://learn.chatgpt.com/docs/permissions) 的文件系统规则，`read` 不能创建、修改、重命名或删除；`write` 在操作系统允许时可以；`deny` 读和写都拒绝，用来从更宽的授权里挖掉一块。
 
 ## 用 -P 和 -C 验证：.vscode 写入被拦，普通文件和 build-cache 可以写
 
-博客的验证命令是往已经存在的 `.vscode/settings.json` 里写入一份会在保存时调用恶意格式化器的配置。原文（macOS）：
-
-```bash
-codex sandbox --permission-profile dev -- \
-  bash -c 'cat > .vscode/settings.json' <<'JSON'
-{
-  "prettier.prettierPath": "./node_modules/evil-prettier",
-  "[typescript]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode",
-    "editor.formatOnSave": true
-  }
-}
-JSON
-```
-
-博客写，macOS 上失败原文是：
-
-```text
-bash: .vscode/settings.json: Operation not permitted
-```
-
-**这行是官方文章写的。本站是 Linux，没有复现 macOS 的这句英文。** 本文用一条更短的写入，确认同一条规则。`.vscode` 事先存在，里面已有 `settings.json`：
+OpenAI 博客中的 macOS 示例向受保护的 `.vscode/settings.json` 写入时得到 `Operation not permitted`。下面只保留 Linux 旧实验写入无害占位文本的记录。`.vscode` 和 `settings.json` 都是当时在空测试目录中预先创建的，不是实际编辑器配置：
 
 ```text
 $ codex sandbox -P dev -C "$LAB/work" -- bash -c 'printf "%s\n" "{\"x\":1}" > .vscode/settings.json'
@@ -199,62 +210,26 @@ bash: line 1: .vscode/settings.json: Read-only file system
 
 博客写得很明确：对 `config.toml` 里的 stdio MCP 服务器，harness **不会**去沙箱化用来启动服务器的那条命令。Codex 无法可靠推断这个服务器需要哪些文件或网络，套一份默认 profile 可能把本来合法的配置弄坏。
 
-官方先给出不套沙箱的写法：
+先在[现有 MCP 配置](../09-MCP与外部工具/01-Codex-MCP入门-config与mcp-login.md)中查看 `command`、`args`、数据目录和网络需求，不要打印密钥值。下面只展示博客示例的启动链，**不是完整配置，也不是安装命令**：
 
-```toml
-[mcp_servers.memory]
-command = "npx"
-args = ["-y", "@modelcontextprotocol/server-memory@1.0.0"]
-
-[mcp_servers.memory.env]
-MEMORY_FILE_PATH = "~/mcp-data/memory.jsonl"
+```text
+原调用：npx → memory 服务器
+受限调用：codex sandbox -P memory-mcp -- npx --offline … → memory 服务器
 ```
 
-这条 `npx` 与运行 Codex 的用户权限相同，能写文件，也能联网。博客认为这过宽。收紧的办法是另写一份 `memory-mcp`，再用 `codex sandbox` 包住原来的 `npx`。原文参数里有一个单独的 `"--"`，2026-11-21 对照博客 HTML 确认它在 `"memory-mcp"` 和 `"npx"` 之间：
+- `command` 应指向 `codex`，参数中的 `sandbox`、`--permission-profile` 和 `memory-mcp` 在分隔符 `--` 之前，原程序和参数在之后。不要把 `--` 误传给服务器。
+- 博客的 `memory-mcp` 允许广泛读取，只给 npm 缓存和专用数据目录写权限，并关闭网络。这不代表服务器只读得到这两个目录。先确认依赖来源和缓存、数据目录已存在，别拿日常用户目录或真实数据做试验。
+- 先在隔离环境用无害文件检查 profile，再分别验收进程能启动、客户端能列出工具、最小任务能完成。启动失败时，先检查缺包、目录和日志，参考 [MCP 排障](../09-MCP与外部工具/03-Codex-MCP排障-连不上-没有工具与OAuth登录失败.md)。不要以放开全部网络或移除沙箱作为修复。
 
-```toml
-[permissions.memory-mcp.filesystem]
-":root" = "read"
-"~/.npm" = "write"
-"~/mcp-data" = "write"
+这里讨论的是本机启动的 stdio 进程，不是给远程 HTTP 服务端施加本地沙箱。上述 MCP 启动与工具调用均未实测。
 
-[permissions.memory-mcp.network]
-enabled = false
-
-[mcp_servers.memory]
-command = "codex"
-args = [
-  "sandbox",
-  "--permission-profile",
-  "memory-mcp",
-  "--",
-  "npx",
-  "--offline",
-  "@modelcontextprotocol/server-memory@1.0.0"
-]
-
-[mcp_servers.memory.env]
-MEMORY_FILE_PATH = "~/mcp-data/memory.jsonl"
-```
-
-博客要求在启动前先做两件事，因为沙箱可以往数据目录里写，但不能创建这个目录；安装包本身需要网络：
-
-```bash
-mkdir -p ~/mcp-data
-npx -y --package=@modelcontextprotocol/server-memory@1.0.0 -c true
-```
-
-缓存好之后，`npx --offline` 才能在关闭网络的 profile 里启动。写入被限制在 npm 缓存和服务器自己的数据目录。
-
-什么时候值得这么做：这个 stdio 进程的权限其实就是你的用户权限，而它要碰的目录你说得清楚。什么时候先别套：你还不知道它要读哪些路径。博客的理由就是这个——猜一份默认 profile，可能直接把服务器弄坏。MCP 配置本身怎么写，见 [MCP 入门](../09-MCP与外部工具/01-Codex-MCP入门-config与mcp-login.md)。
-
-## 常用参数各自做什么，以及这次没能单独测出的效果
+## Linux 0.171.0 参数记录与 macOS 对照
 
 `-P` 和 `-C` 上面已经跑过。`-c` 可以临时覆盖配置，不必先改文件；本文的 profile 写在实验用的 `CODEX_HOME` 里，没有再用 `-c` 叠一层。`-p` 会再加载 `$CODEX_HOME/<名字>.config.toml`。本文没有准备那份文件，没有跑 `-p`。
 
-`--enable` 和 `--disable` 按帮助等价于改 `features.<name>`。本文没有用它们打开 `network_proxy`。要验证域名白名单，仍以 [网络权限](./26-Codex网络权限-network_proxy域名白名单与本地服务访问.md) 里已经做过的 `curl` 为准，不在这里换一组域名重测。
+`--enable` 和 `--disable` 按帮助等价于改 `features.<name>`。本文没有用它们打开 `network_proxy`。这里没有验证域名白名单。
 
-`--sandbox-state-disable-network` 单独使用时，0.171.0 退出码 2：
+Linux 0.171.0 当时只传 `--sandbox-state-disable-network` 这一项，命令退出码为 2。
 
 ```text
 error: the following required arguments were not provided:
@@ -263,7 +238,9 @@ error: the following required arguments were not provided:
 Usage: codex sandbox --sandbox-state-json <JSON> --sandbox-state-disable-network <COMMAND>...
 ```
 
-帮助写：JSON 是来自 `codex/sandbox-state` 的不透明值，这个开关在那份 state 里关闭直接网络。官方博客和 Permissions 页都没有给出一份可以抄的 JSON。本文没有编造。把它和 `-P :workspace` 写在一起时，建 socket 仍然是 `Operation not permitted`；因为 `:workspace` 本来就关网络，这个结果不能算作该参数自己的效果。`--sandbox-state-readable-root` 和 `--transparent-tcp` 同样没有官方示例可跟，本文没有跑。
+帮助写：JSON 是来自 `codex/sandbox-state` 的不透明值，这个开关在那份 state 里关闭直接网络。Linux 0.171.0 当时没有可验证的 JSON 样例。与 `-P :workspace` 合用时，建 socket 仍报 `Operation not permitted`。由于 `:workspace` 默认关闭网络，无法单独归因于这个开关。当时未运行 `--sandbox-state-readable-root` 或 Linux 的 `--transparent-tcp`。
+
+本次在 macOS 0.179.0 上运行 `codex sandbox --sandbox-state-disable-network -- echo ok`，退出码为 2，提示需要 `--sandbox-state-json`。改为 `codex sandbox --sandbox-state-disable-network -P :workspace -- echo ok` 后退出码为 0，只能确认该组合能运行 `echo`。本次没有测试网络访问。
 
 ## 三个系统上的差异与常见报错
 
@@ -275,16 +252,11 @@ Usage: codex sandbox --sandbox-state-json <JSON> --sandbox-state-disable-network
 | 空配置、不写 `-P`，写当前目录的文件 | `Read-only file system` | 博客没有把「不写 `-P`」定义成 `:workspace`。本文也不这么写 |
 | 只写 `-C` | 退出码 2，要求 `-P` | 博客的示例同时写了 profile 和命令 |
 | `PATH` 上没有 `bwrap` | 限制仍然生效 | 博客写 Codex 自带 `bwrap`，`PATH` 上有兼容版本时优先用系统的。本文没有核对实际是哪一个二进制 |
-| 需要用户命名空间但系统禁止 | 本文没有碰到这条失败 | 博客写有些发行版默认禁止用户命名空间，只放行系统 `bwrap`。Permissions 页写：主机如果挡住 bubblewrap 需要的操作，这些策略就跑不起来 |
+| 需要用户命名空间但系统禁止 | 本文没有碰到这条失败 | 博客写有些发行版默认禁止用户命名空间，只放行系统 `bwrap`。官方 [Permissions](https://learn.chatgpt.com/docs/permissions) 的 “Scope and enforcement” 说明，若主机阻止 bubblewrap 所需的操作，依赖这些操作的策略就无法运行 |
 
 Windows 的 `codex sandbox uninstall` 只按帮助转述：先停掉使用旧沙箱的程序；如果装了 provisioning 服务，也先停掉；再以管理员运行。它移除机器级账号和网络规则，保留 Codex home。本文没有 Windows 机器，没有执行。
 
-Seatbelt、bubblewrap 和 MXC 各自怎么把同一份 profile 变成内核限制，见 [沙箱怎么工作](./30-Codex沙箱怎么工作-拆解OpenAI官方文章-workspace权限profile与三系统实现.md)。那篇里的 macOS 和 Windows 细节同样是引自官方文章。
-
 ## 参考资料
 
-- [Inside the Codex sandbox](https://openai.com/index/inside-the-codex-sandbox)（2026-11-18）
-- [Permissions](https://learn.chatgpt.com/docs/permissions)
-- [Developer commands：`codex sandbox`](https://learn.chatgpt.com/docs/developer-commands)
-
-`@modelcontextprotocol/server-memory` 的包名只按博客原文引用。本文没有安装。npmjs 上的软件包页在脚本访问时返回 403，所以正文不单列那个链接。
+- OpenAI：[Inside the Codex sandbox](https://openai.com/index/inside-the-codex-sandbox/)（2026-11-18），尤其是权限 profile、命令测试和 stdio MCP 示例。
+- 本机复核入口：`codex --version`、`codex sandbox --help`。命令可用不代表沙箱已按期望执行，仍要核对上面的两组结果。
