@@ -27,10 +27,10 @@
 - [Codex 接入 Microsoft Learn MCP：查 Windows 开发文档并回链核对原文](./45-Codex接入Microsoft-Learn-MCP查询并核对微软文档.md)（Microsoft 托管服务；实测 CLI 登记和端点搜索、抓取，会话调用待验证）
 - [Codex 如何显示 MCP Tasks 调用进度：TUI、exec 与 JSONL 主干预览](./46-Codex-MCP任务实时进度-主干预览TUI-exec与JSONL.md)（PR #68972 在 0.179.0 发布后合入；未构建主干）
 - [Codex 接入 Context7 MCP：先确认库 ID 和依赖版本，再查文档并回原站核对示例](./47-Codex接入Context7-MCP按库ID和版本查文档.md)（Upstash 第三方 MCP；已核对配置和公开工具发现，匿名查询遇额度限制）
-- [Codex 插件怎么核查？从来源、权限和更新记录评估第三方插件](./49-Codex插件目录第三方来源权限与安装核查.md)（待审核；依据 OpenAI Developers 插件架构与安全文档，未安装或背书具体第三方插件）
 
 ## 已上线文章
 
+- [Codex 插件怎么核查？从来源、权限和更新记录评估第三方插件](./49-Codex插件目录第三方来源权限与安装核查.md)
 - [Codex 接入 Chrome DevTools MCP：读控制台、网络请求和性能轨迹，再装官方 7 个 Skills 和 chrome-devtools CLI](./06-Codex接入Chrome-DevTools-MCP-控制台网络与性能排查.md)
 - [Codex 安装第三方 Skill 前先扫描：用 NVIDIA SkillSpector 查提示注入和数据外泄](./07-Codex用SkillSpector扫描第三方Skill-提示注入与数据外泄检查.md)
 - [Codex 安装 OpenAI Developers 插件：创建 API Key、把旧应用迁移到 Responses API、排查 API 报错](./08-Codex安装OpenAI-Developers插件-创建API-Key与排查API报错.md)

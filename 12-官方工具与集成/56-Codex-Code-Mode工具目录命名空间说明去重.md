@@ -1,12 +1,13 @@
 ---
 id: codex-code-mode-tool-catalog-namespace-instructions
 title: Codex Code Mode 工具目录怎么控制体积？主干复用命名空间说明并保留兼容分支
+seo_title: "Codex Code Mode 工具目录如何去重命名空间说明"
 description: OpenAI Codex 主干提交如何减少 Code Mode 工具目录中的重复说明？本文拆解命名空间级复用、保留内联说明的兼容分支，以及主干实现与稳定版用户功能的边界。
 lede: 这是一项 OpenAI/codex 主干实现变化，不是对已发布 Codex CLI 功能的承诺。
 url: /guides/codex-code-mode-tool-catalog-namespace-instructions
-status: draft
+status: published
 section: guides
-category: J-official-tools
+category: G-official-tools-integrations
 topic: 官方工具与集成
 content_type: 参考
 source_tag: 官方功能
@@ -20,12 +21,10 @@ date_modified: 2026-12-21
 verified_on: 2026-12-21
 official_ref: https://github.com/openai/codex/commit/f3db17136230eb1613c06906ee78aa6c13619c9f
 keywords: [Codex, Code Mode, 工具目录, 命名空间, 工具说明]
-related: [codex-plugin-development-marketplace, codex-mcp-getting-started, codex-cli-working-row-streaming]
+related: [plugin-development-marketplace, mcp-getting-started, codex-cli-working-row-streaming]
 ---
 
 # Codex Code Mode 工具目录怎么控制体积？主干复用命名空间说明并保留兼容分支
-
-> 本文在线版：[codexguide.io/guides/codex-code-mode-tool-catalog-namespace-instructions](https://codexguide.io/guides/codex-code-mode-tool-catalog-namespace-instructions)
 
 本文依据 OpenAI/codex 提交 [`f3db171`](https://github.com/openai/codex/commit/f3db17136230eb1613c06906ee78aa6c13619c9f) 的提交说明、差异和测试。提交时间是 **2026-12-21 00:54:03 UTC（北京时间 08:54:03）**。这里分析的是公开仓库主干代码，不代表该实现已进入稳定版或任何特定客户端。
 
@@ -82,4 +81,4 @@ GitHub 提交证明的是代码及测试已合入公开仓库；它不能单独�
 
 - OpenAI/codex：[提交 f3db171](https://github.com/openai/codex/commit/f3db17136230eb1613c06906ee78aa6c13619c9f)
 - OpenAI/codex：[稳定版 rust-v0.179.0](https://github.com/openai/codex/releases/tag/rust-v0.179.0) · [预发行 rust-v0.180.0-alpha.13](https://github.com/openai/codex/releases/tag/rust-v0.180.0-alpha.13)
-- 站内：[Codex 插件开发与 Marketplace](../08-插件工作流/06-Codex插件开发入门-用plugin-creator打包并通过marketplace分发.md) · [Codex MCP 入门](../09-MCP与外部工具/01-Codex-MCP入门-config与mcp-login.md) · [Codex MCP 排障](../09-MCP与外部工具/03-Codex-MCP排障-连不上-没有工具与OAuth登录失败.md)
+- 站内：[Codex 插件开发与 Marketplace](../08-插件工作流/06-Codex插件开发入门-用plugin-creator打包并通过marketplace分发.md) · [Codex MCP 入门](../09-MCP与外部工具/01-Codex-MCP入门-config与mcp-login.md) · [CLI 的 Working 行与主干变更](./55-Codex-CLI-Working行区分流式输出计划流与中断状态.md)
