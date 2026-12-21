@@ -14,6 +14,7 @@
 
 ## 已收入文章
 
+- [Codex 插件怎么核查？从来源、权限和更新记录评估第三方插件](./49-Codex插件目录第三方来源权限与安装核查.md)
 - [Codex App Server 查询完整 MCP 状态：何时复用线程连接](./48-Codex-App-Server查询完整MCP状态-线程连接复用与stdio启动核对.md)
 - [Codex MCP 入门：分清服务器登记和工具加载，用白名单限制会话能力](./01-Codex-MCP入门-config与mcp-login.md)
 - [Codex 常用 MCP 推荐：官方列出的 7 个 MCP 服务器怎么选](./02-Codex常用MCP服务器推荐-官方示例7个怎么选.md)
@@ -30,7 +31,6 @@
 
 ## 已上线文章
 
-- [Codex 插件怎么核查？从来源、权限和更新记录评估第三方插件](./49-Codex插件目录第三方来源权限与安装核查.md)
 - [Codex 接入 Chrome DevTools MCP：读控制台、网络请求和性能轨迹，再装官方 7 个 Skills 和 chrome-devtools CLI](./06-Codex接入Chrome-DevTools-MCP-控制台网络与性能排查.md)
 - [Codex 安装第三方 Skill 前先扫描：用 NVIDIA SkillSpector 查提示注入和数据外泄](./07-Codex用SkillSpector扫描第三方Skill-提示注入与数据外泄检查.md)
 - [Codex 安装 OpenAI Developers 插件：创建 API Key、把旧应用迁移到 Responses API、排查 API 报错](./08-Codex安装OpenAI-Developers插件-创建API-Key与排查API报错.md)

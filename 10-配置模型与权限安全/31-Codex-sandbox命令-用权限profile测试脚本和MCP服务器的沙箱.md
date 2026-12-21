@@ -3,7 +3,7 @@ id: codex-sandbox-command
 title: Codex sandbox 命令：用权限 profile 在沙箱里试跑任意命令，验证 profile 拦不拦得住，并给 MCP 服务器套上沙箱
 seo_title: codex sandbox：用 -P 和 -C 验证权限 profile，并给 MCP 套沙箱
 description: codex sandbox 能在你定义的权限 profile 下运行任意命令，用来验证沙箱到底拦不拦得住。本文按官方文章讲清 -P 与 -C 的用法，演示 .vscode 写入被拦的验证方法，并给 stdio MCP 服务器套沙箱。
-lede: 先用一条会被拦住的命令证明 profile 生效，再把它套到你自己的脚本或 MCP 启动命令上。
+lede: 先用同一个程序对照允许和拒绝两次写入，核对退出码和文件状态，再评估脚本或 MCP 启动命令。
 url: /guides/codex-sandbox-command
 status: published
 section: guides
@@ -29,12 +29,12 @@ faq:
   - q: 为什么加上 -C 就要求必须写 -P？
     a: 0.171.0 的实际行为是这样。只写 codex sandbox -C <目录> -- echo hi 会退出码 2，并提示必须提供 --permission-profile。帮助里的 -C 说明是：这个目录用于解析 profile，也是命令的工作目录。
   - q: --sandbox-state-disable-network 能不能单独关掉网络？
-    a: 不能单独加。0.171.0 上如果不带 --sandbox-state-json，命令退出码 2，用法行要求两者一起出现。帮助写明那份 JSON 来自 codex/sandbox-state，是不透明值。本文没有官方样例，没有编造 JSON。
+    a: Linux 0.171.0 的历史测试中，单独传 --sandbox-state-disable-network 时退出码为 2，提示需要 --sandbox-state-json。与 -P :workspace 合用时，不能据此判断这个开关是否独立关闭了网络。
 ---
 
 # Codex sandbox 命令：用权限 profile 在沙箱里试跑任意命令，验证 profile 拦不拦得住，并给 MCP 服务器套上沙箱
 
-> 本文在线版：[codexguide.io/guides/codex-sandbox-command](https://codexguide.io/guides/codex-sandbox-command)
+> 截至 2026-12-21，本文在线版尚未上线。
 
 **只看到一条写入失败，不足以证明 profile 生效。** 目录不存在、操作系统权限不足、命令本身没启动，都可能导致失败。先让同一个程序在允许目录写入成功，再检查受限目录里的文件确实没生成。
 
@@ -83,7 +83,7 @@ TOML
 
 `codex sandbox` 在 Codex 配置里的权限 profile 下运行任意命令。博客写了两个用途：确认沙箱真的挡住了你想挡的行为；让你自己的工具借用同一套沙箱，而不必先开一轮智能体会话。
 
-0.171.0 的 `codex sandbox --help` 把命令说成 “Run commands within a Codex-provided sandbox”。下表记录的是当时核对过的参数；当前 0.179.0 帮助增列 socket 与 denial-log 选项，并将 `-c` 标为 deprecated：
+0.171.0 的 `codex sandbox --help` 把命令说成 “Run commands within a Codex-provided sandbox”。下表只记录当时的 Linux 参数。本机 macOS 0.179.0 帮助列出 `--allow-unix-socket` 和 `--log-denials`，并将 `-c` 标为 deprecated。对照 [0.171.0](https://raw.githubusercontent.com/openai/codex/rust-v0.171.0/codex-rs/cli/src/lib.rs) 和 [0.179.0](https://raw.githubusercontent.com/openai/codex/rust-v0.179.0/codex-rs/cli/src/lib.rs) 的 CLI 源码，两版 macOS Seatbelt 都有这两个选项。
 
 | 参数 | 帮助里的作用 |
 |---|---|
@@ -96,7 +96,7 @@ TOML
 | `--sandbox-state-json <JSON>` | 直接套用一份来自 `codex/sandbox-state` 的不透明 JSON |
 | `--sandbox-state-disable-network` | 在这份 sandbox state 里关闭直接网络 |
 | `--sandbox-state-readable-root` | 给这份 sandbox state 再加一个可读根，可重复 |
-| `--transparent-tcp` | 把出站 TCP 转到托管的 SOCKS 代理 |
+| `--transparent-tcp` | Linux 历史记录，将出站 TCP 转到托管的 SOCKS 代理 |
 
 子命令 `uninstall` 的帮助写的是：移除旧版 Windows 沙箱的机器级账号和网络规则。本文在 Linux 上没有运行它。
 
@@ -170,7 +170,7 @@ extends = ":workspace"
 
 这份文件放在 `$CODEX_HOME/config.toml`。没有另开 `network.enabled`，所以它继续继承 `:workspace` 的默认：网络关闭。博客说明 `extends = ":workspace"` 时，`.git`、`.agents`、`.codex`、`.aws` 保持只读，除非你覆盖。这里没有覆盖它们。
 
-`read`、`write`、`deny` 按博客示例理解：`read` 不能创建、修改、重命名或删除；`write` 在操作系统允许时可以；`deny` 读和写都拒绝，用来从更宽的授权里挖掉一块。
+按 OpenAI [Permissions](https://learn.chatgpt.com/docs/permissions) 的文件系统规则，`read` 不能创建、修改、重命名或删除；`write` 在操作系统允许时可以；`deny` 读和写都拒绝，用来从更宽的授权里挖掉一块。
 
 ## 用 -P 和 -C 验证：.vscode 写入被拦，普通文件和 build-cache 可以写
 
@@ -223,13 +223,13 @@ bash: line 1: .vscode/settings.json: Read-only file system
 
 这里讨论的是本机启动的 stdio 进程，不是给远程 HTTP 服务端施加本地沙箱。上述 MCP 启动与工具调用均未实测。
 
-## 常用参数各自做什么，以及这次没能单独测出的效果
+## Linux 0.171.0 参数记录与 macOS 对照
 
 `-P` 和 `-C` 上面已经跑过。`-c` 可以临时覆盖配置，不必先改文件；本文的 profile 写在实验用的 `CODEX_HOME` 里，没有再用 `-c` 叠一层。`-p` 会再加载 `$CODEX_HOME/<名字>.config.toml`。本文没有准备那份文件，没有跑 `-p`。
 
 `--enable` 和 `--disable` 按帮助等价于改 `features.<name>`。本文没有用它们打开 `network_proxy`。这里没有验证域名白名单。
 
-`--sandbox-state-disable-network` 单独使用时，0.171.0 退出码 2：
+Linux 0.171.0 当时只传 `--sandbox-state-disable-network` 这一项，命令退出码为 2。
 
 ```text
 error: the following required arguments were not provided:
@@ -238,7 +238,9 @@ error: the following required arguments were not provided:
 Usage: codex sandbox --sandbox-state-json <JSON> --sandbox-state-disable-network <COMMAND>...
 ```
 
-帮助写：JSON 是来自 `codex/sandbox-state` 的不透明值，这个开关在那份 state 里关闭直接网络。这次没有可验证的 JSON 样例。把它和 `-P :workspace` 写在一起时，建 socket 仍然是 `Operation not permitted`；因为 `:workspace` 本来就关网络，这个结果不能算作该参数自己的效果。`--sandbox-state-readable-root` 和 `--transparent-tcp` 同样没有官方示例可跟，本文没有跑。
+帮助写：JSON 是来自 `codex/sandbox-state` 的不透明值，这个开关在那份 state 里关闭直接网络。Linux 0.171.0 当时没有可验证的 JSON 样例。与 `-P :workspace` 合用时，建 socket 仍报 `Operation not permitted`。由于 `:workspace` 默认关闭网络，无法单独归因于这个开关。当时未运行 `--sandbox-state-readable-root` 或 Linux 的 `--transparent-tcp`。
+
+本次在 macOS 0.179.0 上运行 `codex sandbox --sandbox-state-disable-network -- echo ok`，退出码为 2，提示需要 `--sandbox-state-json`。改为 `codex sandbox --sandbox-state-disable-network -P :workspace -- echo ok` 后退出码为 0，只能确认该组合能运行 `echo`。本次没有测试网络访问。
 
 ## 三个系统上的差异与常见报错
 
@@ -250,7 +252,7 @@ Usage: codex sandbox --sandbox-state-json <JSON> --sandbox-state-disable-network
 | 空配置、不写 `-P`，写当前目录的文件 | `Read-only file system` | 博客没有把「不写 `-P`」定义成 `:workspace`。本文也不这么写 |
 | 只写 `-C` | 退出码 2，要求 `-P` | 博客的示例同时写了 profile 和命令 |
 | `PATH` 上没有 `bwrap` | 限制仍然生效 | 博客写 Codex 自带 `bwrap`，`PATH` 上有兼容版本时优先用系统的。本文没有核对实际是哪一个二进制 |
-| 需要用户命名空间但系统禁止 | 本文没有碰到这条失败 | 博客写有些发行版默认禁止用户命名空间，只放行系统 `bwrap`。博客说明：主机如果挡住 bubblewrap 需要的操作，这些策略就跑不起来 |
+| 需要用户命名空间但系统禁止 | 本文没有碰到这条失败 | 博客写有些发行版默认禁止用户命名空间，只放行系统 `bwrap`。官方 [Permissions](https://learn.chatgpt.com/docs/permissions) 的 “Scope and enforcement” 说明，若主机阻止 bubblewrap 所需的操作，依赖这些操作的策略就无法运行 |
 
 Windows 的 `codex sandbox uninstall` 只按帮助转述：先停掉使用旧沙箱的程序；如果装了 provisioning 服务，也先停掉；再以管理员运行。它移除机器级账号和网络规则，保留 Codex home。本文没有 Windows 机器，没有执行。
 

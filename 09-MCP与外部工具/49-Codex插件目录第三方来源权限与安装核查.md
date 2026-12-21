@@ -28,7 +28,7 @@ related: [codex-chajian-rukou-yu-gongzuoliu, codex-plugin-security-hol-guard, co
 
 ## 官方目录提供了什么信息
 
-OpenAI 的插件文档把插件定义为可发现、安装、分享和发布的包；插件可以包含 Skills、MCP server、两者组合，也可以带生命周期 Hooks。OpenAI 说明 ChatGPT 和 Codex 共用 universal plugin directory，但**共用目录不等于每个插件都是 OpenAI 官方项目，也不等于目录替你做完了代码、依赖和权限审计**。
+OpenAI 的插件文档把插件定义为可发现、安装、分享和发布的包；插件可以包含 Skills、MCP server 或两者的组合。按官方[打包说明](https://developers.openai.com/plugins/build/plugins)，生命周期 Hooks 仅适用于手动安装的 Codex 桌面插件。OpenAI 说明 ChatGPT 和 Codex 共用 universal plugin directory，但**共用目录不等于每个插件都是 OpenAI 官方项目，也不等于目录替你做完了代码、依赖和权限审计**。
 
 先把“目录收录”当作发现入口。点进具体项目后，检查它声明了什么功能、支持哪些客户端、需要连接哪些服务，以及是否会执行本地命令。缺字段时不要用名称或图标推断。
 
@@ -51,7 +51,7 @@ OpenAI 的插件文档把插件定义为可发现、安装、分享和发布的�
 | 许可 | [LICENSE](https://raw.githubusercontent.com/addyosmani/agent-skills/6d9652ef3c1d10676d2bd61284e66c86cd3c6b41/LICENSE) 是 MIT，与清单声明一致。 |
 | 安装与授权 | [作者的 Codex 说明](https://raw.githubusercontent.com/addyosmani/agent-skills/6d9652ef3c1d10676d2bd61284e66c86cd3c6b41/docs/codex-setup.md) 分成登记 marketplace、安装并启用插件两步。清单的 `authentication: ON_INSTALL` 不是实际授权记录，不能据此判断会出现哪些提示。 |
 
-这里的结论只到“版本和来源能相互印证”。未安装插件，安装前后文件差异和实际权限请求均待验证，不能填成“无变化”或“无权限”。
+这里的结论只到“版本和来源能相互印证”。本次只做静态审查，未安装或运行该插件，安装前后文件变化及运行时权限请求均未验证，不能填成“无变化”或“无权限”。
 
 ## 查看许可证、依赖与安装动作
 
