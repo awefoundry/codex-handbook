@@ -15,7 +15,7 @@
 ## 已上线文章
 
 - [Codex CLI 的 Working 行：区分流式回复、计划流与中断提示](./55-Codex-CLI-Working行区分流式输出计划流与中断状态.md)
-- [Codex 远程连接：用手机或另一台电脑控制 Mac / Windows，SSH 远程项目和跨设备交接](./01-Codex远程控制另一台Mac.md)
+- [Codex 远程工程工作怎么保持安全？主机选择、权限审批与代码复核](./01-Codex远程控制另一台Mac.md)
 - [Codex 浏览器操作与登录态：内置浏览器、浏览器扩展和 Computer Use 怎么选](./02-Codex浏览器操作与登录态功能.md)
 - [Codex 使用 Computer Use 操作桌面应用：按现行文档完成授权，视觉判断任务改用 GPT-6.2 Astra](./03-Codex使用Computer-Use操作桌面应用.md)（2026-12-07 按 Computer Use 文档改了推荐模型和 Settings > Computer use 的 Any App。2026-10 的插件页截图保留。没有新增图片）
 - [Codex 连接 Sentry 排查线上错误：官方插件、远程 MCP 和自建 Sentry 三种接法](./04-Codex连接Sentry排查线上错误.md)
@@ -66,6 +66,8 @@
 
 ## 待上线文章
 
+- [Codex Code Mode 工具目录怎么控制体积？主干复用命名空间说明并保留兼容分支](./56-Codex-Code-Mode工具目录命名空间说明去重.md)（待审核；依据 OpenAI/codex 主干提交和测试，不代表稳定版行为）
+- [Codex CLI 0.180.0-alpha.13 是什么版本？先看预发行标记和安装渠道，再决定是否测试](./57-Codex-CLI-0.180.0-alpha.13预发行版核对与测试.md)（待审核；未安装或运行 alpha.13）
 - [Skydive 怎么用：在 Mac 上用语音或文字控制应用，并在动作进行时接管和纠偏](./47-Skydive怎么用-Mac桌面端语音文字控制应用并实时接管.md)（2026-12-15 按 OpenAI Skydive 文档整理。没有登录桌面端，没有实际操作，没有新增图片）
 - [Windows 用 Codex CLI 打开 Cloud 对话：在实验性 /agents 入口选任务，并用 $ 区分三类 Skills](./48-Codex-CLI-Windows用agents打开Cloud对话并选择Skills.md)（Windows Cloud 账号与 TUI 待实测）
 - [Codex CLI 0.178 的 exec --json 怎么接：区分工具事件、warning 和失败，不把中间输出当最终结果](./49-Codex-CLI-0.178-exec-JSONL工具事件警告与失败怎么区分.md)（已用合成 JSONL 检查解析与退出逻辑）

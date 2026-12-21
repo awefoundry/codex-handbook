@@ -17,10 +17,10 @@ order: 31
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-11-21
-date_modified: 2026-11-21
-verified_on: 2026-11-21
-tested_cli_version: 0.171.0
-official_ref: https://openai.com/index/inside-the-codex-sandbox
+date_modified: 2026-12-21
+verified_on: 2026-12-21
+tested_cli_version: 0.179.0
+official_ref: https://developers.openai.com/codex/developer-commands#cli-codex-sandbox
 keywords: [codex sandbox, Codex 沙箱命令, --permission-profile, Codex 权限 profile 测试, sandbox MCP 服务器]
 related: [codex-sandbox-how-it-works, mcp-getting-started, codex-cli-commands-cheatsheet, codex-network-permissions-proxy]
 faq:
@@ -34,15 +34,33 @@ faq:
 
 # Codex sandbox 命令：用权限 profile 在沙箱里试跑任意命令，验证 profile 拦不拦得住，并给 MCP 服务器套上沙箱
 
-> 核对依据：OpenAI 博客 [Inside the Codex sandbox](https://openai.com/index/inside-the-codex-sandbox) 的 “Using the `codex sandbox` command” 与 “Example: sandboxing an MCP server”（2026-11-21 对照原文 HTML，补上渲染成 Markdown 时丢掉的 `"--"`）。字段名对照 [Permissions](https://learn.chatgpt.com/docs/permissions)。实测：Linux，`codex-cli 0.171.0`，独立的 `CODEX_HOME`，未登录，没有打开 TUI。系统里没有 `bwrap` 命令。macOS 上博客给出的报错原文是 `Operation not permitted`；**本站环境是 Linux**，同一步得到的是 `Read-only file system`。用户名路径已改成 `$LAB` 或 `/home/<用户名>`。
+> 当前核对：Linux，`codex-cli 0.179.0`，使用独立 `CODEX_HOME` 和可丢弃目录；只验证 profile 允许目录内的普通写入、拒绝目录内的受限写入，以及 `codex sandbox --help`。本文后面的详细 `.vscode`、网络和 `--sandbox-state-*` 输出是 **0.171.0 的历史记录**，不代表 0.179.0 逐项重测。配置字段与命令语义以当前 [Codex CLI sandbox 命令](https://developers.openai.com/codex/developer-commands#cli-codex-sandbox)、[权限 profile](https://developers.openai.com/codex/permissions) 和 [沙箱说明](https://developers.openai.com/codex/sandboxing) 为准。OpenAI 博客 [Inside the Codex sandbox](https://openai.com/index/inside-the-codex-sandbox) 只作为其示例来源，不替代当前 CLI 文档。
 
 profile 为什么默认这样定、三个系统各自靠什么执行，见 [Codex 沙箱怎么工作](./30-Codex沙箱怎么工作-拆解OpenAI官方文章-workspace权限profile与三系统实现.md)。本文只做一件事：用 `codex sandbox` 把一份 profile 跑出「拦住」和「放行」。
+
+## 0.179.0 的安全冒烟检查
+
+本机的只读帮助确认 `codex sandbox`、`-P/--permission-profile`、`-C/--cd` 和 `--` 命令分隔符仍然存在。帮助还列出 `--allow-unix-socket` 与 `--log-denials`；后者仅在 macOS 记录 sandbox denial。`-c/--config` 在此子命令下已标为 deprecated，本文不把旧式临时覆盖当作新配置推荐。
+
+在独立 `CODEX_HOME` 配置一份继承 `:workspace` 的测试 profile，并在新建的可丢弃目录中做无害写入检查：
+
+```toml
+[permissions.check]
+extends = ":workspace"
+
+[permissions.check.filesystem.":workspace_roots"]
+".codexguide-deny" = "deny"
+```
+
+在同一个临时项目根目录中，`codex sandbox -C "$LAB/work" -P check -- sh -c 'printf pass > src/result.txt'` 成功；向 `.codexguide-deny/result.txt` 写入则以退出码 1 被拒绝，文件没有创建。此处验证的是本机 Linux `codex-cli 0.179.0` 的这份临时 profile 和这两个路径，不证明其他操作系统、profile 合并方式或所有命令的行为。测试目录中不含重要文件或凭据。
+
+以下案例细节以历史记录为主，版本标注必须一并阅读。
 
 ## 先说结论：codex sandbox 是测试 profile 和复用沙箱的入口
 
 `codex sandbox` 在 Codex 配置里的权限 profile 下运行任意命令。博客写了两个用途：确认沙箱真的挡住了你想挡的行为；让你自己的工具借用同一套沙箱，而不必先开一轮智能体会话。
 
-0.171.0 的 `codex sandbox --help` 把命令说成 “Run commands within a Codex-provided sandbox”。和本文有关的参数是：
+0.171.0 的 `codex sandbox --help` 把命令说成 “Run commands within a Codex-provided sandbox”。下表记录的是当时核对过的参数；当前 0.179.0 帮助增列 socket 与 denial-log 选项，并将 `-c` 标为 deprecated：
 
 | 参数 | 帮助里的作用 |
 |---|---|
@@ -284,7 +302,6 @@ Seatbelt、bubblewrap 和 MXC 各自怎么把同一份 profile 变成内核限�
 ## 参考资料
 
 - [Inside the Codex sandbox](https://openai.com/index/inside-the-codex-sandbox)（2026-11-18）
-- [Permissions](https://learn.chatgpt.com/docs/permissions)
-- [Developer commands：`codex sandbox`](https://learn.chatgpt.com/docs/developer-commands)
+- OpenAI Developers：[Permissions](https://developers.openai.com/codex/permissions) · [Sandboxing](https://developers.openai.com/codex/sandboxing) · [Developer commands：`codex sandbox`](https://developers.openai.com/codex/developer-commands#cli-codex-sandbox)
 
 `@modelcontextprotocol/server-memory` 的包名只按博客原文引用。本文没有安装。npmjs 上的软件包页在脚本访问时返回 403，所以正文不单列那个链接。
