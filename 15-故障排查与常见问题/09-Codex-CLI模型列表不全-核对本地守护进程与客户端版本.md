@@ -8,7 +8,7 @@ url: /guides/codex-cli-model-picker-older-daemon
 status: published
 section: guides
 category: K-troubleshooting
-topic: 故障排查与常见问题
+topic: 故障排查与恢复
 content_type: 排障
 source_tag: 官方功能
 entry_tags: [CLI, 模型, daemon]
@@ -37,14 +37,31 @@ howto: false
 
 ## PR #69961 覆盖哪些条件
 
-这项主干改动会先保留自定义 OpenAI base URL 警告；只有下列条件满足，才考虑显示旧服务端提示：
+这是 `model_popups.rs` 里的 `model_menu_warning_line()`，条件按顺序判断，任何一条不满足都不会走到旧服务端提示：
 
-- 连接类型是本地 daemon，而不是 Cloud、远端 app server 或 embedded server。
-- `tui.show_server_version_notice` 已开启（这是 PR 代码里的本地设置项，公开文档是否列出该键，本文没有核对）。
-- 选择器不是受限于 `gpt-reserve` 的模式。
-- 能读取服务端版本，且版本比较结果确认服务端比客户端旧。
+1. **自定义 OpenAI base URL 优先。** 只当 `model_provider` 是 OpenAI、且 `base_url` 不是默认地址时，先返回红色的 “OpenAI base URL is overridden to …” 警告并结束。其他 provider（例如自定义网关、Azure 一类 `model_providers` 条目）不会触发这条分支，也不该拿它解释网关行为。
+2. **连接必须是本地 daemon。** Cloud、远端 app server 或 embedded server 都直接返回，不显示这条提示。
+3. **`tui.show_server_version_notice` 必须为真。** 这是官方的 TUI 设置项，Configuration Reference 已列出该键，默认 `true`，说明是“显示连接到的 app-server 版本差异提示”，不影响兼容性错误或版本状态。
+4. **选择器不能处于受限的保留模式。** 源码函数是 `restrict_model_picker_to_luna_reserve()`，回归测试里用模型 ID `gpt-reserve`。
+5. **服务端版本要能读且能解析。** 版本串必须先带 `v` 前缀，去掉前缀后能按语义化版本解析，否则直接返回。
+6. **比较结果必须是 `Older`。** `update_versions.rs` 的 `server_version_notice_kind()` 只有 `Older` 和 `Different` 两种结果，只有前者会显示提示，区别见下一节。
 
-如果 daemon 由 Codex 管理，并且 `daemon_updates` 功能开启，提示还会指向 `/daemon` 更新入口。其他情况下只显示版本差异，不承诺提供更新按钮或修复动作。
+都满足时，提示原文形如：
+
+```text
+Older server v0.157.0 may list fewer models than CLI v0.177.3.
+```
+
+若 daemon 由 Codex 管理、并且 `daemon_updates` 功能开启，同一行后面会追加 “ To update, see /daemon.”；这串更新指引只在这种情况下出现，其他情况不承诺提供更新入口或修复动作。
+
+### 为什么有时是 `Different` 而不是 `Older`
+
+`Older` 的判定比“版本号小”更窄：服务端版本不能带 build 元数据、不能是 `0.0.0`，并且客户端要真的大于服务端。`update_versions.rs` 把另外两种情形归为 `Different`：
+
+- 本地构建的客户端（版本 `0.0.0`，或带 build 后缀）。
+- 预发行客户端与不同发布线的服务端相比（例如 `0.155.0-alpha.23` 对 `0.156.0`）。
+
+`Different` 不会显示这条旧服务端提示。所以自编译版本、或客户端与服务端不在同一条发布线上时，看到的行为可能是“有版本差异但不提示”，这本身不是缺陷。
 
 ## 按连接类型检查
 
@@ -63,7 +80,7 @@ howto: false
 
 先在你信任的环境里核对 CLI 版本、daemon 版本和连接目标。只有提示明确指向 `/daemon`、服务端确为受管理 daemon 且更新开关开启时，才按客户端实际显示的入口检查更新。不要因为某个外部教程给出命令，就对共享 daemon 或远程服务执行升级。安装与登录状态的分项自检见 [Codex doctor 自检](./04-Codex-doctor自检-安装配置登录与网络排查.md)，升级和重装的边界见 [Codex 更新与卸载](../01-安装与首次使用/12-Codex更新与卸载.md)。
 
-若你使用自定义网关或 `base_url`，优先确认网关是否支持对应模型目录；这类配置下 PR 选择保留原有警告，不用本地 daemon 版本差异解释网关行为。配置字段与覆盖关系见 [Codex 自定义模型提供商](../10-配置模型与权限安全/11-Codex自定义模型提供商-model_providers与openai_base_url.md)。
+若你在 OpenAI provider 上改了非默认 `base_url`，程序会先显示地址警告，不会给出本地 daemon 版本差异。使用其他 provider 时不走这条分支：那类配置要单独确认网关是否支持对应模型目录，也不能用本页的 daemon 提示解释网关行为。配置字段与覆盖关系见 [Codex 自定义模型提供商](../10-配置模型与权限安全/11-Codex自定义模型提供商-model_providers与openai_base_url.md)。
 
 ## 如何记录并复核
 
@@ -75,7 +92,7 @@ howto: false
 4. 是否使用了自定义 base URL、受管 daemon 或 `gpt-reserve` 限制。
 5. 若提示指向 `/daemon`，记录实际显示的内容；未看到入口就不要推测。
 
-升级前确认自己的客户端是否包含这项主干变更。稳定版 Release 没有列出 PR #69961 时，应把差异报告为“当前安装版本未提供该提示”，而不是报告为模型目录修复失败。
+升级前确认自己的客户端是否包含这项主干变更，办法是查 tag 的祖先提交里有没有这次改动，而不是只看 Release 说明有没有点名某个 PR。Release 没写到某个 PR，既不能证明这个构建缺少该提交，也不能证明它有；本次没有构建主干，也没有核对任何已发布 tag 是否包含该提交。同样，本地没观察到提示只能说明当前条件下没触发，不能反推提交不在这个构建里。
 
 ## 适用范围与未验证项
 
@@ -83,6 +100,7 @@ howto: false
 
 ## 参考资料
 
-- [OpenAI/codex PR #69961：Explain why an older local daemon may show fewer models in the TUI](https://github.com/openai/codex/pull/69961)（2026-12-22 合入主干）
+- [OpenAI/codex PR #69961：Explain why an older local daemon may show fewer models in the TUI](https://github.com/openai/codex/pull/69961)（2026-12-22 合入主干；条件取自 `model_popups.rs` 与 `update_versions.rs` 及回归测试）
+- [Configuration Reference：`tui.show_server_version_notice`](https://learn.chatgpt.com/docs/config-file/config-reference)（2026-12-22 核对；默认 `true`）
 - [Codex 模型选择与推理强度](https://learn.chatgpt.com/docs/models)
 - [Codex CLI 0.173.0：Hook、MCP 与 daemon updates](../12-官方工具与集成/42-Codex-CLI-0.173-Hook失败可拦下工具-MCP连接默认共享与管理员禁用守护进程更新.md)

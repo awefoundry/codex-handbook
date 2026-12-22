@@ -170,15 +170,15 @@ Prompting 页另有一节 Iterate on UI with live updates：在另一个终端�
 
 ## 非交互命令里带图
 
-Developer commands 写的是 `codex exec fork`，不是一条单独的 `codex exec --image` 总说明。原文要点：
+Developer commands 写的是 `codex exec fork <SESSION_ID> [PROMPT]`，不是一条单独的 `codex exec --image` 总说明。原文要点：
 
-- `codex exec fork [PROMPT]` 把已保存的会话复制成新会话。会话参数可以是 UUID 或名字。
+- `SESSION_ID` 是必填项，写的就是要复制的那条会话，可以是 UUID 或会话名字。省掉它不能 fork。
 - 不给提示词时，fork 只建立副本，不开始新的一轮。
 - 提示词用 `-` 表示从标准输入读取。
 - 加上 `--image` 可以附图。
 - **使用图片时必须提供提示词。** 同一句还列出 `--output-schema`、`--output-last-message` 和 `--ephemeral`：用了这些也必须有提示词。
 
-因此非交互地 fork 并附图时，提示词和 `--image` 要一起出现。交互式的 `codex -i` 和 `codex --image` 示例以 Image inputs 页为准，那两行本身已经带了引号里的提示词。
+因此非交互地 fork 并附图时，`SESSION_ID`、提示词和 `--image` 三者要一起出现。交互式的 `codex -i` 和 `codex --image` 示例以 Image inputs 页为准，那两行本身已经带了引号里的提示词。
 
 ## 图片输入、图片生成与 Appshots 的区别
 
@@ -211,7 +211,7 @@ Codex CLI `rust-v0.179.0`（2026-12-17 发布）的 Bug Fixes 有一条 “Fix p
 
 这条修复不能外推成“所有 Linux 终端都能粘贴图片”“所有格式都能贴”或“SSH／远程会话能用本机剪贴板”。版本低于 0.179.0 时，这条 Release 也不能证明你的安装已经包含修复。
 
-社区还有一条 [issue #68885](https://github.com/openai/codex/issues/68885)（2026-12-17 UTC，北京时间 12 月 18 日）：在 WSL2 的 Windows Terminal 里，`Ctrl+V` 对纯图片粘贴没有反应，`Ctrl+Alt+V` 能附加同一张图。这是单个用户的报告，不是官方快捷键说明，也不能据此承诺某个组合键在所有终端都可用；把它当作复现条件的一条线索即可。
+社区还有一条 [issue #68885](https://github.com/openai/codex/issues/68885)（2026-12-17 UTC，北京时间 12 月 18 日）：在 WSL2 的 Windows Terminal 里，`Ctrl+V` 对纯图片粘贴没有反应，`Ctrl+Alt+V` 能附加同一张图。这条报告登记的环境是 Codex CLI `0.178.0` / Ubuntu 24.04.4 / WSL2，早于 0.179.0 的 #67665 修复；报告人自己也写明“没有捕获 Windows Terminal 的真实按键流”，只有伪终端注入打桩的隔离测试。所以它既不能验证 0.179.0 是否回归，也不是官方快捷键说明；把它当作一条复现线索即可，不要据此承诺某个组合键在所有终端都可用。
 
 ### 主干的空 bracketed paste 检测是另一条更窄的路径
 

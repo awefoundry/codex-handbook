@@ -40,7 +40,7 @@ faq:
 
 > 本文在线版：[codexguide.io/guides/codex-gpt-5-6-sol-terra-retirement](https://codexguide.io/guides/codex-gpt-5-6-sol-terra-retirement)
 
-> 核对依据：2026-12-22 打开的 [Models](https://learn.chatgpt.com/docs/models)、[Changelog](https://learn.chatgpt.com/docs/changelog)、[Model Release Notes](https://help.openai.com/en/articles/9624314-model-release-notes) 和 [Pricing](https://learn.chatgpt.com/docs/pricing)。本文只引用官方已经写明的退役日期、映射和费率，不把主干代码或个人账号测试当作发布状态证据。没有登录 ChatGPT / Codex，也没有发送模型请求。
+> 核对依据：2026-12-22 打开的 [Models](https://learn.chatgpt.com/docs/models)、[Changelog](https://learn.chatgpt.com/docs/changelog)、[Model Release Notes](https://help.openai.com/en/articles/9624314-model-release-notes) 和 [Pricing](https://learn.chatgpt.com/docs/pricing)。本文只引用官方已经写明的退役日期、映射和费率，不把主干代码或个人账号测试当作发布状态证据。没有登录 ChatGPT / Codex，也没有发送模型请求；`tested_cli_version: 0.173.0` 只对应 2026-12-04 那次 `-m` / `--model` 帮助核对。
 
 截至 2026 年 12 月 22 日，官方 Models 页写明：12 月 2 日 Codex 已对大多数用户从选择器移除 GPT-5.6 Sol 和 GPT-5.6 Terra；从 12 月 23 日起，受影响的旧线程在你下一次发送消息时会自动切换。若你仍要使用旧线程，先理解官方映射和适用范围，不要因为模型名从选择器消失就重置线程或盲改配置。
 
@@ -61,6 +61,41 @@ faq:
 - **新线程或其他客户端不可选择替换模型**：检查当前计划、客户端和工作区可用性。文档列出的映射不是对每个账号的可用性保证。
 - **API key / 自定义网关会话**：不要把 ChatGPT 登录产品的线程迁移说明直接套用到 API 账单或第三方网关。需要另外核对其模型目录和兼容性。
 
+## 怎么提前迁移：先单次验证，再改配置
+
+标题里的“提前迁移”不需要一次改完所有设置。更稳妥的顺序是先在当前客户端确认目标模型可用，再动个人配置，最后才考虑共享入口。
+
+### 第一步：确认账号与客户端
+
+1. 确认你用的是 ChatGPT 登录的 Codex。官方这段线程迁移说明针对 ChatGPT 登录的产品侧；API key 或第三方网关会话另算。
+2. 记下 `codex --version`。要换到 GPT-6.1 Terra，官方写明需要 Codex CLI 0.159.0 或更高。
+3. 先在 `/model` 里看目标模型是否出现在当前账号下。没出现就先停，不要靠改配置文件硬写模型 ID。
+
+### 第二步：用一次性会话验证，不要盲目提交请求
+
+在单次会话里显式指定目标模型，比直接改全局配置容易回退：
+
+```bash
+codex --model gpt-6.2-sol
+codex -m gpt-6.1-terra
+```
+
+非交互的官方写法是把 `-m` 放在 `exec` 之后：
+
+```bash
+codex exec -m gpt-6.2-sol "Review the current changes"
+```
+
+这几条命令每次执行都会真实发起一次模型请求，会消耗额度。先用最小、不含敏感内容的提示词跑一次，确认模型名被接受、回答正常，再决定往下走。本文没有执行这些命令，也没有发送模型请求。
+
+### 第三步：决定要不要改个人配置
+
+- 交互会话里用 `/model` 切换只影响当前会话，适合先试。
+- 确认要长期当默认，再去改个人 `config.toml` 的 `model` 字段，写法见 [Codex config.toml 深入配置](./04-Codex-config.toml深入配置-字段覆盖关系与排查方法.md)。
+- 共享 IDE、团队脚本或托管配置要改成“每台客户端都能选到”的模型：先各自确认一轮，取交集，并保留一条回退路径，比如备份原配置文件或记住原来的模型名。不要一次改到底。
+
+官方没有给出一份 5.6 专属的迁移清单，也没说这些位置都会被自动改写；上面是按官方已写明的命令和映射整理出的最小流程。
+
 ## 只读盘点旧模型引用
 
 官方 5.6 退役段落没有给出一份专属的配置迁移清单。同一页的 GPT-5.5 退役段落倒是列过“workspace defaults、saved model settings、managed configurations、custom agents、scheduled tasks 和 scripts”这些位置；那是 5.5 的清单，不是 5.6 的承诺。可以把这些位置当作盘点思路，在自己有权限的范围里搜索 `gpt-5.6-sol` 和 `gpt-5.6-terra`，但这只是风险盘点，不表示这些位置都将被自动改写：
@@ -74,13 +109,14 @@ faq:
 
 ## 用无副作用方法检查 CLI 配置
 
-若要定位文本引用，可先在本地对自己有权限的目录做只读搜索，例如：
+若要定位文本引用，可先在本地对自己有权限的目录做只读搜索。用 `-l` 只列文件名，不要用 `-n` 把命中行打出来；再用 `--glob` 把范围压到配置和脚本后缀：
 
 ```bash
-rg -n --hidden --glob '!**/.git/**' 'gpt-5\.6-(sol|terra)' "$HOME/.codex" ./\.codex ./scripts
+rg -l --glob '*.toml' --glob '*.json' --glob '*.yaml' --glob '*.yml' --glob '*.sh' --glob '*.py' \
+  'gpt-5\.6-(sol|terra)' "$HOME/.codex" ./\.codex ./scripts
 ```
 
-此命令只搜索文件，不改配置也不发起请求。按实际目录调整参数；若项目目录含有共享或敏感配置，不要导出或粘贴命中内容。找不到不代表云端保存设置里没有旧模型。
+`~/.codex` 里还有历史会话和 `auth.json` 一类文件，直接递归打印命中行会把它们的内容带进终端或日志，所以这里只输出路径。命令不改配置也不发起请求；这条命令的形态在一份含合成密钥的临时目录上试过，输出只有文件路径，不含命中行。按实际目录调整参数；若项目目录含有共享或敏感配置，不要导出或粘贴命中内容。找不到不代表云端保存设置里没有旧模型。
 
 如果发现显式设置，先核实它属于哪种入口和谁维护，再查看当前模型选择器或官方 Models 页面确认可用替代项。替换关系只能按官方写明的 Sol/Terra 对应关系理解；对不同账号、Enterprise / Edu 管理策略和自定义 provider，不要假设目标项一定可用。`model` 字段与 profile 的写法见 [Codex config.toml 深入配置](./04-Codex-config.toml深入配置-字段覆盖关系与排查方法.md)。
 
@@ -108,7 +144,7 @@ rg -n --hidden --glob '!**/.git/**' 'gpt-5\.6-(sol|terra)' "$HOME/.codex" ./\.co
 
 ### 12 月 22 日还能继续发旧线程吗？
 
-官方 Models 页的表述是从 12 月 23 日起，在受影响线程里下一次发消息时自动切换。本文没有登录或检查任何账号的线程状态，不能替你判断一个具体线程是否属于受影响对象。
+可以。官方 Models 页写的是从 12 月 23 日起才在受影响线程的下一次发消息时自动切换，所以 12 月 22 日仍能继续往这些线程发消息；跨到 12 月 23 日之后的那一次发送才会按映射换模型。本文没有登录或检查任何账号的线程状态，不能替你判断一个具体线程是否属于受影响对象。
 
 ### 需要在今天提前改掉所有配置吗？
 
