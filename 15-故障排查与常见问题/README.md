@@ -14,6 +14,7 @@
 
 ## 已收入文章
 
+- [Codex CLI 模型列表少了一部分？主干预览如何识别旧本地 daemon](./09-Codex-CLI模型列表不全-核对本地守护进程与客户端版本.md)（PR #69961 合入主干；只核对源码差异与回归测试，未连接真实 daemon）
 - [Codex 模型容量不足（at capacity）错误为什么少了：团队公布的 10-15 至 11-12 趋势图怎么读，遇到时还要怎么排查](./01-Codex模型容量不足与额度重置排查.md)
 - [Codex 桌面端占满磁盘怎么办：排查 Crashpad 崩溃转储，并安全清理 worktree 与会话数据](./02-Codex桌面端占满磁盘-Crashpad崩溃转储排查与清理.md)
 - [Codex 一直 Reconnecting 怎么办：用服务状态、短任务和日志定位断线](./03-Codex一直Reconnecting-stream-disconnected排查.md)
