@@ -53,7 +53,7 @@
 - [Codex 桌面端项目怎么用：ChatGPT 项目和本地项目的区别，一个项目接多个文件夹、锁定对话与 Quick chat](./35-Codex桌面端项目-ChatGPT项目与本地项目-多文件夹锁定对话与Quick-chat.md)（按 Projects and chats 整理。Linux 上 `codex-cli 0.172.0` 核对了 `--cd` / `-C`。没有打开桌面应用，没有配图）
 - [Codex 用 Sites 做网站并发布：一句话描述需求，先存版本再上线，设置谁能访问，托管怎么计费](./36-Codex用Sites做网站并发布-描述需求保存版本设置访问权限与托管计费.md)（按 Sites 一组官方文档和帮助中心整理。没有登录，没有创建站点，没有配图）
 - [Codex 浏览器批注 API：用 oai-annotation 属性让网页里的卡片、文字和 canvas 对象能被精确批注，并带上额外上下文](./38-Codex浏览器批注API-用oai-annotation属性让网页元素可被精确批注.md)（按 Annotations Extensibility、Browser 的 Comment on the page 和 DevDay 2026 的 Website annotations 整理。没有登录桌面端，没有配图）
-- [Codex 图片输入：截图和设计稿怎么发给 Codex，App、IDE 按住 Shift 拖入，CLI 用 codex -i 一次传多张，提示词怎么围绕图片写](./39-Codex图片输入-截图和设计稿怎么发给Codex-codex-i与按住Shift拖入.md)（2026-11-28。按 Image inputs、Prompting、Developer commands 和 Appshots 整理。没有打开桌面端或 IDE，没有配图）
+- [Codex 图片输入：截图和设计稿怎么发给 Codex，App、IDE 按住 Shift 拖入，CLI 用 codex -i 一次传多张，提示词怎么围绕图片写](./39-Codex图片输入-截图和设计稿怎么发给Codex-codex-i与按住Shift拖入.md)（2026-11-28。2026-12-22 补粘贴排查分支：按 0.179.0 Release 的 WSL PNG-only 修复和 PR #69728 的主干空 bracketed paste 检测核对，保留原网址与 SEO 字段。没有在 WSL 或多终端复现粘贴）
 - [Codex Micro 怎么用：连上 ChatGPT 桌面端，用 Agent Keys 查看和切换对话，自定义 Command Keys、旋钮和摇杆，常见连接问题怎么排](./40-Codex-Micro怎么用-连接桌面端Agent-Keys切换对话与自定义Command-Keys.md)（按 Codex Micro 功能页整理。没有这块硬件，没有打开桌面应用，没有新增图片）
 - [Codex Cloud 里预览应用和 SSH 连进云端 VM：HTTP Previews 私有链接、Desktop 查看浏览器，以及 Set up SSH 怎么配](./41-Codex-Cloud里预览应用与SSH连接-HTTP-Previews-Desktop查看器与Set-up-SSH.md)（2026-12-01。按 Cloud environments、Browser 的云端小节和 Codex Cloud 概览整理。没有登录 Codex Cloud，没有打开桌面端，没有新增图片）
 - [Codex CLI 0.173.0：同步 Hook 失败可拦下工具调用，MCP 连接默认共享，管理员能禁用守护进程更新](./42-Codex-CLI-0.173-Hook失败可拦下工具-MCP连接默认共享与管理员禁用守护进程更新.md)（依据更新日志 2026-12-02 和 GitHub Release rust-v0.173.0。Linux 上未登录的 `codex-cli 0.173.0` 核对了 `codex --version`、`codex features list` 和 `codex features disable daemon_updates`。没有打开 TUI，没有在会话里验证 Hook 或 MCP 共享，没有新增图片）
@@ -68,6 +68,7 @@
 
 - [Codex Code Mode 工具目录怎么控制体积？主干复用命名空间说明并保留兼容分支](./56-Codex-Code-Mode工具目录命名空间说明去重.md)
 - [Codex CLI 0.180.0-alpha.13 是什么版本？先看预发行标记和安装渠道，再决定是否测试](./57-Codex-CLI-0.180.0-alpha.13预发行版核对与测试.md)
+- [Codex 本地 TUI 如何安全引用 Cloud 任务：检查设备选择记录与同一账号和工作区](./58-Codex-CLI本地对话提及Cloud任务与读取历史的授权边界.md)
 - [Skydive 怎么用：在 Mac 上用语音或文字控制应用，并在动作进行时接管和纠偏](./47-Skydive怎么用-Mac桌面端语音文字控制应用并实时接管.md)（2026-12-15 按 OpenAI Skydive 文档整理。没有登录桌面端，没有实际操作，没有新增图片）
 - [Windows 用 Codex CLI 打开 Cloud 对话：在实验性 /agents 入口选任务，并用 $ 区分三类 Skills](./48-Codex-CLI-Windows用agents打开Cloud对话并选择Skills.md)（Windows Cloud 账号与 TUI 待实测）
 - [Codex CLI 0.178 的 exec --json 怎么接：区分工具事件、warning 和失败，不把中间输出当最终结果](./49-Codex-CLI-0.178-exec-JSONL工具事件警告与失败怎么区分.md)（已用合成 JSONL 检查解析与退出逻辑）

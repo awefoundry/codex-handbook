@@ -14,6 +14,7 @@
 
 ## 已收入文章
 
+- [Codex 接入 Supabase MCP：限定开发项目并核对只读工具白名单](./50-Codex接入Supabase-MCP限定开发项目只读核对表与迁移记录.md)（第三方 Supabase MCP 与官方插件目录条目；本地 0.179.0 只核对配置登记与撤销，真实 OAuth 与工具筛选待实测）
 - [Codex 插件怎么核查？从来源、权限和更新记录评估第三方插件](./49-Codex插件目录第三方来源权限与安装核查.md)
 - [Codex App Server 查询完整 MCP 状态：何时复用线程连接](./48-Codex-App-Server查询完整MCP状态-线程连接复用与stdio启动核对.md)
 - [Codex MCP 入门：分清服务器登记和工具加载，用白名单限制会话能力](./01-Codex-MCP入门-config与mcp-login.md)
