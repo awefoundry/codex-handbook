@@ -2,8 +2,8 @@
 id: codex-security-cli
 title: "Codex Security CLI 上手：在本地扫描仓库漏洞，核对默认模型与推理强度，再接进 CI"
 seo_title: "Codex Security CLI 上手：核对默认模型后再接进 CI"
-description: "Codex Security CLI 0.12.0 曾把新扫描默认改成 gpt-6.1-sol 和 high，0.12.1 又改回 gpt-5.6-sol 和 xhigh。本文按 Release 和官方文档说明怎么核对并固定这两项，并保留 0.6.0 的安装与 dry-run 记录。"
-lede: "想固定扫描用的模型和推理强度，就在命令或 Action 里写上 --model 和 --effort。不要依赖会随小版本变化的默认值。"
+description: "Codex Security CLI 0.16.0 把 optimize-container 转为正式命令，并更新凭据告警、patch/verify-fix 模型选择和 CI 参数。本文按官方 Release 与同版本 CLI 文档核对升级影响、适用范围和验证边界，并保留 0.12.x 的核对记录。"
+lede: "想固定扫描用的模型和推理强度，就在命令或 Action 里写上 --model 和 --effort。升级到 0.16.0 时，先删掉 optimize-container 的旧实验参数，再核对 CI 写法。"
 url: /guides/codex-security-cli
 status: published
 section: guides
@@ -17,14 +17,20 @@ order: 2
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-25
-date_modified: 2026-12-04
-verified_on: 2026-12-04
-models: [gpt-5.6-sol, gpt-6.1-sol]
-official_ref: https://learn.chatgpt.com/docs/security/cli
-keywords: [Codex Security CLI, codex-security 0.12, Codex Security 默认模型, cs exploitability, Codex Security GitHub Actions]
+date_modified: 2026-12-23
+verified_on: 2026-12-23
+models: [gpt-5.6-sol, gpt-6.1-sol, gpt-6.2-astra, gpt-6-sol]
+official_ref: https://github.com/openai/codex-security/releases/tag/npm-v0.16.0
+keywords: [Codex Security CLI, Codex Security 0.16.0, cs optimize-container, SECURITY.md 凭据告警, Codex Security 默认模型, cs exploitability, Codex Security GitHub Actions]
 related: [codex-security-plugin, codex-security-gitlab-ci, codex-daybreak-blue, codex-gpt-5-6-sol-terra-retirement, codex-github-issue-to-pr, config-toml-guide]
 howto: true
 faq:
+  - q: 0.16.0 里 optimize-container 的旧命令为什么不能直接用？
+    a: npm-v0.16.0 的 Release 写，--plan、--demo、--skill 调用要删掉 --experimental；旧语法会以退出码 2 退出。例如 cs optimize-container --experimental --plan plan.json 改为 cs optimize-container --plan plan.json。本文没有安装 0.16.0 复现这个退出码。
+  - q: 0.16.0 之后 patch 和 multi-pass 默认用什么模型？
+    a: 同版本 CLI 文档写，Standard 模式的 patch 与 scan --patch 的 patch 步骤优先 gpt-6.2-astra，CLI 无法确认登录或 API 项目的访问时保留配置模型，默认 gpt-5.6-sol。multi-pass CLI patch 默认所有角色 gpt-6-sol，可用 --model 或 --solver-model、--reviewer-model、--judge-model 覆盖。选模型不授予访问权限。
+  - q: 怎么跳过已知格式 API key 和 token 的独立告警？
+    a: 在仓库根 SECURITY.md 写一行 Skip standalone findings for known-format API keys and tokens.，标准、深度和 diff 扫描就会跳过这类独立告警。密码、自定义凭证和运行时泄漏仍在范围内；组件想重新纳入，可在组件自己的 SECURITY.md 写 Report standalone findings for known-format API keys and tokens。diff 扫描读取 base commit 的策略。
   - q: 0.12.1 的新扫描默认模型和推理强度是什么？
     a: npm-v0.12.1 的 Release 写新扫描再次默认 gpt-5.6-sol 和 xhigh。2026-12-04 的 CLI reference 同样写默认模型 gpt-5.6-sol、默认推理强度 xhigh。同一天未登录的 info --json 和一次 dry-run 也打印这两个值。0.12.0 曾经默认 gpt-6.1-sol 和 high。
   - q: 怎么把默认值固定成 0.12.0 的设置？
@@ -39,9 +45,79 @@ faq:
 
 > 本文在线版：[codexguide.io/guides/codex-security-cli](https://codexguide.io/guides/codex-security-cli)
 
-> 核对依据：2026-12-04 打开的 [Codex Security](https://learn.chatgpt.com/docs/security)、[CLI quickstart](https://learn.chatgpt.com/docs/security/cli)、[CLI reference](https://learn.chatgpt.com/docs/security/cli/reference)、[GitHub Actions](https://learn.chatgpt.com/docs/security/cli/ci/github)、[CLI FAQ](https://learn.chatgpt.com/docs/security/cli/faq)。Release 通过 GitHub API 阅读：[npm-v0.12.0](https://github.com/openai/codex-security/releases/tag/npm-v0.12.0)（2026-12-03T00:52:55Z）、[npm-v0.12.1](https://github.com/openai/codex-security/releases/tag/npm-v0.12.1)（2026-12-03T06:46:54Z）、[action-v0.12.1](https://github.com/openai/codex-security/releases/tag/action-v0.12.1)（2026-12-03T06:51:19Z）。同一天 `npm view @openai/codex-security version` 为 `0.12.1`（该版本 `time` 为 `2026-12-03T06:46:03.660Z`）。Linux、Node.js v22.23.5、Python 3.12.3、独立 `HOME` 与 `CODEX_HOME`、未登录，用 `npm install --ignore-scripts` 把 `@openai/codex-security@0.12.1` 装进临时目录。跑了 `--version`、`info --json`、`--help`、`scan --help`、`scans show --help`，以及一个只有一次提交的演示仓库上的 `--dry-run`。没有登录，没有发起扫描，没有漏洞结果，没有新增图片。0.6.0 的输出仍标明是 2026-10-25 的记录。
+> 2026-12-23 更新：按 [npm-v0.16.0 Release](https://github.com/openai/codex-security/releases/tag/npm-v0.16.0) 和同 tag 的 [CLI 文档](https://github.com/openai/codex-security/blob/npm-v0.16.0/sdk/typescript/docs/cli.md) 补充了 0.16.0 的变化。本文没有安装或运行 0.16.0，没有发起扫描；下文带 2026-12-04、2026-10-25 日期的安装、帮助和 dry-run 输出都是历史核对记录，不是 0.16.0 的实测结果。
 
-## 先说结论：这次更新改了什么、谁要重新核对 CI
+> 历史核对依据（2026-12-04）：打开了 [Codex Security](https://learn.chatgpt.com/docs/security)、[CLI quickstart](https://learn.chatgpt.com/docs/security/cli)、[CLI reference](https://learn.chatgpt.com/docs/security/cli/reference)、[GitHub Actions](https://learn.chatgpt.com/docs/security/cli/ci/github)、[CLI FAQ](https://learn.chatgpt.com/docs/security/cli/faq)。Release 通过 GitHub API 阅读：[npm-v0.12.0](https://github.com/openai/codex-security/releases/tag/npm-v0.12.0)（2026-12-03T00:52:55Z）、[npm-v0.12.1](https://github.com/openai/codex-security/releases/tag/npm-v0.12.1)（2026-12-03T06:46:54Z）、[action-v0.12.1](https://github.com/openai/codex-security/releases/tag/action-v0.12.1)（2026-12-03T06:51:19Z）。同一天 `npm view @openai/codex-security version` 为 `0.12.1`（该版本 `time` 为 `2026-12-03T06:46:03.660Z`）。Linux、Node.js v22.23.5、Python 3.12.3、独立 `HOME` 与 `CODEX_HOME`、未登录，用 `npm install --ignore-scripts` 把 `@openai/codex-security@0.12.1` 装进临时目录。跑了 `--version`、`info --json`、`--help`、`scan --help`、`scans show --help`，以及一个只有一次提交的演示仓库上的 `--dry-run`。没有登录，没有发起扫描，没有漏洞结果，没有新增图片。0.6.0 的输出仍标明是 2026-10-25 的记录。
+
+## 2026-12-23 核对：0.16.0 改了什么
+
+2026-12-22 18:38:36 UTC（北京时间 12-23 02:38:36），openai/codex-security 发布 [npm-v0.16.0](https://github.com/openai/codex-security/releases/tag/npm-v0.16.0)，GitHub Release 标记为正式版（`prerelease=false`）。本节按该 Release 和同 tag 的 CLI 文档整理；命令行为以官方文档为准，不是本文实测。
+
+先在 Codex 里交互式看结果，见 [Codex Security 插件](https://codexguide.io/guides/codex-security-plugin)；要把扫描接进流水线，可以先看 [Codex Security 接入 GitLab CI/CD](https://codexguide.io/guides/codex-security-gitlab-ci)。
+
+### optimize-container 成为正式命令
+
+Release 写 `cs optimize-container` 现在是普通 CLI 命令，并支持比较一起部署的多个服务、测试批处理任务和估算跨主机存储。旧语法里的 `--experimental` 要删掉：
+
+| 0.15.1 旧写法 | 0.16.0 新写法 |
+|---|---|
+| `cs optimize-container --experimental --plan plan.json` | `cs optimize-container --plan plan.json` |
+
+Release 说旧语法会以退出码 2 退出。本文没有安装 0.16.0，也没有复现这条退出码。
+
+同版本 CLI 文档列出三个入口：`--skill` 打印工作流；`--demo` 在可丢弃的 Linux Docker daemon 上跑合成的 orders 示例（可能下载固定的基础镜像）；`--plan plan.json` 比较你信任的镜像。`--demo` 和 `--plan` 都使用当前 Docker context，并在 stdout 返回 JSON 报告；运行前先检查 context、镜像、probe 和 plan。按文档，这个命令本身不启动模型、不改你的应用、不部署到生产，也不扫描漏洞；模型提出 Dockerfile 和测试，由可信的人或 harness 审查并构建。
+
+计划里的约束也值得先看：
+
+- 默认计划测试一个服务；短生命周期 CLI 或批处理任务用 `"mode": "command"`。
+- app 和 dev 两个镜像都要通过 workload；每个 `checks` 结果必须是布尔 `true`，确定性的字符串放到 `observations`。有状态计划需要 `stateRead` 和 `stateWrite` 检查。
+- 默认选择要求 app 镜像变小，并且不增加合并后的 app+dev 存储（共享层只算一次），也不增加含一次更新的生产字节成本。任一成本未知都会阻止选择。
+- 没有合格组合时退出 1；可以查兼容候选上的 `savings.blockers`。完整的 plan 示例和 probe 规则用 `--skill` 查看。
+
+Docker 要安装在当前 checkout 和 plan 目录之外；文档写 CLI 会在启动 Docker 前过滤仓库控制的 PATH 项。
+
+### SECURITY.md 跳过已知格式凭据的独立告警
+
+Release 写标准扫描、深度扫描和 diff 扫描都能通过 `SECURITY.md` 跳过“已知格式 API key 和 token”的独立告警。做法是在仓库根 `SECURITY.md` 加一行：
+
+> Skip standalone findings for known-format API keys and tokens.
+
+CLI 文档补充了范围：密码、自定义凭证，以及服务器把 token 发给浏览器这类运行时泄漏仍在扫描范围内。某个组件想重新纳入，在该组件自己的 `SECURITY.md` 写 “Report standalone findings for known-format API keys and tokens”。diff 扫描读取 base commit 的根策略和嵌套策略，被删除的文件也包含在内；对 `SECURITY.md` 的修改要进了 base 才生效。
+
+单次扫描可以用 `--scan-prompt-file` 覆盖策略；项目配置用 `scan.instructions_file`，SDK 用 `scanPrompt` 或 `scanPromptFile`。凭据告警和真实秘密有关：如果扫描发现了凭据，先与仓库所有者确认处置，不要把含秘密的源码片段或 diff 贴到工单和聊天里。
+
+### patch、verify-fix、validate 与 multi-pass 的模型选择
+
+Release 写本地 `patch`、`verify-fix`、`validate` 在 Daybreak Blue 可用时优先使用它；想走标准防护可以传 `--codex daybreak=false`。同版本 CLI 文档把 Standard 模式的细节写成：`patch` 和 `scan --patch` 的 patch 步骤优先 `gpt-6.2-astra`，如果 CLI 无法确认当前登录或 API 项目具备对应访问，就保留配置的模型（默认 `gpt-5.6-sol`），并把模型、effort 和原因打印到 stderr。
+
+扫描默认值没有跟着 patch 一起换成 Astra。同版本文档的 Runtime configuration 一节仍写：扫描使用隔离的 Codex 配置，默认模型 `gpt-5.6-sol`、默认 effort `xhigh`。这是 0.16.0 文档的说法，本文没有跑 0.16.0 的 `info --json` 或 dry-run 去复现。
+
+multi-pass CLI patch 默认所有角色都用 `gpt-6-sol`。用 `--model` 指定整次运行的模型，或用 `--solver-model`、`--reviewer-model`、`--judge-model` 分角色覆盖；改动某个角色的模型会开始一个新的 checkpoint。`scan --patch` 继续沿用扫描的 Cyber access program；选模型不授予 Daybreak 访问权限，API key 仍要满足获批组织和项目的条件。模型访问和申请见 [Codex Daybreak Blue 怎么用](https://codexguide.io/guides/codex-daybreak-blue)。
+
+### CI 参数和 dry-run 写法
+
+Release 给扫描 runner 列出了这些变化：
+
+- 在 patching、fix verification、发布和 validation provider submission 中，`--scan latest` 只在当前 worktree 里选最近一次完成的扫描；要选别的 checkout 或其他来源，传明确的 scan ID。`--history --scan latest` 仍跨 linked worktree。
+- 布尔参数用 `--dry-run=false`、`--mock=false`、`--create-pr=false`、`--external-sandbox=false`，不要写成 `--dry-run false` 这种空格分隔形式。CLI 文档写：参数后面另跟一个 `true` 或 `false` 会被拒绝；同一个命令里出现冲突的 `--scan` 或布尔值，会在开始工作前停止。
+- `--dry-run` 仍然要求把输出目录放在被扫描仓库和 Git 工作区之外。
+
+### 另外两项变化和升级前检查
+
+同版本 Release 还写了：标准扫描对明确审查过的文件只计一次；扫描比较只有在原发现的每个位置都有记录在案的修复、且审查覆盖了所有受影响位置时，才把发现标为 `resolved`。Cloud 发布可以用 `--import-id` 预览和发布已保存的扫描器导入，不需要原始导出文件；Cloud 端新增接受 CrowdStrike Falcon Cloud Security 4.x IaC 和 Tenable One Code Repository 的发现。这些是 Release 摘要，本文没有核对云端账户里的表现，也不把它们和本地 CLI 扫描混为一谈。
+
+升级前可以按这个顺序核对：
+
+1. 记录当前版本：`codex-security --version` 或 `cs --version`，并用 `info --json` 看包、插件、运行时和模型信息。下文的 0.12.1 输出是历史记录，不要当成 0.16.0 的输出。
+2. 如果脚本或 CI 用了 `optimize-container --experimental`，按上表去掉旧参数；如果用了 `--dry-run false` 这类布尔写法，改成 `--dry-run=false`。
+3. 如果管道依赖 `--scan latest` 跨 checkout 选扫描，改成明确的 scan ID。
+4. 如果有本地 `patch`、`verify-fix` 或 multi-pass 任务，核对新默认模型有没有改变成本或访问条件；需要固定时显式写 `--model` 和分角色参数。
+5. 新增的 `SECURITY.md` 例外只用于确实由其他扫描器负责的已知格式凭据；不要用它关掉密码、自定义凭证和运行时泄漏告警。
+6. 在没有敏感数据和真实密钥的临时仓库里核对帮助与 `--dry-run`，确认输出后再用于真实仓库。如果没有条件另装 0.16.0，就继续使用现有版本，并记录已知差异。
+
+## 0.12.x 回顾：2026-12-03 的默认值改动（历史记录）
+
+这一节是 2026-12-04 的核对记录，针对 0.12.0 和 0.12.1；0.16.0 的现行变化见上一节。
 
 2026-12-03 连续发布了两版，默认值改了两次：
 
@@ -116,6 +192,8 @@ reasoningEffort: xhigh
 0.12.1 的 `--help` 把 `cs` 标成别名。列出的扫描和结果命令包括 `scan`、`policy`、`validate`、`patch`、`verify-fix`、`scans`、`findings`、`classify-severity`、`dedupe`、`suggest-owners`、`import`、`publish`、`export`、`bulk-scan`、`scan-components`、`install-hook`。`exploitability` 默认不在这份列表里，见后面的实验功能一节。
 
 ## 默认模型与推理强度怎么核对和固定
+
+这一节是 2026-12-04 的核对记录。2026-12-23 查看 0.16.0 的 CLI 文档时，Runtime configuration 仍写扫描默认模型 `gpt-5.6-sol`、默认 effort `xhigh`；patch 步骤的默认值另有变化，见前面 0.16.0 一节。本文没有运行 0.16.0 的 `info --json` 或 dry-run 核对。
 
 三处在 2026-12-04 说的是同一组 0.12.1 默认值：
 
@@ -288,6 +366,8 @@ export CODEX_SECURITY_ENABLE_DEPENDENCY_EXPLOITABILITY=1
 
 ## 接进 GitHub Actions
 
+这一节是 2026-12-04 的核对记录，讲的是 0.12.1 时的 Action 示例和输入名；本文没有核对 0.16.0 对应的 Action 版本或文档示例。升级后先按文首 0.16.0 一节核对现有工作流，再决定是否修改 Action。
+
 2026-12-04 打开的 GitHub Actions 页，示例仍然钉在 **action-v0.9.1**，不是 action-v0.12.1。每周扫描默认分支的扫描步骤按该页原文：
 
 ```yaml
@@ -351,7 +431,7 @@ CLI 和 SDK 扫描使用本机操作系统权限。扫描 profile 允许读本�
 
 0.12.0 另外写了可以用 `cs publish findings` 导入 Tenzai Test 导出，并在本地工作台保留它的身份和运行证据。本文没有样例文件，没有执行导入。同一版还移除了内置的 `cheaperinference` 预设；要换提供商就另选模型和配置。
 
-## 推荐的上手顺序
+## 2026-12-04 的推荐上手顺序（历史记录）
 
 1. 确认 Node.js 和 Python 版本，安装后跑 `codex-security --version` 和 `info --json`，看 `model` 和 `reasoningEffort`。
 2. 需要固定时加上 `--model` 和 `--effort`，先 `--dry-run`。
@@ -361,6 +441,8 @@ CLI 和 SDK 扫描使用本机操作系统权限。扫描 profile 允许读本�
 
 ## 参考资料
 
+- [npm-v0.16.0](https://github.com/openai/codex-security/releases/tag/npm-v0.16.0)
+- [Codex Security CLI 文档（npm-v0.16.0）](https://github.com/openai/codex-security/blob/npm-v0.16.0/sdk/typescript/docs/cli.md)
 - [Codex Security 总览](https://learn.chatgpt.com/docs/security)
 - [Codex Security CLI](https://learn.chatgpt.com/docs/security/cli)
 - [CLI reference](https://learn.chatgpt.com/docs/security/cli/reference)

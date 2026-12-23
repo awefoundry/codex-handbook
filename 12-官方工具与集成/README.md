@@ -67,8 +67,9 @@
 ## 待上线文章
 
 - [Codex Code Mode 工具目录怎么控制体积？主干复用命名空间说明并保留兼容分支](./56-Codex-Code-Mode工具目录命名空间说明去重.md)
-- [Codex CLI 0.180.0-alpha.13 是什么版本？先看预发行标记和安装渠道，再决定是否测试](./57-Codex-CLI-0.180.0-alpha.13预发行版核对与测试.md)
+- [Codex CLI 0.181.0-alpha.3 预发行版怎么核对：先确认渠道、版本标记与回退条件](./57-Codex-CLI-0.180.0-alpha.13预发行版核对与测试.md)（2026-12-23 按 rust-v0.181.0-alpha.3 与稳定版 rust-v0.180.0 的 Release 更新；Release 正文无功能说明，未安装 alpha）
 - [Codex 本地 TUI 如何安全引用 Cloud 任务：检查设备选择记录与同一账号和工作区](./58-Codex-CLI本地对话提及Cloud任务与读取历史的授权边界.md)
+- [GPT-Ada 与 OpenAI Voyager 是什么：合作准入、Codex 使用边界与官方披露范围](./59-GPT-Ada与Codex-Voyager漏洞研究流程与准入.md)（2026-12-21 官方介绍页；常青解释文，官方未披露的准入与公开调用信息按未确认处理，未实测）
 - [Skydive 怎么用：在 Mac 上用语音或文字控制应用，并在动作进行时接管和纠偏](./47-Skydive怎么用-Mac桌面端语音文字控制应用并实时接管.md)（2026-12-15 按 OpenAI Skydive 文档整理。没有登录桌面端，没有实际操作，没有新增图片）
 - [Windows 用 Codex CLI 打开 Cloud 对话：在实验性 /agents 入口选任务，并用 $ 区分三类 Skills](./48-Codex-CLI-Windows用agents打开Cloud对话并选择Skills.md)（Windows Cloud 账号与 TUI 待实测）
 - [Codex CLI 0.178 的 exec --json 怎么接：区分工具事件、warning 和失败，不把中间输出当最终结果](./49-Codex-CLI-0.178-exec-JSONL工具事件警告与失败怎么区分.md)（已用合成 JSONL 检查解析与退出逻辑）
