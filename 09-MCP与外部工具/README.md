@@ -14,6 +14,7 @@
 
 ## 已收入文章
 
+- [Codex Daybreak API Key 插件更新了什么：分清仓库合并、目录可用性与授权边界](./51-Codex-Daybreak-API-Key插件安装与安全扫描.md)（2026-12-23 核对 openai/plugins PR #505 已合并、#506 仍 open、API-key 市场文件与 defense-factory 0.1.97 清单；线上目录同步与实际安装未确认，未实测）
 - [Codex 接入 Supabase MCP：限定开发项目并核对只读工具白名单](./50-Codex接入Supabase-MCP限定开发项目只读核对表与迁移记录.md)（第三方 Supabase MCP 与官方插件目录条目；本地 0.179.0 只核对配置登记与撤销，真实 OAuth 与工具筛选待实测）
 - [Codex 插件怎么核查？从来源、权限和更新记录评估第三方插件](./49-Codex插件目录第三方来源权限与安装核查.md)
 - [Codex App Server 查询完整 MCP 状态：何时复用线程连接](./48-Codex-App-Server查询完整MCP状态-线程连接复用与stdio启动核对.md)
