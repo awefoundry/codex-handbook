@@ -42,7 +42,7 @@
 - [Codex 与 dot 连接多台电脑：指定在哪台电脑上跑本地 Codex 任务](./24-Codex与dot-连接多台电脑-指定电脑运行本地Codex任务.md)
 - [Codex CLI 0.169.0：侧边对话多标签页、任务搜索、折叠回合详情，以及在终端连接 Cloud](./25-Codex-CLI-0.169-侧边对话标签页任务搜索与终端Cloud连接.md)
 - [Codex 在 Cloudflare Durable Objects 上跑：用 ContainerHarness 保持和本机一样的 CLI，会话写进对象存储](./26-Codex在Cloudflare-Durable-Objects上运行-ContainerHarness与会话持久化.md)（Cloudflare 的实验能力，不是 OpenAI 托管的 Codex Cloud）
-- [Codex 终端工作区：0.171 起默认开启，侧栏能预览文档和图片、打开子代理记录，并排 side chat 与多标签页照常用](./27-Codex终端工作区-并排side-chat多标签页与重启后恢复.md)
+- [Codex 终端工作区：侧栏文件链接、并排 side chat 与多标签页的当前边界](./27-Codex终端工作区-并排side-chat多标签页与重启后恢复.md)（2026-12-24 按 rust-v0.180.0 与 PR #68566/#68986/#68987 更新 split view 文件链接、pane-local、按文件类型分流和 WSL/无桌面边界；0.180.0 的 TUI 未实测，保留原 URL 与 SEO 字段）
 - [Codex 给 dot 设自定义指令：和 ChatGPT 自定义指令分开，还能用自定义规则决定哪些事要先问你](./28-Codex给dot设自定义指令与自定义规则.md)
 - [Codex CLI 0.170.0：终端实时语音用上 WebRTC，同名 MCP 可按环境分开，Cloud 断线会自动重连](./29-Codex-CLI-0.170-TUI实时语音-同名MCP与Cloud重连.md)
 - [Codex CLI 0.171.0：GPT-6.2 Sol 成为默认模型，终端工作区默认开启，codex exec 也能用 --remote 连已有 app server](./30-Codex-CLI-0.171-默认GPT-6.2-Sol-终端工作区默认开启与exec-remote.md)
@@ -66,6 +66,8 @@
 
 ## 待上线文章
 
+- [Codex CLI 怎么控制 service tier 和 Memories：--service-tier、--read-memories 与适用边界](./60-Codex-CLI-0.180-service-tier与read-memories-本地exec和review边界.md)（按 rust-v0.180.0 Release、PR #68914/#68947 与 0.180.0 帮助核对；本地核对 exec/review/fork/resume 帮助与拒绝信息，未登录、未发模型请求）
+- [Codex Python SDK 结构化输出：主分支新增的 output_type、Pydantic 本地校验与失败处理](./61-Codex-Python-SDK-0.180-Pydantic结构化输出-output-type与校验.md)（按已合并 PR #70259 与官方 README/API 参考；截至 2026-12-24 PyPI 0.180.0 的 wheel 不含此参数，未安装或运行）
 - [Codex Code Mode 工具目录怎么控制体积？主干复用命名空间说明并保留兼容分支](./56-Codex-Code-Mode工具目录命名空间说明去重.md)
 - [Codex CLI 0.181.0-alpha.3 预发行版怎么核对：先确认渠道、版本标记与回退条件](./57-Codex-CLI-0.180.0-alpha.13预发行版核对与测试.md)（2026-12-23 按 rust-v0.181.0-alpha.3 与稳定版 rust-v0.180.0 的 Release 更新；Release 正文无功能说明，未安装 alpha）
 - [Codex 本地 TUI 如何安全引用 Cloud 任务：检查设备选择记录与同一账号和工作区](./58-Codex-CLI本地对话提及Cloud任务与读取历史的授权边界.md)

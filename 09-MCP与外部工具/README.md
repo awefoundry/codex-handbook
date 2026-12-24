@@ -14,6 +14,7 @@
 
 ## 已收入文章
 
+- [Codex 接入 AWS Knowledge MCP：远程官方文档、区域可用性与无密钥只读核验](./52-Codex接入AWS-Knowledge-MCP-远程官方文档与区域可用性核验.md)（第三方 AWS 官方开源项目 awslabs/mcp，Apache-2.0，远程 Streamable HTTP，无认证但有限流；本地 0.180.0 只核对 mcp add/list/get 登记，直连 HTTP 核对 initialize、tools/list、一次搜索和一次读取，登录态会话内调用待实测）
 - [Codex Daybreak API Key 插件更新了什么：分清仓库合并、目录可用性与授权边界](./51-Codex-Daybreak-API-Key插件安装与安全扫描.md)（2026-12-23 核对 openai/plugins PR #505 已合并、#506 仍 open、API-key 市场文件与 defense-factory 0.1.97 清单；线上目录同步与实际安装未确认，未实测）
 - [Codex 接入 Supabase MCP：限定开发项目并核对只读工具白名单](./50-Codex接入Supabase-MCP限定开发项目只读核对表与迁移记录.md)（第三方 Supabase MCP 与官方插件目录条目；本地 0.179.0 只核对配置登记与撤销，真实 OAuth 与工具筛选待实测）
 - [Codex 插件怎么核查？从来源、权限和更新记录评估第三方插件](./49-Codex插件目录第三方来源权限与安装核查.md)
