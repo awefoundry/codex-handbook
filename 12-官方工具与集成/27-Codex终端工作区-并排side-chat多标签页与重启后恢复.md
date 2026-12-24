@@ -2,8 +2,8 @@
 id: codex-terminal-workspace-side-chat
 title: Codex 终端工作区：0.171 起默认开启，侧栏能预览文档和图片、打开子代理记录，并排 side chat 与多标签页照常用
 seo_title: Codex 终端工作区：默认开启、文档与图片预览、子代理记录
-description: Codex CLI 0.171.0 起终端工作区默认开启：主对话旁可以搜索预览文档、预览图片、打开子代理记录，并排 side chat、多标签页和重启后恢复照常可用。本文按 0.171.0 发布说明和官方命令文档更新开启与关闭方式、侧栏用法和常见问题。
-lede: 0.171.0 起工作区默认开着。不想用就把它设成 false。侧栏新增的是可搜索的文档预览、图片预览和子代理记录；本文没有进入 TUI。
+description: Codex CLI 0.180.0 让 TUI 转录里的文件链接在左右两个 chat 里都能点：HTML、文档和媒体交给桌面应用，归档和安装器在文件管理器定位，源码位置、文本文件和支持的图片预览留在侧栏。本文按 0.180.0 Release、PR #68566/#68986/#68987 和源码说明 pane-local、workspace/host、/side、多标签页以及 macOS/Linux/WSL/无桌面环境的当前边界。
+lede: 工作区从 0.171 起默认开启。0.180 的变化主要在转录文件链接怎么分流；pane、workspace 和 host 决定它指向哪里、能打开什么。
 url: /guides/codex-terminal-workspace-side-chat
 status: published
 section: guides
@@ -17,153 +17,147 @@ order: 27
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-11-14
-date_modified: 2026-11-20
-verified_on: 2026-11-20
+date_modified: 2026-12-24
+verified_on: 2026-12-24
 tested_cli_version: 0.171.0
-official_ref: https://github.com/openai/codex/releases/tag/rust-v0.171.0
-keywords: [Codex 终端工作区, tui_workspace, Codex 文档预览, Codex 子代理记录, side chat]
-related: [codex-cli-0-171-sol-default-workspace-exec-remote, codex-cli-0-169-side-chat-cloud-connection, codex-subagents-parallel-work, cli-manage-multiple-sessions]
+official_ref: https://github.com/openai/codex/releases/tag/rust-v0.180.0
+keywords: [Codex 终端工作区, tui_workspace, Codex side chat, /side, 文件链接, pane-local, OSC 8, WSL]
+related: [codex-cli-0-171-sol-default-workspace-exec-remote, codex-cli-0-169-side-chat-cloud-connection, codex-subagents-parallel-work, cli-manage-multiple-sessions, codex-cli-sidebar-open-reveal-files]
 howto: true
 faq:
-  - q: 0.171 还要先打开 features.tui_workspace 吗？
-    a: 不用。2026-11-20 在空配置的 codex-cli 0.171.0 上，codex features list 里 tui_workspace 是 stable，有效状态是 true。0.169.0 那时它是 under development，未写入配置时是 false。
-  - q: 不想用工作区，怎么关？
-    a: 只关这一次，用 codex --disable tui_workspace。0.171.0 的 --help 写明 --disable 等价于 -c features.<name>=false。要写进配置，用 codex features disable tui_workspace，或在 config.toml 的 [features] 里设 tui_workspace = false。本文用 disable 子命令写过，随后 features list 变为 false。
-  - q: 侧栏里的文档、图片和子代理记录有快捷键吗？
-    a: 0.171.0 的 Release 只写了这三类内容在主对话旁边，没有写出按键或菜单名。本文没有进入 TUI，不补充界面细节。
-  - q: 以前手动把 tui_workspace 设成 true，升级后会怎样？
-    a: 空配置下默认已经是开。那一行 true 和默认一致，不会变成关。要关，必须写成 false。本文没有热加载配置，改完要重新启动这次 codex。
+  - q: 0.180.0 里主对话和 side chat 都能点文件链接了吗？
+    a: 能，这正是 0.180.0 Release 的原文：Open file links from either chat in split view。PR #68566 说明点击在哪个 pane 开始就在哪个 pane 处理，不会顺便切换 chat；预览可不可用也由该 chat 的 workspace 决定。
+  - q: 点一个 HTML 或 PDF 链接会发生什么？
+    a: 按 PR #68987 和 0.180.0 源码，HTML 打开浏览器；PDF、办公文档、音频、视频和部分图片交给桌面默认应用。带行号的源码位置（例如 report.html#L12）不交给桌面，仍留在侧栏的 reader 里定位。
+  - q: WSL 或 SSH 里也能这样打开吗？
+    a: 不能按普通本地桌面推断。0.180.0 源码在 WSL 环境标记、无 DISPLAY/WAYLAND 的 Linux、SSH/MOSH、tmux/zellij、dev container 等场景下不把终端文件链接当成可用的本地桌面入口；远程 workspace 也没有本地转录文件可点。本文没有在 WSL 实测，这部分是 Release 与源码核对得出的边界。
+  - q: side chat 是换了权限的隐藏会话吗？
+    a: 不要把 side chat 当成另一套权限。官方文档说它是转录分开的旁支对话；0.169 的提交只用 “Ensure side-chat policy reaches the first model request” 说明策略需要传递，没有公开一套单独的沙箱或权限名称。
 ---
 
 # Codex 终端工作区：0.171 起默认开启，侧栏能预览文档和图片、打开子代理记录，并排 side chat 与多标签页照常用
 
 > 本文在线版：[codexguide.io/guides/codex-terminal-workspace-side-chat](https://codexguide.io/guides/codex-terminal-workspace-side-chat)
 
-> 核对依据：GitHub Release [rust-v0.171.0](https://github.com/openai/codex/releases/tag/rust-v0.171.0)、[rust-v0.168.0](https://github.com/openai/codex/releases/tag/rust-v0.168.0)、[rust-v0.169.0](https://github.com/openai/codex/releases/tag/rust-v0.169.0)，以及 2026-11-20 打开的 [Developer commands](https://learn.chatgpt.com/docs/developer-commands)。2026-11-20 在 Linux 的 `codex-cli 0.171.0` 上，空 `CODEX_HOME` 的 `codex features list` 里 `tui_workspace` 为 stable / true；`codex features disable tui_workspace` 之后变为 stable / false，并在 `config.toml` 写下 `[features] tui_workspace = false`。没有登录，没有进入交互式 TUI，没有看到侧栏、标签或全屏转录，因此没有新配图。这一版发布说明和该不该升，见 [Codex CLI 0.171.0](./30-Codex-CLI-0.171-默认GPT-6.2-Sol-终端工作区默认开启与exec-remote.md)。
+> 核对范围：2026-12-24 阅读 [rust-v0.180.0 Release](https://github.com/openai/codex/releases/tag/rust-v0.180.0)、[PR #68566](https://github.com/openai/codex/pull/68566)、[PR #68986](https://github.com/openai/codex/pull/68986)、[PR #68987](https://github.com/openai/codex/pull/68987)、当前 [Developer commands](https://learn.chatgpt.com/docs/developer-commands)，以及该 tag 的 TUI 源码（`sidebar_file.rs`、`terminal_capabilities.rs`、`app/owned_transcript.rs` 等）。**0.180.0 的点击行为依据 Release 与源码，没有打开 0.180.0 的 TUI，也没有新截图。**文中保留的命令行开关核对来自 2026-11-20 在 Linux `codex-cli 0.171.0` 上做的空 `CODEX_HOME` 检查（`features list`、`features disable tui_workspace`），因此 `tested_cli_version` 仍为 0.171.0。本次在 macOS 临时 `CODEX_HOME` 下只复核了 0.180.0 的 `codex features list`，其中 `tui_workspace` 为 `stable` / `true`。
 
-这篇给已经会在终端里跑 Codex、想知道工作区现在是开还是关、侧栏里多了什么的人。子代理本身怎么派，见 [Subagents](../11-自动化与高级工作流/09-Codex使用Subagents并行处理任务.md)。`resume` 和 `fork` 见 [管理多条任务线](../11-自动化与高级工作流/03-CodexCLI管理多条任务线.md)。
+## 这次更新了哪些边界
 
-## 先说结论
+0.180.0 Release 的这一行是本次更新的主线：
 
-0.171.0 起，终端工作区默认开启。Release 的原文是：
+> Open file links from either chat in split view, with local documents and media opening in their desktop apps and source locations staying in the sidebar. (#68566, #68986, #68987)
 
-> Enabled the TUI workspace by default, with searchable document previews, image previews, and subagent transcripts alongside the main conversation. (#61352, #61888, #61889, #61919, #62157)
+拆开看有三层：
 
-不想用，就把它关掉。0.171.0 的 `codex --help` 写明 `--disable <FEATURE>` 等价于 `-c features.<name>=false`。只影响这一次启动：
-
-```bash
-codex --disable tui_workspace
-```
-
-要以后都关，Developer commands 写 `codex features` 的 `enable` 和 `disable` 会把改动写入配置，对以后的会话生效。2026-11-20 在独立 `CODEX_HOME` 里执行：
-
-```bash
-codex features disable tui_workspace
-```
-
-输出是 `Disabled feature tui_workspace in config.toml.` 随后 `codex features list` 里这一行是 `stable`、有效状态 `false`。写出来的配置是：
-
-```toml
-[features]
-tui_workspace = false
-```
-
-同一天用 `codex exec --strict-config -c features.tui_workspace=false` 启动时，进程接受了这个键，没有报未知字段。未登录，模型请求随后 401。这只说明关闭的写法能被这一版加载。
-
-0.168 和 0.169 的布局能力还在，只是不再默认关闭：
-
-- 0.168：主对话旁边可以有 side conversation。拖动分隔条改变两块窗格的宽度，或按 `leader z` 放大当前获得焦点的窗格。
-- 0.169：多个 side-chat 标签页，用键盘或鼠标切换；重启之后可以重新打开已保存的本地 side chat。全屏转录里可以打开 **Collapse turn details**。
-
-工作区不代替 `codex resume`，也不代替命令中心。下面凡是界面名称，仍以对应 Release 的英文为准。本文没有进入 TUI。
-
-## 侧栏新增：文档预览、图片预览、子代理记录
-
-0.171.0 的发布说明把三件事放在主对话旁边：可搜索的文档预览、图片预览、子代理记录。对应的提交标题是：
-
-- #61352：把 TUI 工作区标为 stable，并默认开启
-- #61888：只读的文档预览
-- #61889：文档预览里的搜索、选择和链接导航
-- #61919：侧栏图片预览，并在回答之后展示生成的图片
-- #62157：在 TUI 侧栏打开子代理记录
-
-这些标题来自该 Release 的提交列表，不是一份界面说明书。Release 顶部那句已经是用户能核对的全部：主对话旁边可以搜索预览文档、预览图片、查看子代理记录。它没有写快捷键、侧栏宽度或菜单的中文名。
-
-子代理和主会话怎么分工，见 [Subagents](../11-自动化与高级工作流/09-Codex使用Subagents并行处理任务.md)。那篇讲的是派发和沙箱继承，不是 0.171 的侧栏。本文没有打开过一份子代理记录。
-
-## 并排 side chat 与 /side
-
-0.168 的 Release 说明了布局：side conversation 在主对话旁边。0.169 补了多个本地标签。两版 Release 都没有把 `/side` 写成打开标签页的命令。
-
-2026-11-20 的 Developer commands 把两者接上了，原文是：side chat 默认是临时的；在本地全屏会话里，如果 `features.tui_workspace` 已开启并且有已保存的历史，`/side` 会重新打开已有的 side chat，`/side` 后面带上文字会新开一条。重启 Codex 之后，可以从侧栏重新打开已保存的 side chat。`/side` 在另一条 side chat 里面不可用，review 模式里也不可用。
-
-`/side` 后面可以直接接一句要问的话。Developer commands 的例句是 `/side Check whether this plan has an obvious risk`，带文字的用法以这句为准。
-
-`/side` 的别名仍是 `/btw`。官方对这条命令的用途说明没有变：在主对话继续的时候，另开一段转录分开的侧边对话；侧边模式里仍能看到主对话是否还在跑。
-
-本文没有输入 `/side`，没有比较两块窗格的审批提示。0.169 的提交说明里有 “Ensure side-chat policy reaches the first model request”，那只说明策略需要传到第一次模型请求，没有公开另一套权限名称。不要把侧面当成一份自动换了沙箱的隐藏会话。
-
-## 多标签页、任务搜索与重启后恢复
-
-0.169 Release 写的是：用键盘或鼠标在多个 side-chat 标签之间切换。它没有列出方向键、数字键或鼠标单击的具体组合，所以这里不补充。
-
-`leader z` 仍只来自 0.168 的 Release：放大当前获得焦点的窗格。Release 没有写出 leader 键的默认按键，也没有写放大之后怎样恢复并排。对不上时，不要改用另一套前缀。本文没有拖过分隔条，也没有按过 `leader z`。
-
-重启后的原句仍是 0.169 的：reopen saved local side chats after restarting Codex。2026-11-20 的 Developer commands 用侧栏复述了同一边界：可以从侧栏重新打开已保存的 side chat。拆开是三个条件：已经保存、属于本地 side chat、Codex 重新启动之后可以再打开。
-
-- 它写的是本地 side chat，不是 Cloud 会话。Cloud 连接见 [0.169.0 一文](./25-Codex-CLI-0.169-侧边对话标签页任务搜索与终端Cloud连接.md)。
-- 它写的是已保存的对话。没有保存的临时窗格，不要默认它还会在。Developer commands 也写 side chat 默认是临时的，工作区打开并且有已保存历史时才走上面的重新打开。
-- 它没有写保存文件的路径、数量上限，或卸载 CLI 之后标签是否还在。
-
-命令中心里按名称、提示预览或工作目录搜索旧任务，是 0.169 的另一项能力，不在 `features.tui_workspace` 这一个开关里。0.171.0 的 `codex agents --help` 仍把子命令说明为打开命令中心以浏览和切换会话。帮助文本没有出现 side chat。本文没有打开命令中心。
-
-0.169 把 **Collapse turn details** 放在全屏转录里：把已经完成的活动折到每条提示下面，回答保持可见，工具输出仍然可以搜索。0.171.0 的 Release 顶部没有再提这一项。本文没有打开全屏转录，不把「没写在 0.171 顶部」理解成已经删除。中文界面若没有这句英文，以 Release 里的英文名称为准去对屏幕上的文字。
-
-## 和 resume、fork 的关系
-
-| 你要做的事 | 用什么 | 依据 |
+| 变化 | 来自 | 含义 |
 | --- | --- | --- |
-| 主对话旁边的工作区 | 0.171.0 起默认开着；关掉用 `--disable tui_workspace` 或 `[features] tui_workspace = false` | 0.171.0 Release，以及当天的 `--help` |
-| 在工作区里重新打开或新开 side chat | `/side`，或 `/side` 后面带上文字 | 2026-11-20 的 Developer commands |
-| 多个本地侧面标签，重启后再从侧栏打开已保存的 | 0.169 的 side-chat 标签；命令文档写从侧栏重新打开 | 0.169 Release，Developer commands |
-| 离开很久，按目录或名字回到主会话 | `codex resume`、`/resume` | [管理多条任务线](../11-自动化与高级工作流/03-CodexCLI管理多条任务线.md) |
-| 从某条会话复制出一条新的聊天记录 | `/fork`、`codex fork` | 同上 |
-| 在多条会话之间浏览并搜索更早的任务 | `codex agents` | [0.169.0](./25-Codex-CLI-0.169-侧边对话标签页任务搜索与终端Cloud连接.md) |
+| 左右两个 chat 都能点文件链接 | PR #68566 | 点击在哪个 pane 开始就在哪个 pane 处理；预览可不可用按该 chat 的 workspace 判断 |
+| 转录文件链接不再只给 Rex | PR #68986 | 普通终端也把可见的文件名渲染成 OSC 8 文件链接；符合条件的 Windows 或 Rex 直连会话用 pane-local URL，其他受支持的 Unix 会话带 hostname；无法确认合适时不渲染 |
+| 按文件类型决定去向 | PR #68987 | HTML、文档、媒体交给桌面应用；归档和安装器在文件管理器定位；源码位置、文本文件和受支持的图片预览留在侧栏 |
 
-## 常见问题
+0.171.0 起，终端工作区默认开启，主对话旁可搜索和预览文档、预览图片、打开子代理记录。`tui_workspace` 在空配置下是 `stable` / `true`；当时的实测是在 Linux `codex-cli 0.171.0` 上跑 `codex features disable tui_workspace` 后变成 `false`，写出 `[features] tui_workspace = false`。不想用可以 `codex --disable tui_workspace`（只影响这次）或写配置。0.179.0 又给侧栏加了 `o` 打开、`f` 在系统里定位，细节见 [16-06 速查](../16-图解与速查/06-Codex-CLI侧栏文件打开与系统定位速查.md)。
 
-### 终端太窄
+## side chat 与 `/side`
 
-0.171.0 的 Release 和当天的 `--help` 都没有写工作区的最小列数，也没有写窄终端时侧栏会不会自动收起。本文没有进入 TUI，看不到窄窗口下的布局。对不上并排时，先把终端拉宽，再核对 `codex --version` 和 `tui_workspace` 的有效状态，不要按一篇文章里没有的列数去调。
+现行 Developer commands 的说明（2026-12-24 打开）：
 
-### tmux
+- `/side`（别名 `/btw`）打开一条 side chat：在主对话继续的同时问一个聚焦的追问，转录与主对话分开；在 side 模式里 TUI 仍显示主对话的状态。
+- `/side <prompt>` 可以直接带上要问的话，例如 `/side Check whether this plan has an obvious risk`。
+- **side chat 默认是临时的**。在开启了 `features.tui_workspace` 的本地全屏会话里、且有已保存历史时，`/side` 会重新打开已有 side chat，`/side <prompt>` 新开一条；重启 Codex 后可以从侧栏重新打开已保存的 side chat。
+- `/side` 在另一条 side chat 里不可用，在 review 模式里也不可用。
 
-0.168 的 Release 写过另一件和图片有关的事：在 Ghostty 和 Kitty 里，tmux 设了 `allow-passthrough all` 时，全屏 Codex 会显示图片预览和宠物。那是 tmux 的选项，不是 `config.toml` 的键。说明见 [终端界面设置](../16-图解与速查/03-Codex-CLI终端界面设置速查-主题补全编辑器状态栏与改键.md)。
+0.168 的 Release 说过主对话旁可以并排显示 side conversation，可拖分隔条，或按 `leader z` 放大当前 pane；0.169 补了多个 side-chat 标签页，可键盘或鼠标切换，并在重启后重新打开已保存的本地 side chat。0.180.0 的 Release 没有说要移除这些行为；本文没有在 0.180.0 界面里亲眼确认。
 
-0.171 的侧栏图片预览是 Release 里的另一句，没有写它是否依赖同一条 tmux 设置。本文没有 tmux，没有 Ghostty 或 Kitty，没有核对这两件事是不是同一个开关。
+**side chat 不等于隐藏权限会话**：命令文档只说明了转录分开和状态显示。0.169 有一个提交标题 “Ensure side-chat policy reaches the first model request”，它只说明策略要传到第一次模型请求，并没有公开另一套权限名。本文没有在 0.180.0 上输入 `/side`，也没有比较两块 pane 的审批提示。
 
-### 旧配置里手动开过 tui_workspace
+## 侧栏文件链接的分类
 
-0.169.0 上，这个开关未写入配置时是关的，阶段是 under development，启用时会警告功能仍在开发中。0.171.0 的空配置里，阶段已是 `stable`，有效状态是 `true`。这次用 `-c features.tui_workspace=false` 启动时，没有看到以前那种 `Under-development features enabled: tui_workspace`。本文没有再打开 `true` 去对比警告是否还在。
+依据 PR #68987 和 0.180.0 的 `sidebar_file.rs`。源码里 `default_action()` 按扩展名决定点击转录链接的默认去向；带位置的链接（`link.location.is_some()`）一律不进这个分流。下表只指 TUI 处理的转录点击，桌面动作还需满足下文的本地环境条件。Files 选择器和 reader 内的链接仍留在侧栏。
 
-如果你的 `config.toml` 里还有 `tui_workspace = true`，它和现在的默认一致，工作区仍然开着。空目录里没有这一行时，有效状态也是开。本文没有先写成 `true` 再删掉那一行重测。要关，写成 `false`，或执行 `codex features disable tui_workspace`。
+| 文件/链接 | 默认去向 | 源码细节 |
+| --- | --- | --- |
+| 带行号的源码位置（如 `report.html#L12`） | **留在侧栏 reader 里定位** | `transcript_action()` 遇到 location 直接返回 None |
+| 未列出的文件：源代码、Markdown、表格文本等 | **留在侧栏** | 扩展名不在表里就是 `None` |
+| `html`、`htm` | 浏览器打开 | `Action::OpenBrowser` |
+| `png`、`jpg`、`jpeg`、`webp` | 图片预览未开启时交桌面默认应用；已开启时留在侧栏 | `(!image_preview).then_some(OpenDefault)` |
+| `svg`、`gif`、`heic`、`heif`、`tif`、`tiff`、`bmp`、`avif`、`pdf`、`doc`、`docx`、`odt`、`rtf`、`xls`、`xlsx`、`ods`、`ppt`、`pptx`、`odp`、`mp4`、`mov`、`webm`、`mkv`、`m4v`、`avi`、`mp3`、`wav`、`m4a`、`ogg`、`flac`、`aac` | 桌面默认应用 | `Action::OpenDefault` |
+| `zip`、`tar`、`gz`、`tgz`、`7z`、`rar`、`exe`、`app`、`dmg`、`pkg`、`msi`、`msix`、`command`（以及 `tar.xz`） | **在文件管理器里定位**，不启动 | `Action::Reveal` |
+| 其他未知扩展名 | 留在侧栏 | 通常是 `None` |
 
-改的是文件的话，正在运行的界面不会因为你在另一个编辑器里保存了配置就马上切换。本文没有验证热加载。重新启动这次 `codex` 再看。
+几点必须一起看：
 
-### 标签丢了
+- **不会启动可执行文件**：`inspect_transcript()` 在 Unix 上遇到非 Reveal 动作会检查文件 mode，带可执行位就不交给桌面；注释写明 “Never launch executable files”。归档和安装器只做 Reveal。
+- **交桌面之前会再核对文件身份**：若文件被替换或交给桌面失败，仅当这次点击仍是当前点击时才回退到侧栏。
+- **侧栏里的 `o` / `f` 仍是另一套动作**：0.179.0 在 macOS/Linux 的侧栏里提供打开和定位（`open`、`open in Preview`、`open in Notepad`、`open with…`；`show in Finder` / `show in Explorer` / `show in folder` 等标签随系统变化）。本文没有在 0.180.0 上点过这些动作。
+- 以上是 0.180.0 源码 `default_action` 的完整扩展名清单；Release 只写了更高层的 “local documents and media opening in their desktop apps”。
 
-先分清丢的是哪一种。Release 和命令文档只承诺可以重新打开已保存的本地 side chat。临时开的、没有保存的、或属于 Cloud 连接的会话，不在这句之内。主会话还在时，用 `codex resume` 或命令中心找它。
+## 多标签页、pane-local 和 workspace/host
 
-### 只有本地 side chat
+**pane-local（PR #68566）**：聚焦另一个 chat 时窗口布局可能移动；如果不处理，点下去可能打开的不是鼠标下的文件。修复后：
 
-0.169 的恢复句写的是 local side chats。同一版 Release 里的 Cloud 连接是 macOS 和 Linux 上的另一项 opt-in，Release 没有把它并进 `features.tui_workspace`。本文没有打开 Cloud 连接，没有看到 Cloud 会话出现在侧边标签里。
+- 文件点击在**它开始的 pane** 里处理，不切换 chat；
+- 用**那个 chat 的 workspace** 判断预览是否可用；
+- 错误显示在包含链接的那个 chat；
+- 已经发出但延迟完成的预览，不会在你切换 chat 后抢走焦点；
+- 在另一个 chat 的链接上开始拖选时，保留当前搜索，并让后续复制快捷键使用这次拖出的选区。
+
+**terminal file link（PR #68986）**：TUI 把可见的文档标签渲染成 OSC 8 文件链接，使用当前 thread 的本地工作目录，**不读取目标文件**。默认情况下：
+
+| 条件 | `FileLinkHost` 行为 |
+| --- | --- |
+| 直连、未经过 screen（Windows，或带非空 `REX_BLOCK` 的 Rex） | `Pane`：pane-local URL，不带 hostname |
+| 其他符合条件且能取得非 `localhost` 主机名的 Unix 会话 | `Named(hostname)`：链接里带主机名，供可能被转发的客户端识别 |
+| stdout 不是终端、Dumb 终端、VS Code dev container、MOSH、`REMOTE_CONTAINERS=true`、WSL 环境标记、没有 `REX_BLOCK` 的 Rex | 不渲染（返回 None） |
+| macOS 或 SSH 会话中，使用 WezTerm、无法确认版本至少为 1.4.0 的 Ghostty，或未知终端但带 WezTerm 环境变量 | 同样不渲染（安全回退） |
+
+PR 的说明还补了两条：链路可能经 SSH 或 multiplexer 转发时，客户端所在主机可能与运行 Codex 的主机不同，所以要有 hostname；若错过了 thread 事件，要等到有新的 workspace 元数据之后才恢复渲染链接。源码里 `local_transcript_files()` 在远程 workspace（`uses_remote_workspace()`）或正在切换 thread 时返回 `None`，也就没有本地文件可点。
+
+**多标签页**：0.169 的多个 side-chat 标签页、重启后恢复已保存的本地 side chat，在 0.180.0 Release 里没有被撤销。标签页属于工作区 `features.tui_workspace`，与 Cloud 连接是两回事；Cloud 连接的边界见 [0.169.0 一文](./25-Codex-CLI-0.169-侧边对话标签页任务搜索与终端Cloud连接.md)。
+
+## macOS/Linux/WSL/无桌面差异
+
+0.180.0 的 `terminal_capabilities.rs` 给「能不能用本地桌面」设了条件（`can_use_local_desktop()`）：
+
+- 要是 macOS、Linux 或 Windows，stdin 是终端，stdout 直连终端；
+- 终端要被识别（Windows 也接受可见的真实控制台窗口），且不是 `Dumb`；不能是远程 Rex（`REX_SERVER` 指向网络地址）；
+- 不能是 VS Code dev container、SSH、MOSH、可附着（HERDR/HC）会话、tmux、zellij；
+- Linux 上不能是 WSL 会话，而且必须有非空的 `DISPLAY` 或 `WAYLAND_DISPLAY`。
+
+另外 `owned_transcript.rs` 在 WSL 环境或重连离线时直接不提供 terminal file link 的 workspace。换言之：
+
+| 环境 | 0.180.0 预期 | 依据 |
+| --- | --- | --- |
+| macOS 本地直连终端 | 可渲染文件链接；符合上表的文件交给桌面应用，或 Reveal | PR #68987、`terminal_capabilities.rs`、`sidebar_file.rs` |
+| Linux 本地桌面（有 DISPLAY/WAYLAND） | 同上；Linux 的桌面打开走 portal 相关实现 | 同上 |
+| WSL | 不把终端文件链接当本地桌面入口；侧栏 Open/Reveal 在 0.179 就禁用 | 0.179 的 Linux [PR #68294](https://github.com/openai/codex/pull/68294) 与 0.180 源码环境标记 |
+| Linux 无图形显示 | 无本地桌面，桌面动作不启用 | `can_use_local_desktop()` |
+| SSH / MOSH / tmux / zellij / dev container | 不按本机桌面处理；能渲染时链接可能带 hostname，不能确认就跳过 | `terminal_capabilities.rs` |
+| 远程 workspace / app server 远程工作区 | 没有本地转录文件可点 | `owned_transcript.rs` |
+
+**边界说明**：WSL 一行来自官方 PR 与 0.180.0 源码分支，本文**没有在 WSL 实测**；tmux、远程 SSH、无桌面也同理。tmux 另有一个历史事实：0.168 提到 Ghostty/Kitty 里设 `allow-passthrough all` 时全屏 Codex 可显示图片预览和宠物，那是 tmux 选项，不是 `config.toml` 键；本文没有复核它与 0.180 文件链接的交互。
+
+## 验证清单
+
+以下为待实测的界面清单；命令行功能开关的核对不代表进入过 TUI：
+
+1. 装好 0.180.0，记录 `codex --version`；用 `/status` 记录会话的模型、审批、可写目录和 token 用量（官方说明 `/status` 显示这些；`/status` 是否单列工作区路径本文未核对）。
+2. 开两个 pane 或一个 side chat，分别点文本文件、带行号的源码位置、图片、HTML、PDF、压缩包、安装器类文件名；确认：源位置留在侧栏、HTML 走浏览器、文档/媒体走桌面应用、归档只 Reveal、可执行文件不被启动。
+3. 保持焦点在主对话，点击另一侧 chat 的链接，确认没有切换焦点或打开错误的文件，错误提示在包含链接的那一侧。
+4. 在 tmux 或 SSH 转发里再试一遍，看客户端是否收到带 hostname 的链接；若终端无法确认，链接应不出现而不是乱开。
+5. 在 WSL 和无 `DISPLAY`/`WAYLAND_DISPLAY` 的 Linux 记录降级表现；把 host、终端、OS、`codex --version` 和结果写下来。
+
+## 未实测项
+
+- 没有运行 0.180.0 的交互式 TUI，没有点击过上面任一链接、也没有新截图。0.180.0 的交互行为来自 Release、PR 与源码。
+- 没有在 macOS 的 0.180.0 上实际打开桌面应用；macOS 的 `sidebar_file/macos_tests.rs` 和 Windows/Linux 同名测试存在，但没有在本机跑。
+- 没有在 WSL、tmux、SSH、无桌面 Linux 上复现降级路径。
+- 没有验证 `/side` 在当前 0.180.0 里排出新 pane 的视觉变化，也没有比较 side chat 与主 chat 的审批提示。
 
 ## 参考资料
 
-- [GitHub Release rust-v0.171.0](https://github.com/openai/codex/releases/tag/rust-v0.171.0)
-- [GitHub Release rust-v0.169.0](https://github.com/openai/codex/releases/tag/rust-v0.169.0)
-- [GitHub Release rust-v0.168.0](https://github.com/openai/codex/releases/tag/rust-v0.168.0)
-- [Developer commands](https://learn.chatgpt.com/docs/developer-commands)
-- 同库：[Codex CLI 0.171.0](./30-Codex-CLI-0.171-默认GPT-6.2-Sol-终端工作区默认开启与exec-remote.md)、[Codex CLI 0.169.0](./25-Codex-CLI-0.169-侧边对话标签页任务搜索与终端Cloud连接.md)、[Subagents](../11-自动化与高级工作流/09-Codex使用Subagents并行处理任务.md)
-
-官方资料核对日期：2026-11-20（Asia/Shanghai）。关闭方式在 0.171.0 的帮助和 `features` 子命令上核对过。没有进入终端工作区，没有新截图。
+- [GitHub Release rust-v0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0)（New Features 中的 split view 文件链接，#68566 / #68986 / #68987）
+- GitHub PR：[#68566 Open file previews from either chat in the split TUI](https://github.com/openai/codex/pull/68566) · [#68986 Extend TUI transcript file links beyond Rex](https://github.com/openai/codex/pull/68986) · [#68987 Route local TUI transcript file links by file type](https://github.com/openai/codex/pull/68987)
+- 0.180.0 源码：[`sidebar_file.rs`](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/tui/src/sidebar_file.rs) · [`terminal_capabilities.rs`](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/tui/src/terminal_capabilities.rs) · [`app/owned_transcript.rs`](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/tui/src/app/owned_transcript.rs)
+- OpenAI 文档：[Developer commands](https://learn.chatgpt.com/docs/developer-commands)
+- 旧版核对：[rust-v0.171.0](https://github.com/openai/codex/releases/tag/rust-v0.171.0) · [rust-v0.169.0](https://github.com/openai/codex/releases/tag/rust-v0.169.0) · [rust-v0.168.0](https://github.com/openai/codex/releases/tag/rust-v0.168.0)
+- 同库：[Subagents](../11-自动化与高级工作流/09-Codex使用Subagents并行处理任务.md)、[Codex CLI 管理多条任务线](../11-自动化与高级工作流/03-CodexCLI管理多条任务线.md)、[侧栏文件打开与系统定位速查](../16-图解与速查/06-Codex-CLI侧栏文件打开与系统定位速查.md)、[0.171.0 发布说明](./30-Codex-CLI-0.171-默认GPT-6.2-Sol-终端工作区默认开启与exec-remote.md)、[0.169.0 说明](./25-Codex-CLI-0.169-侧边对话标签页任务搜索与终端Cloud连接.md)
