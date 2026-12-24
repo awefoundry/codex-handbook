@@ -3,7 +3,7 @@ id: codex-context-compaction
 title: Codex 上下文窗口与压缩：输入预估、自动压缩范围与回合后阈值
 seo_title: Codex 上下文窗口与 /compact 自动压缩：阈值、配置与何时新开会话
 description: 长任务做到一半，Codex 的上下文会被塞满。本文按 0.180.0 的 Configuration Reference 和源码，分清上下文窗口、开回合前的 incoming prompt 预估、auto-compaction scope、fallback buffer 与回合结束后的 post-turn 压缩阈值，再讲 /compact、/recap、/status 怎么选和什么时候该新开会话。
-lede: 压缩能让对话继续，但它是用摘要换空间。先分清 pre-turn 和 post-turn 两种自动压缩，再决定手动 /compact 还是新开会话。
+lede: 压缩能让对话继续，但它是用摘要换空间。先分清回合前、回合中和回合结束后的自动压缩，再决定手动 /compact 还是新开会话。
 url: /guides/codex-context-compaction
 status: published
 section: guides
@@ -28,7 +28,7 @@ faq:
   - q: /compact 和 /recap 有什么区别？
     a: /compact 用一段摘要替换前面的对话，真正腾出上下文空间；/recap 只生成一段对话总结给你看，不压缩上下文。想腾空间用 /compact。
   - q: 0.180.0 的自动压缩什么时候触发？
-    a: 开回合前，Codex 会把待处理的 incoming prompt 的 token 估算也算进检查；阈值按 model_auto_compact_token_limit_scope 决定只看完整上下文（total，默认）还是只看压缩窗口前缀之后的增量（body_after_prefix）。total 使用配置值与窗口 90% 的较小值；body_after_prefix 使用配置值或模型目录阈值，不应用这条 90% 截断。两种 scope 都受完整上下文窗口硬上限约束。
+    a: 开回合前，Codex 会把待处理的 incoming prompt 的 token 估算也算进检查；阈值按 model_auto_compact_token_limit_scope 决定只看完整上下文（total，默认）还是只看压缩窗口前缀之后的增量（body_after_prefix）。total 的阈值受窗口 90% 限制；body_after_prefix 只有显式配置阈值时才跳过这条截断，未配置时沿用模型的阈值计算。两种 scope 都受完整上下文窗口硬上限约束。
   - q: model_post_turn_compact_threshold_percent 是 token 数吗？
     a: 不是，是 0–100 的百分比。官方文档说最终回复之后、活跃上下文达到「可用上下文窗口」的这个百分比时压缩历史；省略或设 0 关闭。0.180.0 源码里它默认就是 0。
   - q: 压缩以后 AGENTS.md 里的规则还在吗？
@@ -47,7 +47,7 @@ faq:
 
 | 项目 | 旧文记录（0.165.0） | 0.180.0 核对结果 |
 | --- | --- | --- |
-| 阈值公式 | 默认 `total` scope 下为 `min(model_auto_compact_token_limit, 窗口的 90%)` | `total` 仍按 `ModelInfo::auto_compact_token_limit()` 取较小值；`body_after_prefix` 分支直接取配置值或模型目录阈值，不经过这条 90% 截断 |
+| 阈值公式 | 默认 `total` scope 下为 `min(model_auto_compact_token_limit, 窗口的 90%)` | `total` 仍按 `ModelInfo::auto_compact_token_limit()` 取较小值；`body_after_prefix` 有显式配置时直接取该值，否则也调用同一方法 |
 | 开回合前的检查 | 只看已记录的 token 用量 | 会把待处理的 incoming prompt 文本估算进 pre-turn 检查，减少「下一条 prompt 一进来就溢出」（PR #68618） |
 | 阈值的统计范围 | 旧文表格已列出 `model_auto_compact_token_limit_scope` | 官方文档明确两种值：`total`（默认，统计完整活跃上下文）与 `body_after_prefix`（只统计压缩窗口前缀之后的增长） |
 | 回合结束后的压缩 | 旧文没有 | 新配置 `model_post_turn_compact_threshold_percent`：最终回复后，活跃上下文达到可用窗口的该百分比就压缩；省略或 0 关闭 |
@@ -56,12 +56,13 @@ faq:
 
 这是按官方文档和 0.180.0 源码做的更新，不是界面实测；文末列了仍需你自己跑的验证。
 
-## 上下文、pre-turn 和 post-turn 是三件事
+## 上下文窗口和压缩时机
 
 | 概念 | 什么时候发生 | 看什么 | 相关设置或命令 |
 | --- | --- | --- | --- |
 | 上下文窗口 | 整个会话 | 模型一次能容纳多少 token；活跃上下文占了多少 | `/status` 的剩余容量；`model_context_window`、`effective_context_window_percent` |
 | pre-turn 自动压缩 | 一次 turn 开始前 | 已经记录的用量，加上 incoming prompt 的估算，是否达到阈值或硬上限 | `model_auto_compact_token_limit`、`model_auto_compact_token_limit_scope` |
+| 回合中自动压缩 | 还需继续请求模型时，例如工具执行后 | 常规阈值是否已达到，或是否有已就绪的后台摘要 | 不依赖 post-turn 百分比 |
 | post-turn 压缩 | 最终回复之后 | 活跃上下文是否达到可用窗口的指定百分比 | `model_post_turn_compact_threshold_percent` |
 | 手动压缩 | 你输入 `/compact` 时 | 用户主动要求把当前可见对话总结掉 | `/compact` |
 | 只看总结 | 你输入 `/recap` 时 | 只生成总结，不压缩 | `/recap` |
@@ -82,26 +83,26 @@ Configuration Reference 的两个字段：
 1. 用户配置的 `model_auto_compact_token_limit` 先覆盖模型目录里的同名值（`models-manager/src/model_info.rs` 的 `with_config_overrides`）。
 2. `context_window.rs` 按 scope 取阈值和统计范围：
    - `total`：拿完整活跃上下文 `active_context_tokens` 去比；
-   - `body_after_prefix`：用压缩窗口快照里的预填 token 作 baseline，只拿活跃上下文减去 baseline 后的增量去比。
-3. `total` 分支使用 `ModelInfo::auto_compact_token_limit()`，把配置值和 `context_window * 9 / 10` 取小；`body_after_prefix` 分支则直接使用配置值（未配置时回退到模型目录阈值），不经过这条 90% 截断。
+   - `body_after_prefix`：用压缩窗口快照里的预填 token 作 baseline，只拿活跃上下文减去 baseline 后的增量去比。还没有预填记录时，baseline 暂取当前活跃用量。
+3. `total` 调用 `ModelInfo::auto_compact_token_limit()`。窗口已知时，取配置值（未配置时取模型目录值）和窗口 90% 中较小的一个；两者都没指定阈值时用窗口的 90%。窗口取 `context_window`，缺失时回退到 `max_context_window`。`body_after_prefix` **只有显式设置了 `model_auto_compact_token_limit` 才直接采用该值**；否则也调用上述方法，仍有 90% 截断。
 4. 不管 scope 选哪个，都还有一个独立的硬上限：`context_window * effective_context_window_percent / 100`（0.180.0 源码里该字段默认 95）；完整活跃上下文达到这个上限也会触发压缩。
 5. 源码还会把 token budget 的 fallback buffer 加到 scope 阈值上，得到用于预检的 buffered limit（见下）。
 
 **buffer 是什么？** 0.180.0 的 `context_window.rs` 在存在 `token_budget` 配置时，会把 `fallback_buffer_tokens` 加到 `auto_compact_scope_limit` 上，作为预检阈值的一部分；当没有 fallback prompt 时这个 buffer 为 0。它来自 `features.token_budget.*` 这一组能力，公开的 Configuration Reference 里没有相应的普通配置字段，本文不把它当作推荐你手改的选项。普通用户只需要理解：**是否触发看的是缓冲后的阈值 + 完整窗口硬上限。**
 
-一个想更早压缩的例子（数值只是示意，按你的模型窗口调整）：
+例如窗口为 272,000、没有更低的模型阈值且无额外缓冲时，`total` 下把阈值从 244,800 降到 200,000：
 
 ```toml
 # 比默认的 90% 更早触发自动压缩
 model_auto_compact_token_limit = 200000
 
 # 默认 total 看完整活跃上下文；改成下面这行只看压缩窗口前缀之后的增长
-model_auto_compact_token_limit_scope = "body_after_prefix"
+# model_auto_compact_token_limit_scope = "body_after_prefix"
 ```
 
-在默认 `total` scope 下，超过窗口 90% 的配置值会被压回 90%；在 `body_after_prefix` scope 下，配置值不会经过同一截断，但完整活跃上下文仍受 `effective_context_window_percent` 硬上限约束。配置文件的分层和覆盖关系见 [Codex config.toml 深入配置](../10-配置模型与权限安全/04-Codex-config.toml深入配置-字段覆盖关系与排查方法.md)。
+在默认 `total` scope 下，超过窗口 90% 的配置值会被压回 90%；取消上例最后一行的注释后，`body_after_prefix` 按增量比较显式配置的 200,000，不一定比 `total` 更早压缩，但完整活跃上下文仍受 `effective_context_window_percent` 硬上限约束。配置文件的分层和覆盖关系见 [Codex config.toml 深入配置](../10-配置模型与权限安全/04-Codex-config.toml深入配置-字段覆盖关系与排查方法.md)。
 
-**incoming prompt 怎么算进来？** PR #68618 的说明是：从 incoming user text 估算 token，并把它纳入 pre-turn 压缩检查，但**不**把这条 prompt 加进被总结的历史；安装后台摘要后会重新检查剩余空间；如果光是 prompt 自己就达到软上限，不会仅因为这个原因再总结一次。在同步 submit hook 可能拒绝 prompt，或 token-budget reset 会丢弃历史的场景下，仍使用已记录的用量。
+**incoming prompt 怎么算进来？** PR #68618 的说明是：从 incoming user text 估算 token，并把它纳入 pre-turn 压缩检查，但**不**把这条 prompt 加进被总结的历史；安装后台摘要后会重新检查剩余空间；如果光是 prompt 自己就达到软上限，不会仅因为这个原因再总结一次。空历史、上次用量记录后刚注入开发者指令或计划时，不会仅因这条输入的估算触发压缩。在同步 submit hook 可能拒绝 prompt，或 token-budget reset 会丢弃历史的场景下，仍使用已记录的用量。
 
 ## `model_post_turn_compact_threshold_percent`
 
@@ -110,7 +111,7 @@ Configuration Reference 原文的意思是：**最终回复之后，当活跃上
 - 类型：`0–100` 的整数；0 或省略表示关闭。0.180.0 源码里默认就是 0，所以不写这一项时没有 post-turn 压缩。
 - 「可用上下文窗口」在 0.180.0 源码里对应 `context_window * effective_context_window_percent / 100`，不是裸的 `context_window`。
 - `turn.rs` 里触发 post-turn 压缩的条件除了百分比达标，还要求：自动摘要开启、**没有待处理输入**、这一轮没有被取消。也就是说用户已经排队的下一句会先得到处理。
-- 如果通常的自动压缩限值已经达到，即使百分比没到也会走压缩；官方文档说“The usual auto-compaction limits still apply”。
+- 满足上述条件并且百分比设为正数时，常规限值先到也会触发回合后压缩；若有就绪的后台摘要，也可能先采用它。设为 0 仅关闭回合后这条路径，不关闭回合前或回合中的常规检查。
 - 2026-12-24 在 0.180.0 上验证的是**配置能被读取**：写 60 不报错，写 150 报 `model_post_turn_compact_threshold_percent must be between 0 and 100`。没有实跑一次 turn 去观察它何时触发。
 
 ```toml
@@ -148,12 +149,12 @@ model_post_turn_compact_threshold_percent = 60
 想在自己的机器上确认这些行为，建议按这个顺序留证据（本文只做了第 1、2 项的配置加载部分）：
 
 1. 记录版本：`codex --version` 应为 `codex-cli 0.180.0`。
-2. 配置是否被接受：把上面两个字段写进临时 `CODEX_HOME` 的 `config.toml`，运行 `codex features list` 触发配置加载；0.180.0 接受 `body_after_prefix` 和 `60`，`150` 会被拒绝。
-3. 长对话实测：在可丢弃仓库里发大段输出把上下文推高，前后各用 `/status` 记录剩余容量；先只开 pre-turn 阈值看一次自动压缩，再加上 post-turn 百分比看最终回复后是否多出压缩。
+2. 配置是否被接受：在新终端执行 `export CODEX_HOME="$(mktemp -d)"`，把 `model_auto_compact_token_limit_scope = "body_after_prefix"` 和 `model_post_turn_compact_threshold_percent = 60` 分两行写进 `$CODEX_HOME/config.toml`，运行 `codex features list` 触发配置加载；0.180.0 接受 `body_after_prefix` 和 `60`，`150` 会被拒绝。
+3. 长对话实测：先恢复有效配置，在测试环境登录后，在可丢弃仓库里发大段输出把上下文推高，前后各用 `/status` 记录剩余容量；先只开 pre-turn 阈值看一次自动压缩，再加上 post-turn 百分比看最终回复后是否多出压缩。
 4. 手动对照：同一状态先 `/recap`（上下文不减少），再 `/compact`（上下文减少）。
 5. 记录：操作系统、CLI 版本、模型、`model_context_window`、实际 `/status` 的 token 数、两个配置值和触发时机。没有这些记录，不要把源码推断写成界面表现。
 
-**0.165.0 的历史记录（保留用于解释旧截图）**：2026-10-29 用 `codex debug models --bundled` 读到的老模型目录是：
+**0.165.0 的历史记录（内置模型目录）**：2026-10-29 用 `codex debug models --bundled` 读到的老模型目录是：
 
 | 模型 | `context_window` | `max_context_window` | 按 90% 算出的阈值 |
 | --- | --- | --- | --- |
@@ -167,10 +168,10 @@ model_post_turn_compact_threshold_percent = 60
 
 ## 常见误区
 
-- **「配置值总会被窗口 90% 截断」**：只适用于默认 `total` scope 的阈值计算；`body_after_prefix` 分支直接采用配置值或模型目录阈值。两种 scope 仍都受 `effective_context_window_percent` 给出的完整窗口硬上限、fallback buffer 和 post-turn 百分比影响。
+- **「配置值总会被窗口 90% 截断」**：`total` 会截断；`body_after_prefix` 仅在显式配置阈值时跳过这条截断，未配置时仍按模型方法计算。两种 scope 仍都受 `effective_context_window_percent` 给出的完整窗口硬上限、fallback buffer 和 post-turn 百分比影响。
 - **「`scope` 是调模型窗口大小」**：不是。它只决定拿哪部分 token 去和 `model_auto_compact_token_limit` 比；模型窗口由 `model_context_window` 或模型目录决定。
 - **「post-turn 阈值是 token 数」**：是 0–100 的百分比；而且默认关闭（0）。
-- **「配大一点就能延后压缩」**：`total` scope 下的配置值不能超过窗口 90% 的截断值；`body_after_prefix` 下配置值不经过这个截断，但完整窗口硬上限仍会触发压缩。
+- **「配大一点就能延后压缩」**：`total` scope 下调高配置也不能把基础阈值推到窗口 90% 以上；`body_after_prefix` 下显式配置值不经过这个截断，但完整窗口硬上限仍会触发压缩。
 - **「`/recap` 能省上下文」**：不能，它只生成总结；要腾空间用 `/compact`。
 - **「压缩后必须手动重灌规则」**：不一定要；需要时用 `SessionStart`（`source: "compact"`）等 Hook 重新注入，但本文未在 0.180.0 上实测 Hook 时机。
 

@@ -26,7 +26,7 @@ related: [codex-cli-exec-reasoning-options, codex-memories, codex-cli-commands-c
 howto: true
 faq:
   - q: --service-tier 能用在 codex exec resume 上吗？
-    a: 不能。0.180.0 的帮助把它描述为给新的本地 prompt、fork 或 review 用的；在 exec 前面带 --service-tier 再调 resume 会报 “--service-tier requires a new local prompt, fork, or review”。--cloud 和 --remote 也会被拒绝。
+    a: 不能。0.180.0 的帮助把它描述为给新的本地 prompt、fork 或 review 用的；在 exec 之后、resume 之前带 --service-tier 和参数值 会报 “--service-tier requires a new local prompt, fork, or review”。--cloud 和 --remote 也会被拒绝。
   - q: --service-tier fast 是换模型吗？
     a: 不是。它是给这次请求选 service tier。Configuration Reference 写 service_tier 可填 fast 或当前模型公布的其他 tier，fast 在请求里对应 priority。它不改模型，也不保证某个账号或模型支持你要的 tier。
   - q: --no-read-memories 是把 Memories 关掉吗？
@@ -61,7 +61,7 @@ faq:
 | Control service tier | [#68914](https://github.com/openai/codex/pull/68914) | `--service-tier` |
 | memory reads | [#68947](https://github.com/openai/codex/pull/68947) | `--read-memories`、`--no-read-memories` |
 
-同一批还加了 `--approvals-reviewer`、`--web-search`，以及 `--effort`、`--verbosity`、`--reasoning-summary`。它们不在本文范围。2026-12-24 用 0.180.0 的 `--help` 读到的两条原文是：
+同一批还加了 `--approvals-reviewer`、`--web-search`，以及 `--effort`、`--verbosity`、`--reasoning-summary`。它们不在本文范围。2026-12-24 用 0.180.0 的 `--help` 读到的三条原文是：
 
 ```text
 --service-tier <TIER>
@@ -95,8 +95,8 @@ codex exec review --service-tier flex --uncommitted
 | 调用方式 | `--service-tier` | 说明 |
 | --- | --- | --- |
 | 新的本地 prompt（`codex exec "..."`） | 支持 | 设为这次初始请求的 service tier |
-| `codex exec fork <SESSION_ID>` | 支持 | 写在 `fork` 之前或之后都可以；两处都写时，`fork` 子命令上的值优先 |
-| `codex exec review` / `codex review` | 支持 | 同上，`review` 子命令上的值优先 |
+| `codex exec fork <SESSION_ID>` | 支持 | 写在 `fork` 之前或之后都可以；两处都写时子命令上的值优先。不带 prompt 时只保存会话设置，不发起 turn |
+| `codex exec review` / `codex review` | 支持 | `codex exec review` 两处都写时子命令上的值优先；独立命令写 `codex review --service-tier flex --uncommitted` |
 | `codex exec resume` | 拒绝 | 报 `--service-tier requires a new local prompt, fork, or review` |
 | `--cloud` 或 `--remote` | 拒绝 | 报 `--service-tier <TIER> requires local exec or review` |
 
@@ -131,7 +131,7 @@ PR #68947 的描述写得很明确：
 | 调用方式 | `--read-memories` / `--no-read-memories` |
 | --- | --- |
 | 新的本地 prompt | 支持 |
-| `codex exec review` / `codex review` | 支持（写在 `review` 子命令前后都可以） |
+| `codex exec review` / `codex review` | 支持（`codex exec review` 可写在 `review` 前后；独立的 `codex review` 写在 `review` 后） |
 | `codex exec fork` | 拒绝 |
 | `codex exec resume` | 拒绝 |
 | `--cloud` 或 `--remote` | 拒绝 |
@@ -150,7 +150,7 @@ Configuration Reference 的字段说明：
 - `service_tier`（string）：新 turn 首选的 service tier。`fast` 或当前模型公布的其他 tier；`fast` 映射到请求值 `priority`。
 - `memories.use_memories`（boolean）：为 `false` 时，Codex 跳过把已有记忆注入之后的会话；默认 `true`。注意这和 `features.memories` 是不是开启是两件事。
 
-只给以后都用的时候，写到 `~/.codex/config.toml` 或项目范围的 `.codex/config.toml`：
+要设为长期默认值时，写到 `~/.codex/config.toml` 或项目范围的 `.codex/config.toml`：
 
 ```toml
 # 只影响之后新的 turn 的 service tier

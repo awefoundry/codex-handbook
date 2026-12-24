@@ -1,6 +1,6 @@
 ---
 id: codex-terminal-workspace-side-chat
-title: Codex 终端工作区：侧栏文件链接、并排 side chat 与多标签页的当前边界
+title: Codex 终端工作区：0.171 起默认开启，侧栏能预览文档和图片、打开子代理记录，并排 side chat 与多标签页照常用
 seo_title: Codex 终端工作区：默认开启、文档与图片预览、子代理记录
 description: Codex CLI 0.180.0 让 TUI 转录里的文件链接在左右两个 chat 里都能点：HTML、文档和媒体交给桌面应用，归档和安装器在文件管理器定位，源码位置、文本文件和支持的图片预览留在侧栏。本文按 0.180.0 Release、PR #68566/#68986/#68987 和源码说明 pane-local、workspace/host、/side、多标签页以及 macOS/Linux/WSL/无桌面环境的当前边界。
 lede: 工作区从 0.171 起默认开启。0.180 的变化主要在转录文件链接怎么分流；pane、workspace 和 host 决定它指向哪里、能打开什么。
@@ -35,11 +35,11 @@ faq:
     a: 不要把 side chat 当成另一套权限。官方文档说它是转录分开的旁支对话；0.169 的提交只用 “Ensure side-chat policy reaches the first model request” 说明策略需要传递，没有公开一套单独的沙箱或权限名称。
 ---
 
-# Codex 终端工作区：侧栏文件链接、并排 side chat 与多标签页的当前边界
+# Codex 终端工作区：0.171 起默认开启，侧栏能预览文档和图片、打开子代理记录，并排 side chat 与多标签页照常用
 
 > 本文在线版：[codexguide.io/guides/codex-terminal-workspace-side-chat](https://codexguide.io/guides/codex-terminal-workspace-side-chat)
 
-> 核对范围：2026-12-24 阅读 [rust-v0.180.0 Release](https://github.com/openai/codex/releases/tag/rust-v0.180.0)、[PR #68566](https://github.com/openai/codex/pull/68566)、[PR #68986](https://github.com/openai/codex/pull/68986)、[PR #68987](https://github.com/openai/codex/pull/68987)、当前 [Developer commands](https://learn.chatgpt.com/docs/developer-commands)，以及该 tag 的 TUI 源码（`sidebar_file.rs`、`terminal_capabilities.rs`、`app/owned_transcript.rs` 等）。**0.180.0 的部分是 Release 与源码核验，没有打开 0.180.0 的 TUI，也没有新截图。**文中保留的界面核对来自 2026-11-20 在 Linux `codex-cli 0.171.0` 上做的空 `CODEX_HOME` 检查（`features list`、`features disable tui_workspace`），因此 `tested_cli_version` 仍为 0.171.0。
+> 核对范围：2026-12-24 阅读 [rust-v0.180.0 Release](https://github.com/openai/codex/releases/tag/rust-v0.180.0)、[PR #68566](https://github.com/openai/codex/pull/68566)、[PR #68986](https://github.com/openai/codex/pull/68986)、[PR #68987](https://github.com/openai/codex/pull/68987)、当前 [Developer commands](https://learn.chatgpt.com/docs/developer-commands)，以及该 tag 的 TUI 源码（`sidebar_file.rs`、`terminal_capabilities.rs`、`app/owned_transcript.rs` 等）。**0.180.0 的点击行为依据 Release 与源码，没有打开 0.180.0 的 TUI，也没有新截图。**文中保留的命令行开关核对来自 2026-11-20 在 Linux `codex-cli 0.171.0` 上做的空 `CODEX_HOME` 检查（`features list`、`features disable tui_workspace`），因此 `tested_cli_version` 仍为 0.171.0。本次在 macOS 临时 `CODEX_HOME` 下只复核了 0.180.0 的 `codex features list`，其中 `tui_workspace` 为 `stable` / `true`。
 
 ## 这次更新了哪些边界
 
@@ -52,14 +52,14 @@ faq:
 | 变化 | 来自 | 含义 |
 | --- | --- | --- |
 | 左右两个 chat 都能点文件链接 | PR #68566 | 点击在哪个 pane 开始就在哪个 pane 处理；预览可不可用按该 chat 的 workspace 判断 |
-| 转录文件链接不再只给 Rex | PR #68986 | 普通终端也把可见的文件名渲染成 OSC 8 文件链接；直连会话用 pane-local URL，可能被转发的链接带 hostname；无法确认合适时不渲染 |
+| 转录文件链接不再只给 Rex | PR #68986 | 普通终端也把可见的文件名渲染成 OSC 8 文件链接；符合条件的 Windows 或 Rex 直连会话用 pane-local URL，其他受支持的 Unix 会话带 hostname；无法确认合适时不渲染 |
 | 按文件类型决定去向 | PR #68987 | HTML、文档、媒体交给桌面应用；归档和安装器在文件管理器定位；源码位置、文本文件和受支持的图片预览留在侧栏 |
 
-0.171.0 的底子没有变：终端工作区从 0.171.0 起默认开启，`tui_workspace` 在空配置下是 `stable` / `true`；当时的实测是在 Linux `codex-cli 0.171.0` 上跑 `codex features disable tui_workspace` 后变成 `false`，写出 `[features] tui_workspace = false`。不想用可以 `codex --disable tui_workspace`（只影响这次）或写配置。0.179.0 又给侧栏加了 `o` 打开、`f` 在系统里定位，细节见 [16-06 速查](../16-图解与速查/06-Codex-CLI侧栏文件打开与系统定位速查.md)。
+0.171.0 起，终端工作区默认开启，主对话旁可搜索和预览文档、预览图片、打开子代理记录。`tui_workspace` 在空配置下是 `stable` / `true`；当时的实测是在 Linux `codex-cli 0.171.0` 上跑 `codex features disable tui_workspace` 后变成 `false`，写出 `[features] tui_workspace = false`。不想用可以 `codex --disable tui_workspace`（只影响这次）或写配置。0.179.0 又给侧栏加了 `o` 打开、`f` 在系统里定位，细节见 [16-06 速查](../16-图解与速查/06-Codex-CLI侧栏文件打开与系统定位速查.md)。
 
 ## side chat 与 `/side`
 
-现行 Developer commands 的原文（2026-12-24 打开）：
+现行 Developer commands 的说明（2026-12-24 打开）：
 
 - `/side`（别名 `/btw`）打开一条 side chat：在主对话继续的同时问一个聚焦的追问，转录与主对话分开；在 side 模式里 TUI 仍显示主对话的状态。
 - `/side <prompt>` 可以直接带上要问的话，例如 `/side Check whether this plan has an obvious risk`。
@@ -72,7 +72,7 @@ faq:
 
 ## 侧栏文件链接的分类
 
-依据 PR #68987 和 0.180.0 的 `sidebar_file.rs`。源码里 `default_action()` 按扩展名决定点击转录链接的默认去向；带位置的链接（`link.location.is_some()`）一律不进这个分流。
+依据 PR #68987 和 0.180.0 的 `sidebar_file.rs`。源码里 `default_action()` 按扩展名决定点击转录链接的默认去向；带位置的链接（`link.location.is_some()`）一律不进这个分流。下表只指 TUI 处理的转录点击，桌面动作还需满足下文的本地环境条件。Files 选择器和 reader 内的链接仍留在侧栏。
 
 | 文件/链接 | 默认去向 | 源码细节 |
 | --- | --- | --- |
@@ -87,9 +87,9 @@ faq:
 几点必须一起看：
 
 - **不会启动可执行文件**：`inspect_transcript()` 在 Unix 上遇到非 Reveal 动作会检查文件 mode，带可执行位就不交给桌面；注释写明 “Never launch executable files”。归档和安装器只做 Reveal。
-- **交桌面之前会再核对文件身份**：改了或换了文件就退回侧栏，而且只在这次点击仍是当前点击时才退。
+- **交桌面之前会再核对文件身份**：若文件被替换或交给桌面失败，仅当这次点击仍是当前点击时才回退到侧栏。
 - **侧栏里的 `o` / `f` 仍是另一套动作**：0.179.0 在 macOS/Linux 的侧栏里提供打开和定位（`open`、`open in Preview`、`open in Notepad`、`open with…`；`show in Finder` / `show in Explorer` / `show in folder` 等标签随系统变化）。本文没有在 0.180.0 上点过这些动作。
-- 图片来源：以上是 0.180.0 源码 `default_action` 的完整扩展名清单；Release 只写了更高层的 “local documents and media opening in their desktop apps”。
+- 以上是 0.180.0 源码 `default_action` 的完整扩展名清单；Release 只写了更高层的 “local documents and media opening in their desktop apps”。
 
 ## 多标签页、pane-local 和 workspace/host
 
@@ -105,10 +105,10 @@ faq:
 
 | 条件 | `FileLinkHost` 行为 |
 | --- | --- |
-| 直接本地会话（Windows，或带 `REX_BLOCK` 的 Rex） | `Pane`：pane-local URL，不带 hostname |
-| 其他可确认的 Unix 本地会话 | `Named(hostname)`：链接里带主机名，供可能被转发的客户端识别 |
+| 直连、未经过 screen（Windows，或带非空 `REX_BLOCK` 的 Rex） | `Pane`：pane-local URL，不带 hostname |
+| 其他符合条件且能取得非 `localhost` 主机名的 Unix 会话 | `Named(hostname)`：链接里带主机名，供可能被转发的客户端识别 |
 | stdout 不是终端、Dumb 终端、VS Code dev container、MOSH、`REMOTE_CONTAINERS=true`、WSL 环境标记、没有 `REX_BLOCK` 的 Rex | 不渲染（返回 None） |
-| macOS 上的 WezTerm，或低于 1.4.0 的 Ghostty；或未知终端但带 WezTerm 环境变量 | 同样不渲染（安全回退） |
+| macOS 或 SSH 会话中，使用 WezTerm、无法确认版本至少为 1.4.0 的 Ghostty，或未知终端但带 WezTerm 环境变量 | 同样不渲染（安全回退） |
 
 PR 的说明还补了两条：链路可能经 SSH 或 multiplexer 转发时，客户端所在主机可能与运行 Codex 的主机不同，所以要有 hostname；若错过了 thread 事件，要等到有新的 workspace 元数据之后才恢复渲染链接。源码里 `local_transcript_files()` 在远程 workspace（`uses_remote_workspace()`）或正在切换 thread 时返回 `None`，也就没有本地文件可点。
 
@@ -119,7 +119,7 @@ PR 的说明还补了两条：链路可能经 SSH 或 multiplexer 转发时，�
 0.180.0 的 `terminal_capabilities.rs` 给「能不能用本地桌面」设了条件（`can_use_local_desktop()`）：
 
 - 要是 macOS、Linux 或 Windows，stdin 是终端，stdout 直连终端；
-- 终端要被识别，且不是 `Dumb`；不能是远程 Rex（`REX_SERVER` 指向网络地址）；
+- 终端要被识别（Windows 也接受可见的真实控制台窗口），且不是 `Dumb`；不能是远程 Rex（`REX_SERVER` 指向网络地址）；
 - 不能是 VS Code dev container、SSH、MOSH、可附着（HERDR/HC）会话、tmux、zellij；
 - Linux 上不能是 WSL 会话，而且必须有非空的 `DISPLAY` 或 `WAYLAND_DISPLAY`。
 
@@ -129,7 +129,7 @@ PR 的说明还补了两条：链路可能经 SSH 或 multiplexer 转发时，�
 | --- | --- | --- |
 | macOS 本地直连终端 | 可渲染文件链接；符合上表的文件交给桌面应用，或 Reveal | PR #68987、`terminal_capabilities.rs`、`sidebar_file.rs` |
 | Linux 本地桌面（有 DISPLAY/WAYLAND） | 同上；Linux 的桌面打开走 portal 相关实现 | 同上 |
-| WSL | 不把终端文件链接当本地桌面入口；侧栏 Open/Reveal 在 0.179 就禁用 | 0.179 的 Linux PR #68294 与 0.180 源码环境标记 |
+| WSL | 不把终端文件链接当本地桌面入口；侧栏 Open/Reveal 在 0.179 就禁用 | 0.179 的 Linux [PR #68294](https://github.com/openai/codex/pull/68294) 与 0.180 源码环境标记 |
 | Linux 无图形显示 | 无本地桌面，桌面动作不启用 | `can_use_local_desktop()` |
 | SSH / MOSH / tmux / zellij / dev container | 不按本机桌面处理；能渲染时链接可能带 hostname，不能确认就跳过 | `terminal_capabilities.rs` |
 | 远程 workspace / app server 远程工作区 | 没有本地转录文件可点 | `owned_transcript.rs` |
@@ -138,21 +138,20 @@ PR 的说明还补了两条：链路可能经 SSH 或 multiplexer 转发时，�
 
 ## 验证清单
 
-以下为待实测清单，本文只在 0.171.0 上核对过功能开关（见开头）：
+以下为待实测的界面清单；命令行功能开关的核对不代表进入过 TUI：
 
 1. 装好 0.180.0，记录 `codex --version`；用 `/status` 记录会话的模型、审批、可写目录和 token 用量（官方说明 `/status` 显示这些；`/status` 是否单列工作区路径本文未核对）。
 2. 开两个 pane 或一个 side chat，分别点文本文件、带行号的源码位置、图片、HTML、PDF、压缩包、安装器类文件名；确认：源位置留在侧栏、HTML 走浏览器、文档/媒体走桌面应用、归档只 Reveal、可执行文件不被启动。
-3. 切到另一个 chat 再点它的链接，确认没有跳到错的 chat，错误提示在包含链接的那一侧。
+3. 保持焦点在主对话，点击另一侧 chat 的链接，确认没有切换焦点或打开错误的文件，错误提示在包含链接的那一侧。
 4. 在 tmux 或 SSH 转发里再试一遍，看客户端是否收到带 hostname 的链接；若终端无法确认，链接应不出现而不是乱开。
 5. 在 WSL 和无 `DISPLAY`/`WAYLAND_DISPLAY` 的 Linux 记录降级表现；把 host、终端、OS、`codex --version` 和结果写下来。
 
 ## 未实测项
 
-- 没有运行 0.180.0 的交互式 TUI，没有点击过上面任一链接、也没有新截图。所有 0.180.0 的行为来自 Release、PR 与源码。
+- 没有运行 0.180.0 的交互式 TUI，没有点击过上面任一链接、也没有新截图。0.180.0 的交互行为来自 Release、PR 与源码。
 - 没有在 macOS 的 0.180.0 上实际打开桌面应用；macOS 的 `sidebar_file/macos_tests.rs` 和 Windows/Linux 同名测试存在，但没有在本机跑。
 - 没有在 WSL、tmux、SSH、无桌面 Linux 上复现降级路径。
 - 没有验证 `/side` 在当前 0.180.0 里排出新 pane 的视觉变化，也没有比较 side chat 与主 chat 的审批提示。
-- 0.171.0 的开/关默认值来自 Linux 上的 `codex features disable` 实测；0.180.0 上未重跑 `features list`。
 
 ## 参考资料
 

@@ -36,7 +36,7 @@ faq:
 
 # Codex Python SDK 结构化输出：主分支新增的 output_type、Pydantic 本地校验与失败处理
 
-> 版本状态先说清：截至 **2026-12-24**，PyPI 上 `openai-codex` 最新版是 **0.180.0**（2026-12-23 01:59:06 UTC 上传）。本文下载并解包了这个版本的 wheel，里面没有 `_output.py`，`api.py` 里也没有 `output_type`、`ParsedTurnResult` 或 `OutputParseError`。提供该能力的 PR [#70259](https://github.com/openai/codex/pull/70259) 是在同日 **07:21:21 UTC** 才合并进 openai/codex 主分支的（提交 `ad64a550283c63dba04a073c095ede2c4c5bcea0`）。所以本文整理的是**主分支已合并、尚未进 PyPI 发行版**的写法，不是 0.180.0 已发布的功能。本文没有安装 SDK，没有运行示例，也没有做真实仓库的模型调用；代码块来自官方 README、API 参考和同 PR 的示例。
+> 版本状态先说清：截至 **2026-12-24**，PyPI 上 `openai-codex` 最新版是 **0.180.0**（2026-12-23 01:59:06 UTC 上传）。本文下载并解包了这个版本的 wheel，里面没有 `_output.py`，`api.py` 里也没有 `output_type`、`ParsedTurnResult` 或 `OutputParseError`。提供该能力的 PR [#70259](https://github.com/openai/codex/pull/70259) 是在同日 **07:21:21 UTC** 才合并进 openai/codex 主分支的（提交 `ad64a550283c63dba04a073c095ede2c4c5bcea0`）。所以本文整理的是**主分支已合并、尚未进 PyPI 发行版**的写法，不是 0.180.0 已发布的功能。本文没有安装 SDK，没有运行示例，也没有做真实仓库的模型调用；代码块按官方 README、API 参考和同 PR 的示例改写。
 
 ## 适合谁与一句话结论
 
@@ -79,7 +79,7 @@ PR 里的 API 参考对模型形状的说明：
 
 ## `thread.run` 返回什么
 
-官方 README 的例子（需在包含该 PR 的 SDK 上运行）：
+按官方 README 改写的例子（需在包含该 PR 的 SDK 上运行，沿用已有的 Codex 登录状态）：
 
 ```python
 from pydantic import BaseModel
@@ -105,33 +105,35 @@ with Codex() as codex:
 | `result.parsed` | 通过本地校验的 `Review` 实例 |
 | `result.final_response` | 模型回复的原始文本，没有被改写成重新序列化的 JSON |
 | 其他字段 | API 参考说它带有 `TurnResult` 的每个字段，包括 `id`、`status` 等 |
-| 不支持 `output_type` 时 | 仍是原来的 `TurnResult` |
+| 不传 `output_type` 时 | 仍是原来的 `TurnResult`；在 0.180.0 上强行传入该参数会报 `TypeError` |
 
 `AsyncThread.run(..., output_type=Review)` 有同样的重载，`await` 后得到 `ParsedTurnResult[Review]`。只把它用在这两个 `run()` 上；低层的 `turn()` 签名没有新参数。
 
 ## 异常和不兼容输入
 
-先看官方 API 参考给出的失败分支：
+把上例 `with Codex() as codex:` 及其下方代码替换成下面的同步写法。官方 API 参考用的是异步线程，只有那种写法才需要 `await`：
 
 ```python
 from openai_codex import OutputParseError
 
-try:
-    result = await thread.run("Review the current diff.", output_type=Review)
-except OutputParseError as exc:
-    print(exc.result.id, exc.result.status, str(exc))
-else:
-    print(result.parsed.summary)
+with Codex() as codex:
+    thread = codex.thread_start(sandbox=Sandbox.read_only)
+    try:
+        result = thread.run("Review the current diff.", output_type=Review)
+    except OutputParseError as exc:
+        print(exc.result.id, exc.result.status, str(exc))
+    else:
+        print(result.parsed.summary)
 ```
 
 | 情况 | 行为 |
 | --- | --- |
-| turn 没到 `completed`（例如被打断） | 抛 `OutputParseError`，消息含 turn 状态 |
+| 已返回 `TurnResult`，但状态不是 `completed`（例如被打断） | 抛 `OutputParseError`，消息含 turn 状态 |
 | turn 完成了但没有最终回复 | 抛 `OutputParseError` |
 | 最终回复不是合法 JSON，或字段类型/额外键不符 | 抛 `OutputParseError`；`validation_error` 是底层的校验错误 |
 | `output_type` 与 `output_schema` 同时传 | 在 turn 开始前抛 `ValueError` |
 | `output_type` 不是 `BaseModel` 子类（或就是 `BaseModel` 本身） | 抛 `TypeError` |
-| 模型 schema 根不是对象，或用了不支持的 JSON Schema 关键字 | 抛 `ValueError` |
+| 模型 schema 根不是对象，或用了下文列出的 SDK 明确拒绝的关键字 | 抛 `ValueError` |
 | turn 本身失败、异步被取消 | 按原样抛出，不包装成 `OutputParseError` |
 | 模型输出不合格后 | **不会自动再开一轮来修复** |
 
@@ -159,7 +161,7 @@ else:
 1. 先看版本与导出：`python -c "import openai_codex; print(openai_codex.__version__)"`，并确认 `from openai_codex import ParsedTurnResult, OutputParseError` 能导入。0.180.0 上这一步会导入失败。
 2. 在只读的小仓库里运行官方 `sdk/python/examples/17_structured_output/sync.py` 的结构：请求一次 `output_type=Review`，打印 `result.parsed` 与 `result.final_response`，确认 `parsed.summary`、`parsed.issues` 与原文一致。
 3. 负例一：同时传 `output_type` 和 `output_schema`，确认在 turn 开始前就抛 `ValueError`（不会发请求）。
-4. 负例二：让模型返回缺少字段或多余字段的对象，确认抛 `OutputParseError`、`exc.result` 仍可读，并且没有自动重试第二轮。
+4. 负例二：参照[上游测试 `test_bad_reply_preserves_result_without_retry`](https://github.com/openai/codex/blob/ad64a550283c63dba04a073c095ede2c4c5bcea0/sdk/python/tests/test_structured_output.py)，用模拟的 turn 返回缺少必填字段或含额外键的 JSON，确认抛 `OutputParseError`、`exc.result` 仍可读且只调用了一次。不要依赖开启 strict schema 的模型主动输出错误格式。
 5. 记录 Python 版本、`openai-codex` 版本、模型名、是否 `Sandbox.read_only`、失败时到底走的是哪条分支。
 
 ## 版本与适用范围
