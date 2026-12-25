@@ -66,6 +66,7 @@
 
 ## 待上线文章
 
+- [Codex Sound 怎么用：给视频加音效、环境声和旁白，分清配乐与 MIDI](./62-Codex-Sound视频音效环境声旁白与配乐边界.md)（2026-12-25 按 OpenAI 帮助页、Release Notes 与 Sound System Card 整理。入口与套餐以帮助页为准；没有生成或试听音频，没有新增截图）
 - [Codex CLI 怎么控制 service tier 和 Memories：--service-tier、--read-memories 与适用边界](./60-Codex-CLI-0.180-service-tier与read-memories-本地exec和review边界.md)（按 rust-v0.180.0 Release、PR #68914/#68947 与 0.180.0 帮助核对；本地核对 exec/review/fork/resume 帮助与拒绝信息，未登录、未发模型请求）
 - [Codex Python SDK 结构化输出：主分支新增的 output_type、Pydantic 本地校验与失败处理](./61-Codex-Python-SDK-0.180-Pydantic结构化输出-output-type与校验.md)（按已合并 PR #70259 与官方 README/API 参考；截至 2026-12-24 PyPI 0.180.0 的 wheel 不含此参数，未安装或运行）
 - [Codex Code Mode 工具目录怎么控制体积？主干复用命名空间说明并保留兼容分支](./56-Codex-Code-Mode工具目录命名空间说明去重.md)

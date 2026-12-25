@@ -14,6 +14,7 @@
 
 ## 已收入文章
 
+- [Codex 接入 Cloudflare Docs MCP：按 Workers 兼容日期判断要不要加 nodejs_compat](./53-Codex接入Cloudflare-Docs-MCP按Workers兼容日期核对Node兼容标志.md)（Cloudflare 托管的第三方远程 MCP，仓库 Apache-2.0；本地 0.179.0 只核对 `mcp add/list/get` 登记，并匿名直连 `/mcp` 核对 initialize、tools/list 与一次搜索；未在已登录 Codex 会话里调用，未部署 Worker）
 - [Codex 接入 AWS Knowledge MCP：远程官方文档、区域可用性与无密钥只读核验](./52-Codex接入AWS-Knowledge-MCP-远程官方文档与区域可用性核验.md)（第三方服务，由 AWS 托管；接入文档所在仓库 awslabs/mcp 采用 Apache-2.0，远程 Streamable HTTP，无认证但有限流；本地 0.180.0 只核对 mcp add/list/get 登记，直连 HTTP 核对 initialize、tools/list、一次搜索和一次读取，登录态会话内调用待实测）
 - [Codex Daybreak API Key 插件更新了什么：分清仓库合并、目录可用性与授权边界](./51-Codex-Daybreak-API-Key插件安装与安全扫描.md)（2026-12-23 核对 openai/plugins PR #505 已合并、#506 仍 open、API-key 市场文件与 defense-factory 0.1.97 清单；线上目录同步与实际安装未确认，未实测）
 - [Codex 接入 Supabase MCP：限定开发项目并核对只读工具白名单](./50-Codex接入Supabase-MCP限定开发项目只读核对表与迁移记录.md)（第三方 Supabase MCP 与官方插件目录条目；本地 0.179.0 只核对配置登记与撤销，真实 OAuth 与工具筛选待实测）
