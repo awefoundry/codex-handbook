@@ -1,9 +1,9 @@
 ---
 id: windows-sandbox-mxc
-title: Codex Windows 沙箱配置：启用 MXC 原生隔离、一条命令验证，以及 elevated／unelevated 回退和常见报错
+title: Codex Windows 沙箱启动失败怎么查：验证 MXC、读懂退出码，区分旧版设置错误
 seo_title: Codex Windows 沙箱：启用 MXC、验证命令与 elevated／unelevated 回退
-description: 在 Windows 上用原生沙箱跑 Codex，不必先上 WSL。本文按官方 Windows sandbox 文档讲清 mxc、elevated、unelevated 三种实现，桌面端如何自动优先 MXC，CLI 怎样写 prefer_mxc，一条官方验证命令，以及回退与常见报错怎么处理。
-lede: 能开 MXC 就开；开不了就优先 elevated，unelevated 只当临时回退——再配上官方那条验证命令。
+description: 先用一条无副作用命令验证 Windows 沙箱能否启动，再对照后端、退出码和原始错误，区分 MXC 启动失败、旧版配置失败与子命令报错。
+lede: 先跑官方那条只测一次的 MXC 验证命令；起不来时，把后端、exit_code 和原始错误放在一起看，再决定查 MXC、旧版 setup，还是命令自己失败。
 url: /guides/codex-windows-sandbox-mxc
 status: published
 section: guides
@@ -17,11 +17,11 @@ order: 11
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-22
-date_modified: 2026-12-03
-verified_on: 2026-12-03
-tested_cli_version: 0.173.0
+date_modified: 2026-12-25
+verified_on: 2026-12-25
+tested_cli_version: 0.179.0
 official_ref: https://learn.chatgpt.com/docs/windows/windows-sandbox
-keywords: [Codex Windows 沙箱, Codex MXC, prefer_mxc, elevated sandbox, unelevated, Codex PowerShell]
+keywords: [Codex Windows 沙箱, Codex MXC, prefer_mxc, elevated sandbox, unelevated, Codex PowerShell, MXC_OK, windows_mxc, exit_code, orchestrator_helper_exit_nonzero, "0x8007000F", setup helper]
 related: [permissions-sandbox-approvals, codex-sandbox-host-trust, codex-sandbox-command, codex-persistent-agent-hardening, codex-sandbox-how-it-works]
 howto: true
 faq:
@@ -32,32 +32,44 @@ faq:
   - q: elevated 和 unelevated 该怎么选？
     a: 用不了 MXC 时，官方优先 elevated（需管理员批准的设置，隔离更完整）。unelevated 是次选回退：网络隔离更弱，且不支持禁止读取路径；适合管理员设置被策略挡住时的临时方案。
   - q: allow_mxc = false 会挡住显式指定 mxc 吗？
-    a: 会。2026-12-03 的 Windows sandbox 文档写，托管要求里的 windows.allow_mxc = false 会同时挡住自动选择和显式 windows.sandbox = "mxc"。已有的旧版沙箱设置和要求仍然生效。
+    a: 会。Windows sandbox 文档写，托管要求里的 windows.allow_mxc = false 会同时挡住自动选择和显式 windows.sandbox = "mxc"。已有的旧版沙箱设置和要求仍然生效。
+  - q: 验证命令输出了 MXC_OK，就代表所有命令都能跑了吗？
+    a: 只代表这一条命令在 workspace 权限配置文件与托管要求下能启动。其他权限配置、联网、长驻子进程和具体命令仍要分别验证。官方把它当作一次性探测，它不会改已保存的沙箱选择。
+  - q: 启动失败时的 exit_code 1000002 是什么意思？
+    a: 只在命令事件标明 sandbox_backend 是 windows_mxc 且确实有启动错误时，才按 0.180.0 的 mxc-sandbox README 读：1000001 准备 MXC 请求、1000002 SDK 后端不可用、1000003 策略校验、1000004 请求格式、1000005 其他 SDK spawn 错误、1000006 创建安全环境失败但没有 Win32 HRESULT。1100000–1165535 减 1100000 得到 Win32 码。子进程也可能返回同样的数字，所以只能用来辅助诊断。
+  - q: "codex doctor 显示 sandbox provisioning: complete，为什么命令还是起不来？"
+    a: "那是配置状态的检查，不代表每次启动都成功。上游 issue #70459 里，Windows 11、0.180.0 的用户 doctor 显示完成，但 Get-Location 仍报 orchestrator_helper_exit_nonzero: setup helper exited with status Some(1)，日志里反复出现 offline firewall settings changed。报告没有证实根因，不能把这个提示当成 MXC 的 exit_code，也不能说它已经有官方修复。"
+  - q: 0x8007000F 是什么错误？
+    a: "这是 Win32 的 ERROR_INVALID_DRIVE。issue #70607 里，桌面端内置 0.179.0-alpha.5.1 的机器每次 MXC 启动都失败，报 CreateProcessSecurityEnvironment failed (HRESULT = 0x8007000F)；报告者认为与 App-V 虚拟盘 Q: 的卷根目录拒绝访问有关。这是单个用户的案例与源码推断，不是 0.180.0 的复现，也不是官方修复。"
+  - q: orchestrator_helper_exit_nonzero 和 exit_code 是一回事吗？
+    a: 不是。前者是 0.180.0 用户报告里启动前 setup helper 失败的提示（setup helper exited with status Some(1)）；后者是 mxc-sandbox README 定义的、sandbox_backend 为 windows_mxc 的命令事件里的诊断值。先分清是哪一条路径失败。
 ---
 
-# Codex Windows 沙箱配置：启用 MXC 原生隔离、一条命令验证，以及 elevated／unelevated 回退和常见报错
+# Codex Windows 沙箱启动失败怎么查：验证 MXC、读懂退出码，区分旧版设置错误
 
 > 本文在线版：[codexguide.io/guides/codex-windows-sandbox-mxc](https://codexguide.io/guides/codex-windows-sandbox-mxc)
 
-> 核对依据：learn.chatgpt.com《[Windows sandbox](https://learn.chatgpt.com/docs/windows/windows-sandbox)》（2026-12-03 通读），以及同一天的 [Managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration)、[Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference) 里的 `requirements.toml`，和 [Permissions](https://learn.chatgpt.com/docs/permissions) 的 deny-read 一节。更新日志 0.173.0 的提交列表有 `#62593 Explain Windows sandbox logon policy failures`，本文只记录这个标题。文中「我的用法」是操作顺序建议，不是官方强制规定。2026-10-22 写这篇文章时没有 Windows 11 真机；2026-12-03 的环境仍是 Linux，没有重跑文中的 PowerShell。命令原文来自官方页。Linux 上只对 `codex-cli 0.173.0` 跑了 `codex sandbox --help`，用来确认参数还在。没有新增图片。
+> 核对依据：learn.chatgpt.com《[Windows sandbox](https://learn.chatgpt.com/docs/windows/windows-sandbox)》（2026-12-25 通读），以及同一天的 [Managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration)、[Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference) 里的 `requirements.toml`，和 [Permissions](https://learn.chatgpt.com/docs/permissions) 的 deny-read 一节。2026-12-25 还核对了 GitHub Release [rust-v0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0) 与该 tag 的 [`codex-rs/mxc-sandbox/README.md`](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/mxc-sandbox/README.md) 的 Launch contract，以及上游 issue [#70459](https://github.com/openai/codex/issues/70459)、[#70607](https://github.com/openai/codex/issues/70607)。2026-12-25 在 Apple 芯片 Mac 上用 `codex-cli 0.179.0` 只核对了 `codex sandbox --help`，仍能看到 `--include-managed-config` 与 `-P, --permission-profile`。**本文没有 Windows 11 真机，没有运行过文中的 PowerShell，也没有复现 issue 里的报错**；2026-12-03 的上一版同样只在 Linux 核对了帮助文本。文中「我的用法」是操作顺序建议，不是官方强制规定。没有新增图片。
 
 Codex 在 Windows 上可以用 **ChatGPT 桌面端、CLI 或 IDE 扩展**运行。桌面端支持并行聊天、worktree、定时任务、Git、内置浏览器、文件预览、插件与 Skills 等核心流程；更关键的是——**可以原生跑在 PowerShell 里，用 Windows 沙箱约束文件与网络权限，而不必先装 WSL 或虚拟机**。
 
 沙箱本身不替你决定「要不要问人」：它执行的是**当前生效的权限配置文件（permission profile）**所划定的读写与联网边界；**审批策略（approval policy）**另管何时向你要更多权限。概念分工见姊妹篇《[权限、沙箱与审批](https://codexguide.io/guides/codex-quan-xian-sha-xiang-yu-shen-pi)》。
 
-本文只解决 Windows **原生沙箱实现**怎么选、怎么开、怎么验、怎么回退。沙箱在三个系统上分别怎么执行，见 [Codex 沙箱怎么工作](./30-Codex沙箱怎么工作-拆解OpenAI官方文章-workspace权限profile与三系统实现.md)。用 `codex sandbox` 在本机试一条命令，见 [Codex sandbox 命令](./31-Codex-sandbox命令-用权限profile测试脚本和MCP服务器的沙箱.md)。
+本文讲 Windows **原生沙箱**怎么选、怎么开、怎么验、怎么回退；以及**启动失败时怎么把 MXC 启动错误、旧版设置错误和命令自己的失败分开**。沙箱在三个系统上分别怎么执行，见 [Codex 沙箱怎么工作](./30-Codex沙箱怎么工作-拆解OpenAI官方文章-workspace权限profile与三系统实现.md)。用 `codex sandbox` 在本机试一条命令，见 [Codex sandbox 命令](./31-Codex-sandbox命令-用权限profile测试脚本和MCP服务器的沙箱.md)。
 
 ## 先说结论
 
-2026-12-03 对照官方文档之后，要先知道这几件事：
+2026-12-25 对照官方文档、0.180.0 的 MXC README 和两份上游报告之后，要先知道这几件事：
 
-- 设备与策略支持时用 MXC；否则优先 `elevated`；`unelevated` 是次选。这个顺序和原来的文章一致，官方页没有改口。
+- 设备与策略支持时用 MXC；否则优先 `elevated`；`unelevated` 是次选。这个顺序没有变。
 - 托管要求里的 `windows.allow_mxc = false` 会同时挡住自动选择和显式 `windows.sandbox = "mxc"`。
-- MXC 的兼容性写明 Windows 11 24H2（build 26100.9278）和 25H2（build 26200.9278）。版本号对上，也不等于这台机器已经有 MXC。
-- CLI 0.162.0 及以后，可以用官方那条只测一次的命令。期望输出是 `MXC_OK`，退出码 `0`。本文没有 Windows，没有跑这条命令。
+- MXC 的兼容性写明：Microsoft 在 Windows 11 24H2（build 26100.9278）和 25H2（build 26200.9278）引入 MXC 进程隔离。版本号对上，也不等于这台机器已经有 MXC。
+- CLI 0.162.0 及以后，可以用官方那条只测一次的验证命令。期望输出是 `MXC_OK`，退出码 `0`。成功只证明这一条命令能启动。本文没有 Windows，没有跑这条命令。
+- 0.180.0 的 `mxc-sandbox` README 给了 MXC 启动失败的 `exit_code` 诊断表：只适用于 `sandbox_backend = windows_mxc` 的命令事件，而且子进程也可能返回同样的数字，所以只能用于诊断。
+- `codex doctor` 显示 `sandbox provisioning: complete` 不等于启动成功。上游 issue #70459 的 `orchestrator_helper_exit_nonzero` 也不是那张 MXC `exit_code` 表里的码。
 - MXC 允许到宿主回环的连接。托管网络要求有效的 `allow_local_binding = true`。代理域名规则仍作用于经代理的流量，代理侧额外的私网目的地检查被去掉。
-- MXC 和 `elevated` 都在每个沙箱进程启动时展开 deny-read 通配符。之后新建的匹配文件，对该运行中进程仍可读（其他权限允许时）。快照只跟这个进程的寿命，不是整段 Codex 会话。
 - 0.173.0 的发布说明里有提交 `#62593`，标题是 “Explain Windows sandbox logon policy failures”。本文不据此推断 1385 或其他登录失败的新行为。
+- MXC 和 `elevated` 都在每个沙箱进程启动时展开 deny-read 通配符。之后新建的匹配文件，对该运行中进程仍可读（其他权限允许时）。快照只跟这个进程的寿命，不是整段 Codex 会话。
 
 ## 1. 三种实现：mxc、elevated、unelevated
 
@@ -138,7 +150,18 @@ allow_mxc = false
 
 这会同时挡住**自动优先 MXC**与显式 `windows.sandbox = "mxc"`。既有旧版沙箱设置与要求仍然生效。
 
-## 4. 一条命令验证（官方）
+## 4. 单次启动怎么验：一条命令，马上看退出码
+
+### 先确认实际后端
+
+在排查之前先分清「配置里的偏好」和「这次实际跑在哪个后端」：
+
+- 个人桌面端在设备支持时自动优先 MXC；CLI 可能由 `prefer_mxc` 或 `windows.sandbox` 决定走哪个实现，也可能从 MXC 回退到旧版。
+- `prefer_mxc = true` 是**偏好**：设备与策略不支持时会走旧版流程。它不保证这次一定用了 MXC。
+- 显式 `windows.sandbox = "mxc"` 在不支持或被策略禁止时会**失败**，不会悄悄回退。
+- 在 CLI 里用 `/status`、`/debug-config` 看生效配置。启动失败时，再看原始错误里的后端标识（如 `windows_mxc`）与错误文本。**配置写着什么，不等于启动成功。**
+
+### 官方那条只测一次的命令
 
 **Codex CLI 0.162.0 及以后**，可以在**不改已保存沙箱选择**的前提下，单独测一次 MXC。在项目目录的 PowerShell 中运行（命令原文来自官方文档）：
 
@@ -152,9 +175,11 @@ $LASTEXITCODE
 说明：
 
 - `-c windows.sandbox=mxc` 只影响这次探测，**不会**把日常选择永久改成 MXC。
-- 探测失败时，先核对 OS 内部版本／更新、企业是否 `allow_mxc = false`、以及 CLI 是否 ≥ 0.162.0；再考虑下一节回退。
-- 这条 PowerShell 是官方页上的原文，2026-10-22 和 2026-12-03 都没有在 Windows 上运行。你本机以实际输出与 `$LASTEXITCODE` 为准。
-- 2026-12-03 在 Linux、未登录、`codex-cli 0.173.0` 上跑了 `codex sandbox --help`。帮助里仍有 `--include-managed-config`（计入托管要求来解析显式的权限 profile）和 `-P, --permission-profile`（从当前配置栈应用具名权限 profile）。帮助把位置参数写成在 Linux 沙箱里运行的命令。这只说明这两个参数还在这一版的帮助文本里，不能代替 Windows 上的 `MXC_OK`。
+- `$LASTEXITCODE` 是上一条原生命令的退出码，后面再跑别的命令会把它覆盖；要紧接着看（「我的用法」）。
+- 探测失败时，先核对 OS 内部版本／更新、企业是否设了 `allow_mxc = false`、以及 CLI 是否 ≥ 0.162.0；再考虑下一节回退。
+- 这条 PowerShell 是官方页上的原文，2026-10-22、2026-12-03 与 2026-12-25 都没有在 Windows 上运行。你本机以实际输出与 `$LASTEXITCODE` 为准。
+- 2026-12-25 在 Apple 芯片 Mac、未登录、`codex-cli 0.179.0` 上跑了 `codex sandbox --help`。帮助里仍有 `--include-managed-config`（计入托管要求来解析显式的权限 profile）和 `-P, --permission-profile`（从当前配置栈应用具名权限 profile）。这只说明这两个参数还在这一版的帮助文本里，不能代替 Windows 上的 `MXC_OK`。
+- **成功也只覆盖这一条。** 它验证的是 workspace 权限配置文件下的启动；其他权限、联网、长驻子进程和你的具体命令要分别验证。
 
 ## 5. 用不了 MXC 时：elevated / unelevated
 
@@ -208,7 +233,43 @@ CLI 用 **`/status`**、**`/debug-config`** 看生效配置。读不到目录时
 
 **我的用法**（非官方）：先跑官方 MXC 验证 → 成功则靠桌面端自动优先或 `prefer_mxc = true` → 失败再用 `elevated`；仅当 elevated 被策略挡住时临时 `unelevated`，并请 IT 跟进。
 
-## 7. 常见报错与排查（仅官方已文档化项）
+## 7. 启动失败怎么查：后端、exit_code 和原始错误一起看
+
+这一节依据 `rust-v0.180.0` 的 [`codex-rs/mxc-sandbox/README.md`](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/mxc-sandbox/README.md) 的 Launch contract。README 写：
+
+- helper 会把子进程的退出码原样传出去。
+- 当准备阶段或 SDK 启动失败时，已有的命令事件会在 `exit_code` 里记下诊断值，并标明 `sandbox_backend = 'windows_mxc'`。
+- 子进程也可以返回相同的数字，所以这些值**只用于诊断**。
+- 等待错误和超时仍然返回 `1`。
+
+| `exit_code` | 启动器失败位置 |
+| --- | --- |
+| `1000001` | 准备 MXC 请求 |
+| `1000002` | SDK 后端不可用 |
+| `1000003` | SDK 策略校验 |
+| `1000004` | SDK 请求格式不对 |
+| `1000005` | 其他 SDK spawn 错误 |
+| `1000006` | `CreateProcessSecurityEnvironment` 失败，但没有 Win32 HRESULT |
+| `1100000`–`1165535` | `CreateProcessSecurityEnvironment` 返回了 `0x8007xxxx` 形式的 HRESULT；减 `1100000` 得到 Win32 码（例如 `1100005` 是 access denied） |
+
+怎么读这张表：
+
+1. **先确认这次是不是 MXC。** 只有当命令事件明确写着 `sandbox_backend = windows_mxc`、并且确实发生在启动阶段时，才用这张表。普通命令自己失败、子进程返回的码、等待超时（1）都不适用。
+2. **把数和原始错误放在一起看。** `1000002` 是 SDK 后端不可用，`1000003` 是策略校验，`1000004` 是请求格式——分别对应不同的事情，不要都当成「重装试试」。
+3. **`0x8007xxxx` 可以换算。** 按 README 的公式，`0x8007000F` 会记成 `1100015`：15 是 Win32 的 `ERROR_INVALID_DRIVE`。但这只能说明 Win32 层报了这个码，能不能归因到某块盘还要看原始错误和本机环境。
+4. **不要承诺 PowerShell 外层一定显示这些内部事件码。** 它们是命令事件里的诊断值；界面或外层看到的可能只是退出码 1 或一段错误文本。
+5. **`1` 不说明沙箱坏了。** 等待错误、超时都是 1，很多子命令失败也会返回 1。
+
+### 两个上游个案：不要并成一个故障
+
+- **issue [#70459](https://github.com/openai/codex/issues/70459)**（2026-12-24 12:35:47，北京时间，Windows 11 `10.0.26300 x64`，`codex-cli 0.180.0`）：普通本地命令 `Get-Location` 在启动前就失败，报 `orchestrator_helper_exit_nonzero: setup helper exited with status Some(1)`。新会话也复现；以管理员 PowerShell 执行 `codex sandbox setup --elevated --current-user --codex-home "$env:USERPROFILE\.codex"` 后仍报同样错误；沙箱日志反复显示 `offline firewall settings changed (stored_ports=[], desired_ports=[9674])`，而 `codex doctor` 显示 `sandbox provisioning: complete`。报告者表示还不能确认根因。**这不是上表的 MXC `exit_code`，也没有证据说明它和 MXC 有关。**
+- **issue [#70607](https://github.com/openai/codex/issues/70607)**（2026-12-25 04:57:12，北京时间，Windows 11 Pro，桌面端内置 `codex-cli 0.179.0-alpha.5.1`）：在一台存在 App-V 虚拟盘 `Q:` 的机器上，MXC 每次启动都在子进程开始前失败，报 `CreateProcessSecurityEnvironment failed (HRESULT = 0x8007000F)`。报告者根据源码和移除该盘后的对比，推断是卷根目录返回 `ACCESS_DENIED` 导致。**这是单个用户的案例和推断，不是 0.180.0 的复现，也不是官方修复。**
+
+两份报告的版本、提示和错误都不同。不要把“0.180.0 的 Windows 沙箱启动失败”说成同一个已确认的通用问题；按自己的原始错误和后端找对应分支。
+
+**不建议做的事**：不要按社区或 issue 里的自助绕过删卷、停服务、改 ACL 或防火墙、强行提权或关闭沙箱。先把 `sandbox.log` 和原始错误留好，交给 IT 或上游判断。
+
+## 8. 旧版 setup 失败、1385 与其他常见报错
 
 托管机上先看：**当前沙箱模式、Windows 版本、策略错误**。MXC 查兼容性与网络策略；旧版多查设置、logon rights、文件权限。
 
@@ -252,24 +313,29 @@ CLI 用 **`/status`**、**`/debug-config`** 看生效配置。读不到目录时
 
 未列出的报错：仍收集 `sandbox.log` 与版本信息反馈，勿直接关沙箱。
 
-## 8. 什么时候改用 WSL
+## 9. 什么时候改用 WSL
 
 官方建议：**默认用原生 Windows 沙箱**。需要 Linux 原生工具链、工作流已在 WSL2，或原生实现不够用时再考虑 WSL。WSL 不是权限开关；切过去后仍要单独确认工作区、挂载路径与沙箱／审批。安装见知识库《Windows 和 WSL 安装 Codex CLI》《安装登录常见问题》。
 
-## 9. 检查清单
+## 10. 检查清单
 
 - [ ] 已在「关于」中看过 Windows 版本；对照 MXC 的 24H2／25H2 内部版本门槛（**26100.9278**／**26200.9278**）。
 - [ ] CLI ≥ **0.162.0**，已在项目目录跑过官方验证命令，看到 `MXC_OK` 且退出码 `0`（或已记录失败现象）。
 - [ ] 个人桌面端：设备支持时依赖自动优先；CLI／企业：按需设置 `prefer_mxc = true`。
 - [ ] 组织若禁用 MXC：已确认 `requirements.toml` 中 `allow_mxc`／`allowed_sandbox_implementations`。
 - [ ] MXC 不可用时优先 `elevated`；无管理员权限时走 IT 预配命令；仅临时使用 `unelevated`。
+- [ ] 启动失败时：确认实际后端（是不是 `windows_mxc`），把 `exit_code`、原始错误和 `sandbox.log` 一起看；别把 `1` 或 `orchestrator_helper_exit_nonzero` 当成 MXC 的专用错误码。
 - [ ] 权限边界与审批仍按任务需要配置；未用「完全访问」当默认。
 - [ ] 出问题时用 `/status`、`/debug-config`，并按官方清单收集 `sandbox.log`（不发送 `.sandbox-secrets`）。
+
+**需要维护者补的实测（目前没有）**：在合规的 Windows 11 上记录 OS build、CLI 版本、实际后端、最小命令与退出码；可以补一张脱敏的 PowerShell 结果截图（隐藏用户名、机器名与路径里的隐私信息）。
 
 ## 参考
 
 - 官方：[Windows sandbox](https://learn.chatgpt.com/docs/windows/windows-sandbox)
 - 官方：[Managed configuration](https://learn.chatgpt.com/docs/enterprise/managed-configuration)、[Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)、[Permissions](https://learn.chatgpt.com/docs/permissions)
+- 源码：[rust-v0.180.0 的 `mxc-sandbox` README](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/mxc-sandbox/README.md)、[rust-v0.180.0 Release](https://github.com/openai/codex/releases/tag/rust-v0.180.0)
+- 上游报告：[issue #70459](https://github.com/openai/codex/issues/70459)（setup helper 退出，0.180.0）、[issue #70607](https://github.com/openai/codex/issues/70607)（MXC `0x8007000F`，桌面端内置 0.179.0-alpha.5.1）
 - 站内：[权限、沙箱与审批](https://codexguide.io/guides/codex-quan-xian-sha-xiang-yu-shen-pi)（`permissions-sandbox-approvals`）
 - 同库：[Codex 沙箱与主机权限风险](./05-Codex沙箱与主机权限风险.md)、[Codex sandbox 命令](./31-Codex-sandbox命令-用权限profile测试脚本和MCP服务器的沙箱.md)、[Codex 常驻 Agent 怎么上锁](./27-Codex常驻Agent安全加固-照OpenAI的OpenClaw部署配requirements.toml与权限profile.md)
-- 知识库：[Windows 和 WSL 安装 Codex CLI](../01-安装与首次使用/05-Windows和WSL安装Codex-CLI.md)、[安装登录常见问题](../01-安装与首次使用/13-安装登录常见问题.md)（错误 1385 等安装期问题可交叉查阅）
+- 知识库：[Windows 安装 Codex App](../01-安装与首次使用/03-Windows安装Codex-App.md)、[Codex doctor 自检](../15-故障排查与常见问题/04-Codex-doctor自检-安装配置登录与网络排查.md)、[Windows 和 WSL 安装 Codex CLI](../01-安装与首次使用/05-Windows和WSL安装Codex-CLI.md)、[安装登录常见问题](../01-安装与首次使用/13-安装登录常见问题.md)（错误 1385 等安装期问题可交叉查阅）

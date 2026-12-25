@@ -21,7 +21,7 @@
 - [Codex 沙箱与主机权限风险：git show 白名单逃逸复盘，和现在怎么用权限、Rules、Hooks 防](./05-Codex沙箱与主机权限风险.md)
 - [Codex AGENTS.md 怎么写：项目规则继承、验收标准，以及和 Memories、Skills 怎么分工](./07-AGENTS.md怎么写-项目规则继承关系与验收标准.md)
 - [Codex 用量额度怎么看：5 小时与每周限制、Fast 倍率与 credits](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)（2026-12-12 按 Pricing 页补上 GPT-6.3 Astra 的 5 小时消息估算、Fast 2 倍倍率、credits 单价和音频视频的 token 计法。没有配图）
-- [Codex Windows 沙箱配置：启用 MXC 原生隔离、一条命令验证，以及 elevated／unelevated 回退和常见报错](./09-Codex-Windows沙箱-启用MXC与elevated-unelevated回退.md)
+- [Codex Windows 沙箱启动失败怎么查：验证 MXC、读懂退出码，区分旧版设置错误](./09-Codex-Windows沙箱-启用MXC与elevated-unelevated回退.md)（2026-12-25 按 Windows sandbox 文档、rust-v0.180.0 的 mxc-sandbox README 与上游 issue #70459/#70607 补启动失败诊断；本机只在 macOS 核对了 0.179.0 的 `codex sandbox --help`，没有 Windows 实机）
 - [Codex Daybreak Blue 怎么用：申请 Trusted Access、App 开关与 CLI 排障](./10-Codex-Daybreak-Blue申请开启与排障.md)（2026-12-23 按 Help Center overview 现行条款复核个人/API 授权边界、Blue/Red 模型表、Responses API 默认计划与 App 开关计划；CLI 专项页、管理员菜单与生效时长未重新实测）
 - [Codex 自定义模型提供商：在终端里添加供应商，登录时用设备码对接网关](./11-Codex自定义模型提供商-model_providers与openai_base_url.md)
 - [Codex 使用 GPT-6.1 Terra：GPT-6.2 Sol 成为默认后，Terra 还适合哪些任务、怎么切换，额度和 Sol、Astra 怎么比](./14-Codex使用GPT-6.1-Terra-适用任务-切换方法与额度.md)
