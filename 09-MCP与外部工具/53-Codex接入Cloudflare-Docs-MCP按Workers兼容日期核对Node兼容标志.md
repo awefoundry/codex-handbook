@@ -21,7 +21,7 @@ date_modified: 2026-12-25
 verified_on: 2026-12-25
 tested_cli_version: 0.179.0
 official_ref: https://developers.cloudflare.com/agents/model-context-protocol/cloudflare/servers-for-cloudflare/
-keywords: [Codex Cloudflare Docs MCP, Workers compatibility_date, nodejs_compat, nodejs_compat_v2, /sse 410, 只读查文档, Cloudflare MCP, 2026-08-04]
+keywords: [Codex Cloudflare Docs MCP, Workers compatibility_date, nodejs_compat, nodejs_compat_v2, /sse 410, 只读查文档, Cloudflare MCP, "2026-08-04"]
 related: [mcp-getting-started, mcp-troubleshooting, codex-on-cloudflare-durable-objects]
 howto: true
 faq:
@@ -144,7 +144,7 @@ Cloudflare 的 MCP 服务器分两类：覆盖 Cloudflare API 的 API MCP 服务
 
 - `codex mcp list` 的 `Auth` 列显示 `Unsupported`，是因为这个服务器没有 OAuth 配置、也不需要认证，不是连不上。
 - 服务端 `tools/list` 返回**两个**工具：`search_cloudflare_documentation` 和 `migrate_pages_to_workers_guide`（README 的 Available Tools 表只列了前者）。按上面白名单设置，会话里只会看到第一个；要做 Pages 到 Workers 的迁移时，再把第二个名字加进 `enabled_tools`。
-- `mcp add` 只是写配置。Codex 不会在添加时替你登录或调用；是否连得上、模型是否真的会调用，要另测。
+- `codex mcp add` 写入配置后还可能尝试 OAuth。0.179.0 的 [`mcp_cmd.rs`](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/cli/src/mcp_cmd.rs#L467-L503) 会在本地登录启用且探测到 OAuth 支持时启动浏览器登录；这里用的 Cloudflare Docs 端点免认证、没有 OAuth 登录要办，所以本次没有触发登录。换成支持 OAuth 的服务器时，`mcp add` 可能自动发现支持并启动登录；是否连得上、模型是否真的会调用，仍要另测。
 
 ## 用同一问题查两份配置
 
@@ -222,5 +222,6 @@ nodejs_compat 与 nodejs_compat_v2 的默认行为分别是什么？请附 chang
 - Cloudflare 文档：[Compatibility flags](https://developers.cloudflare.com/workers/configuration/compatibility-flags/)、[Compatibility dates](https://developers.cloudflare.com/workers/configuration/compatibility-dates/)、[Node.js compatibility](https://developers.cloudflare.com/workers/runtime-apis/nodejs/)
 - GitHub：[cloudflare/mcp-server-cloudflare](https://github.com/cloudflare/mcp-server-cloudflare)（Apache-2.0）与 [`apps/docs-ai-search/README.md`](https://github.com/cloudflare/mcp-server-cloudflare/blob/a21972e219289337731a066befb5c66886b9ce7b/apps/docs-ai-search/README.md)
 - OpenAI 文档：[Model Context Protocol](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+- OpenAI Codex 源码：[`rust-v0.179.0` 的 `mcp_cmd.rs`](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/cli/src/mcp_cmd.rs#L467-L503)：`mcp add` 在本地登录启用时，根据 OAuth 探测结果启动登录或跳过。
 
 想继续系统学习 Codex，可以访问 [CodexGuide 教程网站](https://codexguide.io)。

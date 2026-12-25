@@ -21,7 +21,7 @@ date_modified: 2026-12-25
 verified_on: 2026-12-25
 tested_cli_version: 0.179.0
 official_ref: https://learn.chatgpt.com/docs/windows/windows-sandbox
-keywords: [Codex Windows 沙箱, Codex MXC, prefer_mxc, elevated sandbox, unelevated, Codex PowerShell, MXC_OK, windows_mxc, exit_code, orchestrator_helper_exit_nonzero, 0x8007000F, setup helper]
+keywords: [Codex Windows 沙箱, Codex MXC, prefer_mxc, elevated sandbox, unelevated, Codex PowerShell, MXC_OK, windows_mxc, exit_code, orchestrator_helper_exit_nonzero, "0x8007000F", setup helper]
 related: [permissions-sandbox-approvals, codex-sandbox-host-trust, codex-sandbox-command, codex-persistent-agent-hardening, codex-sandbox-how-it-works]
 howto: true
 faq:
@@ -38,9 +38,9 @@ faq:
   - q: 启动失败时的 exit_code 1000002 是什么意思？
     a: 只在命令事件标明 sandbox_backend 是 windows_mxc 且确实有启动错误时，才按 0.180.0 的 mxc-sandbox README 读：1000001 准备 MXC 请求、1000002 SDK 后端不可用、1000003 策略校验、1000004 请求格式、1000005 其他 SDK spawn 错误、1000006 创建安全环境失败但没有 Win32 HRESULT。1100000–1165535 减 1100000 得到 Win32 码。子进程也可能返回同样的数字，所以只能用来辅助诊断。
   - q: "codex doctor 显示 sandbox provisioning: complete，为什么命令还是起不来？"
-    a: 那是配置状态的检查，不代表每次启动都成功。上游 issue #70459 里，Windows 11、0.180.0 的用户 doctor 显示完成，但 Get-Location 仍报 orchestrator_helper_exit_nonzero: setup helper exited with status Some(1)，日志里反复出现 offline firewall settings changed。报告没有证实根因，不能把这个提示当成 MXC 的 exit_code，也不能说它已经有官方修复。
+    a: "那是配置状态的检查，不代表每次启动都成功。上游 issue #70459 里，Windows 11、0.180.0 的用户 doctor 显示完成，但 Get-Location 仍报 orchestrator_helper_exit_nonzero: setup helper exited with status Some(1)，日志里反复出现 offline firewall settings changed。报告没有证实根因，不能把这个提示当成 MXC 的 exit_code，也不能说它已经有官方修复。"
   - q: 0x8007000F 是什么错误？
-    a: 这是 Win32 的 ERROR_INVALID_DRIVE。issue #70607 里，桌面端内置 0.179.0-alpha.5.1 的机器每次 MXC 启动都失败，报 CreateProcessSecurityEnvironment failed (HRESULT = 0x8007000F)；报告者认为与 App-V 虚拟盘 Q: 的卷根目录拒绝访问有关。这是单个用户的案例与源码推断，不是 0.180.0 的复现，也不是官方修复。
+    a: "这是 Win32 的 ERROR_INVALID_DRIVE。issue #70607 里，桌面端内置 0.179.0-alpha.5.1 的机器每次 MXC 启动都失败，报 CreateProcessSecurityEnvironment failed (HRESULT = 0x8007000F)；报告者认为与 App-V 虚拟盘 Q: 的卷根目录拒绝访问有关。这是单个用户的案例与源码推断，不是 0.180.0 的复现，也不是官方修复。"
   - q: orchestrator_helper_exit_nonzero 和 exit_code 是一回事吗？
     a: 不是。前者是 0.180.0 用户报告里启动前 setup helper 失败的提示（setup helper exited with status Some(1)）；后者是 mxc-sandbox README 定义的、sandbox_backend 为 windows_mxc 的命令事件里的诊断值。先分清是哪一条路径失败。
 ---
@@ -262,8 +262,8 @@ CLI 用 **`/status`**、**`/debug-config`** 看生效配置。读不到目录时
 
 ### 两个上游个案：不要并成一个故障
 
-- **issue [#70459](https://github.com/openai/codex/issues/70459)**（2026-12-24，Windows 11 `10.0.26300 x64`，`codex-cli 0.180.0`）：普通本地命令 `Get-Location` 在启动前就失败，报 `orchestrator_helper_exit_nonzero: setup helper exited with status Some(1)`。新会话也复现；以管理员 PowerShell 执行 `codex sandbox setup --elevated --current-user --codex-home "$env:USERPROFILE\.codex"` 后仍报同样错误；沙箱日志反复显示 `offline firewall settings changed (stored_ports=[], desired_ports=[9674])`，而 `codex doctor` 显示 `sandbox provisioning: complete`。报告者表示还不能确认根因。**这不是上表的 MXC `exit_code`，也没有证据说明它和 MXC 有关。**
-- **issue [#70607](https://github.com/openai/codex/issues/70607)**（2026-12-25，Windows 11 Pro，桌面端内置 `codex-cli 0.179.0-alpha.5.1`）：在一台存在 App-V 虚拟盘 `Q:` 的机器上，MXC 每次启动都在子进程开始前失败，报 `CreateProcessSecurityEnvironment failed (HRESULT = 0x8007000F)`。报告者根据源码和移除该盘后的对比，推断是卷根目录返回 `ACCESS_DENIED` 导致。**这是单个用户的案例和推断，不是 0.180.0 的复现，也不是官方修复。**
+- **issue [#70459](https://github.com/openai/codex/issues/70459)**（2026-12-24 12:35:47，北京时间，Windows 11 `10.0.26300 x64`，`codex-cli 0.180.0`）：普通本地命令 `Get-Location` 在启动前就失败，报 `orchestrator_helper_exit_nonzero: setup helper exited with status Some(1)`。新会话也复现；以管理员 PowerShell 执行 `codex sandbox setup --elevated --current-user --codex-home "$env:USERPROFILE\.codex"` 后仍报同样错误；沙箱日志反复显示 `offline firewall settings changed (stored_ports=[], desired_ports=[9674])`，而 `codex doctor` 显示 `sandbox provisioning: complete`。报告者表示还不能确认根因。**这不是上表的 MXC `exit_code`，也没有证据说明它和 MXC 有关。**
+- **issue [#70607](https://github.com/openai/codex/issues/70607)**（2026-12-25 04:57:12，北京时间，Windows 11 Pro，桌面端内置 `codex-cli 0.179.0-alpha.5.1`）：在一台存在 App-V 虚拟盘 `Q:` 的机器上，MXC 每次启动都在子进程开始前失败，报 `CreateProcessSecurityEnvironment failed (HRESULT = 0x8007000F)`。报告者根据源码和移除该盘后的对比，推断是卷根目录返回 `ACCESS_DENIED` 导致。**这是单个用户的案例和推断，不是 0.180.0 的复现，也不是官方修复。**
 
 两份报告的版本、提示和错误都不同。不要把“0.180.0 的 Windows 沙箱启动失败”说成同一个已确认的通用问题；按自己的原始错误和后端找对应分支。
 
@@ -338,4 +338,4 @@ CLI 用 **`/status`**、**`/debug-config`** 看生效配置。读不到目录时
 - 上游报告：[issue #70459](https://github.com/openai/codex/issues/70459)（setup helper 退出，0.180.0）、[issue #70607](https://github.com/openai/codex/issues/70607)（MXC `0x8007000F`，桌面端内置 0.179.0-alpha.5.1）
 - 站内：[权限、沙箱与审批](https://codexguide.io/guides/codex-quan-xian-sha-xiang-yu-shen-pi)（`permissions-sandbox-approvals`）
 - 同库：[Codex 沙箱与主机权限风险](./05-Codex沙箱与主机权限风险.md)、[Codex sandbox 命令](./31-Codex-sandbox命令-用权限profile测试脚本和MCP服务器的沙箱.md)、[Codex 常驻 Agent 怎么上锁](./27-Codex常驻Agent安全加固-照OpenAI的OpenClaw部署配requirements.toml与权限profile.md)
-- 知识库：[Windows 和 WSL 安装 Codex CLI](../01-安装与首次使用/05-Windows和WSL安装Codex-CLI.md)、[安装登录常见问题](../01-安装与首次使用/13-安装登录常见问题.md)（错误 1385 等安装期问题可交叉查阅）
+- 知识库：[Windows 安装 Codex App](../01-安装与首次使用/03-Windows安装Codex-App.md)、[Codex doctor 自检](../15-故障排查与常见问题/04-Codex-doctor自检-安装配置登录与网络排查.md)、[Windows 和 WSL 安装 Codex CLI](../01-安装与首次使用/05-Windows和WSL安装Codex-CLI.md)、[安装登录常见问题](../01-安装与首次使用/13-安装登录常见问题.md)（错误 1385 等安装期问题可交叉查阅）

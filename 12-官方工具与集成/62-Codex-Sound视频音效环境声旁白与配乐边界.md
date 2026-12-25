@@ -30,7 +30,7 @@ faq:
   - q: 可以让它写一首带歌词、有人声演唱的歌曲吗？
     a: 不行。可以帮助创意项目生成器乐配乐，但不支持独立歌曲、歌词和演唱，也不支持生成某个具体艺人风格的配乐。官方建议改成描述你想要的乐器、情绪和时机。
   - q: 能导出 MIDI、分轨或乐谱吗？
-    a: 官方帮助页和 Sound System Card 都没有承诺这些导出。它们只说明按文字提示生成并叠加音效、环境声、器乐配乐与语音，是新的音频。上游有人提出可编辑 MIDI 或谱面的需求，那属于需求讨论，不是已发布的能力。
+    a: "官方帮助页和 Sound System Card 都没有承诺这些导出。它们只说明按文字提示生成并叠加音效、环境声、器乐配乐与语音，是新的音频。上游 issue #70477 只是用户提交的功能请求（想要可编辑 MIDI 或谱面），属于用户报告，不是官方承诺或已发布的能力。"
   - q: 能把旧录音上传上去降噪、改声，或当参考音频吗？
     a: 不行。Sound 从文字提示生成新音频，不支持音频输入；也不能克隆声音。可以用合成语音生成对白和旁白，但旁白要给它脚本。
   - q: 加了声音，项目播放时还是没有声音怎么办？
@@ -144,7 +144,7 @@ faq:
 | 克隆某个人的声音 | 不能 | 可以用合成语音做对白和旁白，但 “voice cloning isn’t supported” |
 | 给旧录音降噪、改声或拿它当参考音频 | 不能 | “Sound generation creates new audio from text prompts and doesn’t support audio inputs” |
 
-还要单独说清社区里常见的一句概括——“Codex 不能做音乐了”。按官方原文，受限制的是 **Sound 这项生成能力**：它只接受文字提示生成新音频，不支持独立歌曲、歌词、演唱、指定艺人风格和声音克隆，也没有承诺 MIDI／乐谱导出。官方没有说不能用 Codex 写代码做什么，也没有说其他生成或编辑音频的路线被禁止。看到“全面封禁”一类说法时，回到帮助页和 System Card 看它限制的到底是哪一层。
+还要单独说清社区里常见的一句概括——“Codex 不能做音乐了”。按官方原文，受限制的是 **Sound 这项生成能力**：它只接受文字提示生成新音频，不支持独立歌曲、歌词、演唱、指定艺人风格和声音克隆，也没有承诺 MIDI／乐谱导出。上游 issue [#70477](https://github.com/openai/codex/issues/70477) 只是用户提交的功能请求，不是官方承诺，也不代表官方对其他用途的表态。看到“全面封禁”一类说法时，回到帮助页和 System Card 看它限制的到底是哪一层。
 
 另外两条 System Card 里的说明，不算限制，但对使用有帮助：
 
@@ -176,6 +176,6 @@ faq:
 - OpenAI 帮助中心：[Generating sound in ChatGPT and Codex](https://help.openai.com/en/articles/20001764-generating-sound-in-chatgpt-and-codex)
 - OpenAI 帮助中心：[ChatGPT release notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes)（2026-12-23 条目）
 - OpenAI Deployment Safety Hub：[Sound System Card](https://deploymentsafety.openai.com/sound)（页面标注 2026-12-23）
-- GitHub issue：[Models generate MIDI, music notation, or compose music at all without using the "sound" plugin](https://github.com/openai/codex/issues/70477)（2026-12-24，需求讨论）
+- GitHub issue：[Models generate MIDI, music notation, or compose music at all without using the "sound" plugin](https://github.com/openai/codex/issues/70477)（2026-12-24，用户提交的功能请求，非官方承诺）
 
 想继续系统学习 Codex，可以访问 [CodexGuide 教程网站](https://codexguide.io)。

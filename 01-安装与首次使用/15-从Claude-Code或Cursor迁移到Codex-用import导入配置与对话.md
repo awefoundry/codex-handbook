@@ -29,13 +29,13 @@ faq:
   - q: 连接本地 daemon 或远程服务器时，/import 读哪台机器？
     a: Import 页写，连接到本地 daemon 或远程服务器时，Codex 在那台服务器上查找用户设置和近期对话，也会检查当前项目目录（如果有）。Developer commands 写，Codex 读取并导入运行 daemon 或服务器的那台机器上的文件。任务还在执行时要等任务结束后再开始导入。
   - q: 导入会不会覆盖或删掉我现有的 Codex 配置？
-    a: 不会。官方明确：Importing doesn’t change or delete your existing agent setup。导入只把你勾选的内容带进 Codex／ChatGPT，原 agent 侧配置保持不动。
+    a: "不能一概说不写入。官方原句 “Importing doesn’t change or delete your existing agent setup” 说的是源侧 agent 的现有设置不改、不删。目标 Codex／ChatGPT 侧会接收你勾选的内容：0.180.0 对已有 config.toml 只补缺失键，不会整份覆盖已有值；目标 hooks.json 已有非空内容时，转换器也不会写入。仍应先备份并比较差异。"
   - q: /import 显示 Hooks 已导入，为什么有的规则没生效？
-    a: 0.180.0 的 Claude Code Hooks 转换器只接受 matcher/hooks 组和 command 处理器；处理器带 if、args 等额外字段，或开启了 async，会被跳过且不单独报数。上游 issue #70460 里同一个 PreToolUse 下一条普通、一条带 if，汇总显示 1 imported, 0 failed，但 hooks.json 里只有普通那条。这是上游报告，不是官方已宣布的修复。
+    a: "0.180.0 的 Claude Code Hooks 转换器只接受 matcher/hooks 组和 command 处理器；处理器带 if、args 等额外字段，或开启了 async，会被跳过且不单独报数。上游 issue #70460 里同一个 PreToolUse 下一条普通、一条带 if，汇总显示 1 imported, 0 failed，但 hooks.json 里只有普通那条。这是上游报告，不是官方已宣布的修复。"
   - q: 导入后的 Hooks 要在哪里确认、启用？
     a: 用户级看 $CODEX_HOME/hooks.json，受信任项目看 .codex/hooks.json。非托管 Hook 要在 /hooks 里按当前定义审阅并信任后才会运行；定义改过也要重新信任。项目级 hook 只在受信任的项目层加载。
   - q: 可以把 if 或 args 删掉让导入成功吗？
-    a: 不建议。if 和 args 往往用来限定这条 Hook 什么时候才适用；删掉后拦截范围可能改变，也可能作用在错误的调用上。请按 Codex Hooks 文档重写等效规则，或把这条留在源侧维护；不要为了让转换器接受而放弃限制条件。
+    a: "不建议。if 是权限规则条件，用来缩小这条 Hook 的适用范围，删掉可能扩大触发面；args 是参数与执行方式：存在时 Claude Code 把 command 当可执行文件，直接传入 args、不经过 shell，删掉可能丢参数，也会改变命令的解释方式。请按 Codex Hooks 文档重写等效规则，或留在源侧维护；不要只为了通过转换器就删字段。"
 ---
 
 # 从 Claude Code 或 Cursor 迁移到 Codex：用 /import 导入配置，逐条核对 Claude Code Hooks
@@ -62,7 +62,7 @@ faq:
 - **带参数插值、shell 展开、路径占位符** 的命令模板——官方把这类列为导入后必查项。
 - 需要 **重新授权** 的插件、marketplace、自定义认证 MCP——导入只会标出「还要 Finish」，不会替你完成登录。
 
-**硬保证（官方）**：导入**不会**修改或删除你现有的 Codex／ChatGPT agent 配置；原 Claude Code／Cursor 侧文件也保持不动。
+**官方口径要读完整**：Import 文档的“Importing doesn’t change or delete your existing agent setup”说的是**源侧现有 agent 设置不改、不删**。目标 Codex／ChatGPT 侧仍会接收所选内容：0.180.0 的 [`service.rs`](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/external-agent-migration/src/service.rs#L602-L655) 会向已有 `config.toml` 合并缺失键，而不是整份覆盖；[`hooks_common.rs`](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/external-agent-migration/src/hooks_common.rs#L13-L20) 则在目标 hooks 文件已存在且非空时不写入。动手前先备份目标并比较差异。
 
 **版本线（便于判断客户端够不够新）**：
 
@@ -180,7 +180,7 @@ faq:
 
 ## Claude Code Hooks：导入成功之后，逐条核对处理器
 
-2026-12-25 核对 `rust-v0.180.0` 的 Claude Code Hooks 转换器（`codex-rs/external-agent-migration/src/hooks_cla.rs` 里的 `append_convertible_hook_groups_cla`，约 100–224 行）后，可以确认它只转换一类很窄的写法：事件名在 Codex Hooks 列表里，组里只有 `matcher` 和 `hooks`，处理器 `type` 是 `command`，并且只带少数允许的键。不满足的组或处理器会被跳过，而 `/import` 的汇总仍可能显示成功。
+2026-12-25 核对 `rust-v0.180.0` 的 Claude Code Hooks 转换器（`codex-rs/external-agent-migration/src/hooks_cla.rs` 里的 `append_convertible_hook_groups_cla`，约 100–224 行）后，可以确认它只转换一类很窄的写法：事件名在 Codex Hooks 列表里，组里只有 `matcher` 和 `hooks`，处理器 `type` 缺失、不是字符串或等于 `command`（源码把缺失或非字符串的 `type` 默认成 `command`，其他字符串类型才跳过），并且只带少数允许的键。不满足的组或处理器会被跳过，而 `/import` 的汇总仍可能显示成功。
 
 ### 导入前怎样记下每条规则
 
@@ -190,9 +190,10 @@ faq:
 | --- | --- |
 | 事件名（如 `PreToolUse`） | 转换器只处理 Codex 也有的 Hook 事件 |
 | 组级 `matcher` | 决定这个组匹配哪些工具或事件 |
-| 处理器 `type` | 只有 `command` 会被转换 |
+| 处理器 `type` | 缺失或不是字符串时默认成 `command`；其他字符串类型会跳过 |
 | `command` 原文 | 这是要逐条比较的核心 |
-| `if`、`args` 等条件字段 | 带这些键的处理器会被跳过 |
+| `if` | Claude Code 的权限规则条件，用来缩小触发范围；转换器不识别，所在组或处理器会被跳过 |
+| `args` | 参数列表；存在时直接执行可执行文件并传参，不走 shell。转换器不识别，处理器会被跳过 |
 | `timeout` / `timeoutSec`、`statusMessage`、`async` | 前两个会转成 `timeout`，`statusMessage` 会保留，`async: true` 会被跳过 |
 | 作用域（用户级还是项目 `settings`） | 决定导入后去核对 `$CODEX_HOME/hooks.json` 还是项目 `.codex/hooks.json` |
 
@@ -208,7 +209,7 @@ Hooks: 1 imported, 0 failed
 
 而 `~/.codex/hooks.json` 里只有那条普通命令。报告者的分析是：成功数是按事件名（`PreToolUse`）计数的，被跳过的处理器不会出现在失败数里；如果被跳过的恰好是唯一的 Hook，界面会显示 `No compatible setup was found to import.`。
 
-这是上游用户报告加上源码静态核对，不是官方已宣布的修复或承诺。本文核对时，`rust-v0.180.0`、`rust-v0.181.0-alpha.20` 与 2026-12-23 最后检查的主干提交 `e5704dc1` 这三份 `hooks_cla.rs` 文本相同；这不证明其他版本、Cursor 导入或整条导入流程的行为都相同。
+这是上游用户报告加上源码静态核对，不是官方已宣布的修复或承诺。本文核对时，`rust-v0.180.0`、`rust-v0.181.0-alpha.20` 与 2026-12-24 23:44:06 UTC（北京时间 12 月 25 日 07:44:06）的主干提交 `e5704dc1` 这三份 `hooks_cla.rs` 文本相同；这不证明其他版本、Cursor 导入或整条导入流程的行为都相同。
 
 ### 0.180.0 转换器逐条接受什么
 
@@ -219,8 +220,8 @@ Hooks: 1 imported, 0 failed
 | 组对象里有 `if`，或除 `matcher`、`hooks` 之外还有别的键 | 整组跳过 | 这一组都不在目标文件里 |
 | `{"type":"command","command":"..."}` | 转成 Codex 的 command hook；命令会做路径重写 | 目标文件里有没有这条、命令文本对不对 |
 | 处理器带 `if`（Claude Code 文档里拦截 `rm -rf` 的示例就用了它） | 跳过该处理器 | 不要删掉条件去让导入“成功”；在 Codex 侧另写等效限制，或改用规则与审批 |
-| 处理器带 `args` | 跳过该处理器 | 同上；原本靠参数传入的内容不会跟过来 |
-| `type` 不是 `command` | 跳过 | 按 Codex Hooks 文档看是否有对应的处理器类型 |
+| 处理器带 `args` | 跳过该处理器 | 不要只删掉参数键；在 Codex 侧重建参数与执行方式，核对原意是否保留 |
+| `type` 是其他字符串 | 跳过 | 按 Codex Hooks 文档看是否有对应的处理器类型；缺失或非字符串会按 `command` 处理 |
 | `async: true` | 跳过（`async: false` 不因此被跳过） | 若原意是后台运行，按 Codex Hooks 文档里的后台 Hook 写法改写 |
 | `timeout` 或 `timeoutSec` | 取其中一个写进 Codex 的 `timeout` | Codex 文档里 `timeout` 的单位是秒，核对数值 |
 | `statusMessage` | 保留（按路径重写规则处理文案） | 文案里有没有残留旧路径 |
@@ -234,7 +235,7 @@ Hooks: 1 imported, 0 failed
 
 | 状态 | 怎么认 | 怎么办 |
 | --- | --- | --- |
-| **没转换（未写入）** | 打开 `$CODEX_HOME/hooks.json`（项目级是 `.codex/hooks.json`），找不到对应事件、matcher 或命令 | 属于上表的跳过情况；在 Codex 侧按 Hooks 文档重写等效规则，或留在源侧单独维护。不要为了能被转换而删掉限制条件 |
+| **没出现在目标文件** | 打开 `$CODEX_HOME/hooks.json`（项目级是 `.codex/hooks.json`），找不到对应事件、matcher 或命令 | 不一定是处理器被跳过：源侧 `disableAllHooks: true` 会让迁移为空；目标文件已存在且非空时，`write_hook_migration` 也不会覆盖或追加。先用全新的空 `CODEX_HOME` 重做对照，再查上表的跳过条件；不要在旧目标上直接下结论 |
 | **已写入但未信任** | 目标文件里有，但 Codex 把新加或改过的非托管 Hook 标为待审并跳过 | 在 CLI 里用 `/hooks` 检查来源、审阅并信任当前定义。信任记录跟着定义的哈希走，改过就要重新信任；项目级 `.codex/hooks.json` 只在受信任的项目层加载 |
 | **已信任但未匹配** | 已信任，但你的操作没触发它监听的事件，或事件名、matcher 不对 | 对照事件名与 matcher 再触发一次；也检查同一层是不是在 `hooks.json` 和 `config.toml` 里都声明了（两处都会加载，并给出启动警告） |
 
@@ -244,13 +245,13 @@ Hooks: 1 imported, 0 failed
 
 建议维护者在隔离环境里做（本文没有执行 `/import`，也没有给任何 Hook 授信）：
 
-1. 准备临时 `HOME`、独立的 `CODEX_HOME` 和一个空的 Git 仓库。
-2. 在临时 `~/.claude/settings.json` 里放两条同事件的 `PreToolUse` 处理器：一条只有普通的 `echo` 标记，另一条只多一个 `"args": []`。另建一份只带 `if` 条件的对照。**只用无害的 `echo`，不跑真实脚本。**
-3. 运行 `/import`，只导入 Hooks；结束后把源文件里的处理器与 `$CODEX_HOME/hooks.json` 逐条对照，并记下界面上的汇总文字。
+1. 每个对照各准备一套全新的临时 `HOME`、空 `CODEX_HOME` 和一个空的 Git 仓库，不要把三组都导进同一个已经配置好的目标。
+2. 确认每份源侧 `settings.json` 都没有 `disableAllHooks: true`。在各自源文件里放两条同事件的 `PreToolUse` 处理器：一条只有普通的 `echo` 标记，另一条只多一个 `"args": []`；`if` 另起一套全新目标做对照。**只用无害的 `echo`，不跑真实脚本。**
+3. 每套各运行 `/import`，只导入 Hooks；先确认 `$CODEX_HOME/hooks.json` 原本为空或缺失，再逐条对照源处理器与目标文件，并记下界面汇总文字。
 4. 打开 `/hooks`，看哪些已写入、哪些待审，信任状态如何。
 5. 对计划启用的 Hook，先在一个无副作用的操作上确认它的触发与输出，再依赖它做限制。
 
-**不要做的事**：源侧用 `if` 或 `args` 限定了这条 Hook 什么时候才适用。删掉它们可能让命令对所有同类调用都触发，拦截范围就变了。要的是等效的限制，不是“能导入”。Claude Code 的示例和 Codex 的 Hook 写法也不要混着抄。
+**不要做的事**：`if` 是过滤条件，删掉可能扩大这条 Hook 的适用面；`args` 是参数与执行形式，存在时 Claude Code 直接执行 `command` 并传入 `args`，不经过 shell，删掉可能丢参数，也可能改变命令的解释方式。两者都可能让转换器接受，却不是等价改写。要的是同等行为和限制，不是“能导入”。Claude Code 的示例和 Codex 的 Hook 写法也不要混着抄。
 
 ## 把导入的 AGENTS.md 改成 Codex 写法
 
@@ -289,6 +290,7 @@ Hooks: 1 imported, 0 failed
 - [AGENTS.md 怎么写](../10-配置模型与权限安全/07-AGENTS.md怎么写-项目规则继承关系与验收标准.md)：导入来的指令文件怎样改成项目规则和验收标准
 - [把 prompts 斜杠命令迁移成 Skills](../07-Skills实战/10-Codex自定义提示词已弃用-把prompts斜杠命令迁移成Skills.md)，以及 [从零创建 Codex Skill](../07-Skills实战/04-从零创建Codex-Skill.md)
 - [Codex MCP 入门](../09-MCP与外部工具/01-Codex-MCP入门-config与mcp-login.md)：导入的 MCP 如何登录和收紧权限
+- [Codex MCP 排障](../09-MCP与外部工具/03-Codex-MCP排障-连不上-没有工具与OAuth登录失败.md)：导入后连不上、没有工具或 OAuth 登录失败时，按现象分层查
 - [Codex Hooks 入门](../11-自动化与高级工作流/11-Codex-Hooks入门-hooks.json配置-信任审核与常用场景.md)：导入 hooks 后的信任、PreToolUse 和 Stop
 
 ## 参考资料
@@ -298,7 +300,10 @@ Hooks: 1 imported, 0 failed
 - [What’s new（2026-08-11 导入与同步）](https://learn.chatgpt.com/docs/whats-new)
 - [Codex CLI 0.140.0（首次 `/import`）](https://github.com/openai/codex/releases/tag/rust-v0.140.0)
 - [Hooks](https://learn.chatgpt.com/docs/hooks)：Codex 的 Hook 事件、`$CODEX_HOME/hooks.json`、项目 `.codex/hooks.json`、信任与 `/hooks`
+- [Claude Code Hooks reference](https://code.claude.com/docs/en/hooks)：`if` 权限规则条件与 `args` 的 exec form 语义
 - [openai/codex issue #70460](https://github.com/openai/codex/issues/70460)：`/import` 报告成功但跳过带 `if`／`args` 的 Claude Code Hook 处理器
 - [rust-v0.180.0 的 `hooks_cla.rs`](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/external-agent-migration/src/hooks_cla.rs)：`append_convertible_hook_groups_cla` 的转换与跳过条件
+- [rust-v0.180.0 的 `hooks_common.rs`](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/external-agent-migration/src/hooks_common.rs#L13-L20)：迁移为空或目标 hooks 文件不是缺失／空文本时不写入
+- [rust-v0.180.0 的 `service.rs`](https://github.com/openai/codex/blob/rust-v0.180.0/codex-rs/external-agent-migration/src/service.rs#L602-L655)：向已有 `config.toml` 合并缺失项
 
 想继续系统学习 Codex，可以访问 [CodexGuide 教程网站](https://codexguide.io)。
