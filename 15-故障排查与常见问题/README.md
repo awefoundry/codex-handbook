@@ -14,6 +14,7 @@
 
 ## 已收入文章
 
+- [Codex CLI 中断后，后台命令还在跑吗？用 /ps、进程和产物判断要不要重跑](./10-Codex-CLI中断后检查后台终端进程与产物.md)（2026-12-26 按 Developer commands、ps(1) 与 POSIX wait 整理；区分 /ps 的会话边界、主机进程、本轮产物和证据不足。未复现 #70770，未执行 /stop 或终止进程，没有新增截图）
 - [Codex 模型容量不足（at capacity）错误为什么少了：团队公布的 10-15 至 11-12 趋势图怎么读，遇到时还要怎么排查](./01-Codex模型容量不足与额度重置排查.md)
 - [Codex 桌面端占满磁盘怎么办：排查 Crashpad 崩溃转储，并安全清理 worktree 与会话数据](./02-Codex桌面端占满磁盘-Crashpad崩溃转储排查与清理.md)
 - [Codex 一直 Reconnecting 怎么办：用服务状态、短任务和日志定位断线](./03-Codex一直Reconnecting-stream-disconnected排查.md)
