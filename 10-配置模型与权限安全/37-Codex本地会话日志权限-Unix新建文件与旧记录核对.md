@@ -51,7 +51,7 @@ Codex CLI 会把一次会话的过程写成 JSONL 格式的 rollout 记录，通
 - **rollout 记录**：会话过程的记录文件，可能包含你的提示词、命令输出和修改。
 - **会话索引 `session_index.jsonl`**：每条记录有 `id`、`thread_name`、`updated_at` 等字段。它不装下整段对话，但会话标题和时间本身也可能值得保护。
 
-Codex home 默认是 `~/.codex`，设了 `CODEX_HOME` 就以那个目录为准。本文只讨论 `recorder.rs` 和 `session_index.rs` 这两个写入路径，不把结论扩大到 Codex home 里的其他文件，也不是在说 Codex 的诊断日志目录。
+Codex home 默认是 `~/.codex`。按 `rust-v0.181.0-alpha.23` 的 `home-dir` 实现，`CODEX_HOME` 未设置或显式为空字符串时都会回退到 `~/.codex`；非空覆盖值必须指向已存在的目录，Codex 会先规范化再使用。本文只讨论 `recorder.rs` 和 `session_index.rs` 这两个写入路径，不把结论扩大到 Codex home 里的其他文件，也不是在说 Codex 的诊断日志目录。
 
 在 Unix（macOS、Linux）上，要分开看三件事：源码请求了什么模式、文件系统实际存了什么模式、当前账号能不能走到并打开它。目录的读权限（r）影响能否列出名字，搜索权限（x）影响能否穿越这一级；从根目录到文件，包含 `CODEX_HOME` 的上级，每一级都要能穿越，最后再看文件的读权限和 ACL。见 [path_resolution(7)](https://man7.org/linux/man-pages/man7/path_resolution.7.html)。
 
@@ -108,10 +108,10 @@ PR #70646 已合入主干。按 2026-12-26 核对的源码，Unix 上这几处�
 2. 即使换成了带改动的版本，旧记录也不会自动收紧：新会话新建的文件和目录是新模式，旧会话仍是旧模式。
 3. 新 rollout 目录的创建请求是 `0700`，但实际权限仍以 `ls`/`stat` 为准。若实际为 `0700`，祖父目录 `0755` 不证明它可被访问：别人在 `0700` 那一级缺 x，就碰不到里面的文件。要逐级看从根到目标路径，包含 `CODEX_HOME` 的上级，并看 ACL。
 
-核对时只需要看元数据，不用打开文件读内容。先确认运行 Codex 的进程实际用的是哪个 `CODEX_HOME`（没设才是 `~/.codex`），再把一个测试 rollout 的完整路径填进去，从该文件一路向上看到根目录，同时看索引文件。下面先拒绝空值、相对路径和无法解析的目录；只有这些检查通过，才进入只读遍历：
+核对时只需要看元数据，不用打开文件读内容。先确认运行 Codex 的进程实际用的是哪个 Codex home：按该版 `home-dir`，`CODEX_HOME` 未设置或为空字符串时都是 `~/.codex`，非空覆盖值则是规范化后的那个目录。再把一个测试 rollout 的完整路径填进去，从该文件一路向上看到根目录，同时看索引文件。下面的示例为了先核对实际路径，只对未设置 `CODEX_HOME` 回退到 `~/.codex`；遇到显式空字符串会主动停检，并要求先确认后填入绝对路径。示例还会拒绝相对路径和无法解析的目录；只有这些检查通过，才进入只读遍历：
 
 ```bash
-# 1. 使用启动 Codex 的那个环境里的值；只有未设置才是 ~/.codex。只选一个测试 rollout。
+# 1. 示例只在未设置时回退 ~/.codex；显式空字符串也会停检，先确认实际绝对路径。只选一个测试 rollout。
 if [ "${CODEX_HOME+x}" = x ]; then
   codex_home="$CODEX_HOME"
 elif [ -n "$HOME" ]; then
@@ -154,7 +154,7 @@ fi
 # GNU/Linux 可用：stat -c '%A %a %n' <路径>
 ```
 
-上面的检查通过后，才会从文件向上列出日期目录、`sessions`、`CODEX_HOME` 以及它的每一级上级，遇到 `/` 或 `//` 就停止，并由父路径必须前进这一检查兜底。不要拿通配符批量打印其他会话。相对路径（例如 `CODEX_HOME=.codex`）会在第一步被拒绝：当前 shell 的目录未必是启动 Codex 时的目录，而且 `dirname .` 会一直是 `.`。遇到这种情况，请按原启动工作目录或进程启动记录确认绝对路径，或取得并解析出绝对路径后再核对。Codex 的 [`home-dir` 实现](https://github.com/openai/codex/blob/rust-v0.181.0-alpha.23/codex-rs/utils/home-dir/src/lib.rs#L21-L49) 也会先确认目录存在、再规范化为绝对路径，可作为核对 `CODEX_HOME` 的参考。
+上面的检查通过后，才会从文件向上列出日期目录、`sessions`、`CODEX_HOME` 以及它的每一级上级，遇到 `/` 或 `//` 就停止，并由父路径必须前进这一检查兜底。不要拿通配符批量打印其他会话。相对路径（例如 `CODEX_HOME=.codex`）会在示例第一步被拒绝：当前 shell 的目录未必是启动 Codex 时的目录，而且 `dirname .` 会一直是 `.`。遇到这种情况，请按原启动工作目录或进程启动记录确认绝对路径，或取得并解析出绝对路径后再核对。还要分清示例和产品：Codex 的 [`home-dir` 实现](https://github.com/openai/codex/blob/rust-v0.181.0-alpha.23/codex-rs/utils/home-dir/src/lib.rs#L13-L60) 会过滤空字符串，`CODEX_HOME` 未设置或显式为空时都回退到 `~/.codex`，非空覆盖值必须是存在且可规范化的目录；示例则对显式空串也停检，目的是先确认实际绝对路径。若原环境里的 `CODEX_HOME` 是显式空字符串，请先确认启动用户对应的 `~/.codex` 绝对路径再检查，不要为了绕过停检直接在当前 shell 清空变量。
 
 如果路径中有符号链接，还要按 `path_resolution(7)` 检查链接目标上的各级目录。macOS 上如果 `ls -ld` 的结果尾巴带一个 `+`，说明还叠了 ACL，模式位看不全；在遍历中对正在核对的每一级路径改用 `ls -lde "$p"`，只看这个目录项本身和它的 ACL。`-d` 让 `ls` 不列出目录内的会话；这时单凭 `0600` 不能下“只有我能读”的结论。
 
@@ -214,7 +214,7 @@ PR #70646 已合入 openai/codex 主干，但“主干有”不等于“每个�
 - openai/codex [PR #70646](https://github.com/openai/codex/pull/70646)（已合入主干）
 - openai/codex 提交 [`f8cc658d4616a071489aa0d2d67a04b57cb20412`](https://github.com/openai/codex/commit/f8cc658d4616a071489aa0d2d67a04b57cb20412)
 - `rust-v0.181.0-alpha.23`：[`codex-rs/rollout/src/recorder.rs`](https://github.com/openai/codex/blob/rust-v0.181.0-alpha.23/codex-rs/rollout/src/recorder.rs)、同目录的 `session_index.rs`，以及[保留旧权限样例的 `recorder_tests.rs`](https://github.com/openai/codex/blob/rust-v0.181.0-alpha.23/codex-rs/rollout/src/recorder_tests.rs#L201-L205)
-- `rust-v0.181.0-alpha.23`：[`codex-rs/utils/home-dir/src/lib.rs`](https://github.com/openai/codex/blob/rust-v0.181.0-alpha.23/codex-rs/utils/home-dir/src/lib.rs#L21-L49)（`CODEX_HOME` 的存在性检查与绝对路径解析）
+- `rust-v0.181.0-alpha.23`：[`codex-rs/utils/home-dir/src/lib.rs`](https://github.com/openai/codex/blob/rust-v0.181.0-alpha.23/codex-rs/utils/home-dir/src/lib.rs#L13-L60)（`CODEX_HOME` 空值回退、默认目录与存在性检查）
 - Linux man-pages：[path_resolution(7)](https://man7.org/linux/man-pages/man7/path_resolution.7.html)、[umask(2)](https://man7.org/linux/man-pages/man2/umask.2.html)
 - Rust 标准库：[`OpenOptionsExt::mode`](https://doc.rust-lang.org/std/os/unix/fs/trait.OpenOptionsExt.html)、[`DirBuilderExt::mode`](https://doc.rust-lang.org/std/os/unix/fs/trait.DirBuilderExt.html)
 - [Codex 对话会被用来训练吗](./23-Codex对话会被用来训练吗-数据控制与Include-environments.md)
