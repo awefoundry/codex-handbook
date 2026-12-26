@@ -2,8 +2,8 @@
 id: codex-unix-session-log-permissions
 title: "Codex 本地会话日志谁能读？Unix 新建文件权限与旧记录核对"
 seo_title: "Codex 本地会话日志谁能读：Unix 0600 新建权限与旧记录核对"
-description: "按 2026-12-26 的源码核对，PR #70646 已合入主干：Codex 在 Unix 上新建 rollout 记录和 session_index.jsonl 时请求 0600，新建 rollout 目录请求 0700。落盘后的实际权限仍要看 umask、逐级目录和 ACL，旧记录不会被追改；已核过的 0.180.0 与 rust-v0.181.0-alpha.21 未见该模式，alpha.22、alpha.23 有。"
-lede: "源码里新文件请求 0600、新 rollout 目录请求 0700，落盘后的实际权限还要看 umask、逐级目录和 ACL。旧文件和旧目录不会因为升级被追改，先只读核对再决定要不要收紧。"
+description: "按 2026-12-26 的源码核对，PR #70646 已合入主干：Codex 在 Unix 上新建 rollout 记录和 session_index.jsonl 时请求 0600，新建 rollout 目录请求 0700。创建请求不等于落盘结果：实际权限还受 umask、文件系统和 ACL 影响，能否读取或列名也要逐级看目录的 r/x 与 ACL。旧记录不会被追改；已核过的 0.180.0 与 rust-v0.181.0-alpha.21 未见该模式，alpha.22、alpha.23 有。"
+lede: "源码里新文件请求 0600、新 rollout 目录请求 0700；落盘后的实际权限受 umask、文件系统和 ACL 影响，能不能读取或列名还要逐级看目录的 r/x 与 ACL。旧文件和旧目录不会因为升级被追改，先只读核对再决定要不要收紧。"
 url: /guides/codex-unix-session-log-permissions
 status: published
 section: guides
@@ -31,7 +31,7 @@ faq:
   - q: "文件是 0600，是不是就没人能读我的会话了？"
     a: "不是。0600 只限制同机其他 Unix 账号；还要看从根目录到文件每一级（包括 CODEX_HOME 的上级）的搜索权限和 ACL。同一账号下运行的程序、root 和特权进程、以及已经复制出去的副本都不受它限制。它也不等于加密，更不决定对话会不会用于训练。"
   - q: "源码写 0600、0700，为什么 ls/stat 看到的不是这个数？"
-    a: "源码里是创建时的请求模式，ls/stat 是落盘后的实际权限，还受 umask、文件系统、挂载选项和 ACL 影响。目录的 r 影响能否列名、x 影响能否穿越；要逐级检查到文件，包含 CODEX_HOME 的上级。上级目录是 0755，并不能越过一个实际为 0700 的 rollout 目录去读里面的文件。"
+    a: "源码里是创建时的请求模式，ls/stat 是落盘后的实际权限，还受 umask、文件系统、挂载选项和 ACL 影响。目录的 r 影响能否列名、x 影响能否穿越；要逐级检查到文件，包含 CODEX_HOME 的上级。即使创建时请求 0700，也要先用 ls/stat 确认落盘结果；上级目录是 0755，并不能绕过那个实际只有所有者可进入的 rollout 目录。"
   - q: "Windows 上也这样看权限吗？"
     a: "本文没有核对 Windows。Windows 用另一套 ACL，不看 Unix 的 0600、0700 权限位，不要照搬。"
 ---
@@ -42,7 +42,7 @@ faq:
 
 这篇写给两类人：在多人共用的 macOS 或 Linux 主机上跑 Codex CLI、想知道本地会话记录会不会被别的账号读到的人；以及看到“给会话记录收紧权限”的提交，想确认自己这一版有没有、旧记录怎么办的人。
 
-一句话结论：**PR #70646 已合入 openai/codex 主干。按 2026-12-26 的源码，Unix 上新建 rollout 记录和 `session_index.jsonl` 时请求 `0600`，新建 rollout 目录时请求 `0700`。** 但这是创建请求；落盘后的实际权限以 `ls`/`stat` 为准，还受 umask、逐级目录和 ACL 影响。本次核过的 0.180.0 与 `rust-v0.181.0-alpha.21` 标签里未见该模式，`rust-v0.181.0-alpha.22` 和 `.23` 有；旧记录和旧目录不会因为升级被追改。文件权限只回答“同机其他 Unix 账号能不能读、能不能列名”，不回答“对话会不会用于训练”。
+一句话结论：**PR #70646 已合入 openai/codex 主干。按 2026-12-26 的源码，Unix 上新建 rollout 记录和 `session_index.jsonl` 时请求 `0600`，新建 rollout 目录时请求 `0700`。** 但这是创建请求；落盘后的实际权限以 `ls`/`stat` 为准，还受 umask、文件系统和 ACL 影响。能不能读取内容或列出名字，还要从根目录逐级看目录的 r/x 和 ACL。本次核过的 0.180.0 与 `rust-v0.181.0-alpha.21` 标签里未见该模式，`rust-v0.181.0-alpha.22` 和 `.23` 有；旧记录和旧目录不会因为升级被追改。文件权限只回答“同机其他 Unix 账号能不能读、能不能列名”，不回答“对话会不会用于训练”。
 
 ## 记录文件：rollout 和 session_index.jsonl
 
@@ -62,7 +62,7 @@ Codex home 默认是 `~/.codex`，设了 `CODEX_HOME` 就以那个目录为准�
 | `0700`（目录） | `drwx------` | 只有所有者能进入、列出目录 |
 | `0750`（目录） | `drwxr-x---` | 所有者，以及同组，能进入、列出目录；这也是上游重开测试手工设置的样例 |
 
-文件是 `0600`、它所在的 rollout 目录是 `0700`，并且路径上没有给其他账号额外放行的 ACL 时，能读到内容的仍然包括：
+落盘后文件实际为 `0600`、它所在的 rollout 目录实际为 `0700`，并且路径上没有给其他账号额外放行的 ACL 时，能读到内容的仍然包括：
 
 - 用你这个 Unix 账号运行的程序，例如同步盘客户端、备份工具、编辑器插件，以及同账号下的其他进程。
 - `root` 和具备相应特权的进程。
@@ -95,7 +95,7 @@ PR #70646 已合入主干。按 2026-12-26 核对的源码，Unix 上这几处�
 还要注意改动的作用范围：
 
 - 只管新建的文件和新 rollout 目录的创建请求。已经在的 `sessions/`、它的上级目录，以及以前建的文件和目录，都不会因为升级而被 `chmod`。
-- 新 rollout 目录实际为 `0700` 时，上级目录哪怕是 `0755`，其他账号也会在 `0700` 这一级被拦住，**不能因为祖父目录可穿越就认定内容泄露**。列目录里的名字需要这一级的 r，进入并访问其中的文件还需要 x；反之，路径中任何一级缺 x、实际目录不是 `0700`，或者 ACL 另有授权，都要按逐级检查后的有效访问判断。
+- 即使 rollout 目录的创建请求是 `0700`，也要看 `ls`/`stat` 的落盘结果。若它实际为 `0700`，上级目录哪怕是 `0755`，其他账号也会在 `0700` 这一级被拦住，**不能因为祖父目录可穿越就认定内容泄露**。列目录里的名字需要这一级的 r，进入并访问其中的文件还需要 x；反之，路径中任何一级缺 x、实际目录不是 `0700`，或者 ACL 另有授权，都要按逐级检查后的有效访问判断。
 - 这不是“整个 `~/.codex` 都改了权限”。`config.toml`、认证文件、数据库等不在这次核对的两个写入路径里。
 
 ## 重开旧记录：新版本不会回头改旧文件
@@ -106,32 +106,57 @@ PR #70646 已合入主干。按 2026-12-26 核对的源码，Unix 上这几处�
 
 1. 旧记录的权限由它创建时的请求、umask、ACL 和后续改动共同决定，不能只凭版本号推定。常规创建在没有默认 ACL 等因素、umask 为 `022` 时，往往留下 `0644`/`0755`；路径可达时，同组之外的其他账号也可能读。若现状是 `0640`/`0750`，同组账号在逐级可穿越时可读或列目录；仍要查包含 `CODEX_HOME` 上级在内的每一级和 ACL。
 2. 即使换成了带改动的版本，旧记录也不会自动收紧：新会话新建的文件和目录是新模式，旧会话仍是旧模式。
-3. 新 rollout 目录实际是 `0700` 时，祖父目录 `0755` 不证明它可被访问：别人在 `0700` 那一级缺 x，就碰不到里面的文件。要逐级看从根到目标路径，包含 `CODEX_HOME` 的上级，并看 ACL。
+3. 新 rollout 目录的创建请求是 `0700`，但实际权限仍以 `ls`/`stat` 为准。若实际为 `0700`，祖父目录 `0755` 不证明它可被访问：别人在 `0700` 那一级缺 x，就碰不到里面的文件。要逐级看从根到目标路径，包含 `CODEX_HOME` 的上级，并看 ACL。
 
-核对时只需要看元数据，不用打开文件读内容。先确认运行 Codex 的进程实际用的是哪个 `CODEX_HOME`（没设才是 `~/.codex`），再把一个测试 rollout 的完整路径填进去，从该文件一路向上看到根目录，同时看索引文件：
+核对时只需要看元数据，不用打开文件读内容。先确认运行 Codex 的进程实际用的是哪个 `CODEX_HOME`（没设才是 `~/.codex`），再把一个测试 rollout 的完整路径填进去，从该文件一路向上看到根目录，同时看索引文件。下面先拒绝空值、相对路径和无法解析的目录；只有这些检查通过，才进入只读遍历：
 
 ```bash
-# 1. 确认这次要核对哪个 CODEX_HOME：设了就用它，没设才是 ~/.codex
-codex_home="${CODEX_HOME:-$HOME/.codex}"
-printf 'codex_home=%s\n' "$codex_home"
-
-# 2. 只读：只选一个测试 rollout，替换文件名；从文件向上逐级看
+# 1. 使用启动 Codex 的那个环境里的值；只有未设置才是 ~/.codex。只选一个测试 rollout。
+if [ "${CODEX_HOME+x}" = x ]; then
+  codex_home="$CODEX_HOME"
+elif [ -n "$HOME" ]; then
+  codex_home="$HOME/.codex"
+else
+  codex_home=""
+fi
 rollout="$codex_home/sessions/YYYY/MM/DD/rollout-把这里换成单个测试文件名.jsonl"
-p="$rollout"
-while :; do
-  ls -ld "$p"
-  [ "$p" = "/" ] && break
-  p=$(dirname "$p")
-done
 
-# 3. 只读：看同目录中那份索引的元数据
-ls -ld "$codex_home/session_index.jsonl"
+# 2. 先验证；不是绝对路径就停下，避开 dirname . 的死循环和当前目录的误导。
+if [ -z "$codex_home" ] || [ "${codex_home#/}" = "$codex_home" ]; then
+  printf '%s\n' 'CODEX_HOME 为空或不是绝对路径，已停止。请按启动 Codex 时的工作目录确认实际目录，再填入绝对路径；不要假定当前 shell 的目录就是它。'
+elif [ ! -d "$codex_home" ]; then
+  printf '%s\n' 'CODEX_HOME 不存在或无法解析为可访问的目录，已停止。'
+elif [ -z "$rollout" ] || [ "${rollout#/}" = "$rollout" ]; then
+  printf '%s\n' '测试 rollout 为空或不是绝对路径，已停止。'
+elif [ ! -f "$rollout" ]; then
+  printf '%s\n' '测试 rollout 不存在或不是普通文件，已停止。'
+else
+  # 3. 只在验证成功后，沿绝对路径逐级看元数据。
+  p="$rollout"
+  while :; do
+    ls -ld "$p"
+    case "$p" in
+      /|//) break ;;
+    esac
+    parent=$(dirname "$p") || break
+    if [ -z "$parent" ] || [ "$parent" = "$p" ]; then
+      printf '父路径没有前进，停止：%s\n' "$p" >&2
+      break
+    fi
+    p="$parent"
+  done
+
+  # 4. 只读：看同目录中那份索引的元数据。
+  ls -ld "$codex_home/session_index.jsonl"
+fi
 
 # macOS / BSD 可用：stat -f '%Sp %N' <路径>
 # GNU/Linux 可用：stat -c '%A %a %n' <路径>
 ```
 
-从文件向上走，会把文件、日期目录、`sessions`、`CODEX_HOME` 以及它的每一级上级都列出来；不要拿通配符批量打印其他会话。如果路径中有符号链接，还要按 `path_resolution(7)` 检查链接目标上的各级目录。macOS 上如果 `ls -l` 的结果尾巴带一个 `+`，说明还叠了 ACL，模式位看不全，要再用 `ls -le` 看；这时单凭 `0600` 不能下“只有我能读”的结论。
+上面的检查通过后，才会从文件向上列出日期目录、`sessions`、`CODEX_HOME` 以及它的每一级上级，遇到 `/` 或 `//` 就停止，并由父路径必须前进这一检查兜底。不要拿通配符批量打印其他会话。相对路径（例如 `CODEX_HOME=.codex`）会在第一步被拒绝：当前 shell 的目录未必是启动 Codex 时的目录，而且 `dirname .` 会一直是 `.`。遇到这种情况，请按原启动工作目录或进程启动记录确认绝对路径，或取得并解析出绝对路径后再核对。Codex 的 [`home-dir` 实现](https://github.com/openai/codex/blob/rust-v0.181.0-alpha.23/codex-rs/utils/home-dir/src/lib.rs#L21-L49) 也会先确认目录存在、再规范化为绝对路径，可作为核对 `CODEX_HOME` 的参考。
+
+如果路径中有符号链接，还要按 `path_resolution(7)` 检查链接目标上的各级目录。macOS 上如果 `ls -ld` 的结果尾巴带一个 `+`，说明还叠了 ACL，模式位看不全；在遍历中对正在核对的每一级路径改用 `ls -lde "$p"`，只看这个目录项本身和它的 ACL。`-d` 让 `ls` 不列出目录内的会话；这时单凭 `0600` 不能下“只有我能读”的结论。
 
 **优先只做只读核对。** 如果确认是旧文件、旧目录，又确实想收紧，先确认目标绝对路径、确认这个目录没有被别的账号或工具共享，再用你核对过的路径逐个处理；不要假定默认目录，也不要对整个 `~/.codex` 递归：
 
@@ -189,6 +214,7 @@ PR #70646 已合入 openai/codex 主干，但“主干有”不等于“每个�
 - openai/codex [PR #70646](https://github.com/openai/codex/pull/70646)（已合入主干）
 - openai/codex 提交 [`f8cc658d4616a071489aa0d2d67a04b57cb20412`](https://github.com/openai/codex/commit/f8cc658d4616a071489aa0d2d67a04b57cb20412)
 - `rust-v0.181.0-alpha.23`：[`codex-rs/rollout/src/recorder.rs`](https://github.com/openai/codex/blob/rust-v0.181.0-alpha.23/codex-rs/rollout/src/recorder.rs)、同目录的 `session_index.rs`，以及[保留旧权限样例的 `recorder_tests.rs`](https://github.com/openai/codex/blob/rust-v0.181.0-alpha.23/codex-rs/rollout/src/recorder_tests.rs#L201-L205)
+- `rust-v0.181.0-alpha.23`：[`codex-rs/utils/home-dir/src/lib.rs`](https://github.com/openai/codex/blob/rust-v0.181.0-alpha.23/codex-rs/utils/home-dir/src/lib.rs#L21-L49)（`CODEX_HOME` 的存在性检查与绝对路径解析）
 - Linux man-pages：[path_resolution(7)](https://man7.org/linux/man-pages/man7/path_resolution.7.html)、[umask(2)](https://man7.org/linux/man-pages/man2/umask.2.html)
 - Rust 标准库：[`OpenOptionsExt::mode`](https://doc.rust-lang.org/std/os/unix/fs/trait.OpenOptionsExt.html)、[`DirBuilderExt::mode`](https://doc.rust-lang.org/std/os/unix/fs/trait.DirBuilderExt.html)
 - [Codex 对话会被用来训练吗](./23-Codex对话会被用来训练吗-数据控制与Include-environments.md)

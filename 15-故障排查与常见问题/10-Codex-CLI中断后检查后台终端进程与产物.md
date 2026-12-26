@@ -62,28 +62,33 @@ faq:
 | --- | --- |
 | 主机 | `devbox-01`（SSH 登录，交接前脱敏） |
 | 目录 | `/srv/app`（示意路径） |
-| 原命令 | `./long-task.sh --export --out out/2026-11.csv` |
-| 预期产物 | `out/2026-11.csv`、`task.log` |
+| 原命令 | `./long-task.sh --export --out out/20261226-0910-billing.csv` |
+| 预期产物 | `out/20261226-0910-billing.csv`、`out/20261226-0910-billing.log`、`out/20261226-0910-billing.status` |
 
 如果下次希望任务更好查，可以在启动长任务时自己留一份日志，并**马上**记下后台进程号：
 
 ```bash
+# 每轮用唯一的轮次标识，只用字母、数字和连字符；别让多轮共用日志、状态或产物
+run_id=20261226-0910-billing
+task_log="out/$run_id.log"
+task_status="out/$run_id.status"
+
 # 启动时立刻把 PID 存进变量：$! 是当前 shell 最近一个后台任务的 PID
-nohup ./long-task.sh --export --out out/2026-11.csv > task.log 2>&1 &
+nohup ./long-task.sh --export --out "out/$run_id.csv" > "$task_log" 2>&1 &
 task_pid=$!
-printf 'pid=%s\n' "$task_pid" >> task.status
+printf 'run=%s pid=%s\n' "$run_id" "$task_pid" >> "$task_status"
 
 # 想拿到退出码，要在同一个还活着的 shell 里 wait 这个 PID
 task_rc=0
 wait "$task_pid" || task_rc=$?   # wait 一返回就立刻取，中间不要再跑别的命令
-printf 'exit=%s\n' "$task_rc" >> task.status
+printf 'run=%s exit=%s\n' "$run_id" "$task_rc" >> "$task_status"
 ```
 
 `$!` 和 `echo $!` 给出的就是这个后台进程的 PID；这是通用的 shell 做法，不是 Codex 专有功能。Codex 自己启动的后台终端，则要靠主机上的 `ps` 去认。
 
 这段写法有两个容易错的地方：
 
-- **`&` 或 `echo` 之后的 `$?` 不能拿来报任务结果。** 按 [POSIX 2.9.3.1 Asynchronous Lists](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html#tag_18_09_03_01)，`&` 后的 `$?` 不能代表后台任务自己的退出码；执行过 `echo` 后再看 `$?`，那是 `echo` 的状态。启动时立刻保存 `$!`，再按 [POSIX `wait`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/wait.html) 在**原 shell** 里 `wait pid`，或直接读运行器保存的结果。`wait` 只能等当前 shell 的子进程；shell 退出、终端关掉或换了 shell 进程以后，原来那个任务码通常拿不回来，这时只能算证据不足。
+- **`&` 或 `echo` 之后的 `$?` 不能拿来报任务结果。** 按 [POSIX 2.9.3.1 Asynchronous AND-OR Lists](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html#tag_19_09_03_02)，`&` 后的 `$?` 不能代表后台任务自己的退出码；执行过 `echo` 后再看 `$?`，那是 `echo` 的状态。启动时立刻保存 `$!`，再按 [POSIX `wait`](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/wait.html) 在**原 shell** 里 `wait pid`，或直接读运行器保存的结果。`wait` 只能等当前 shell 的子进程；shell 退出、终端关掉或换了 shell 进程以后，原来那个任务码通常拿不回来，这时只能算证据不足。
 - **开了 `set -e` 要当心。** 任务退出码非零时，`wait` 自己也会返回非零；如果把它写成普通命令，脚本可能在记录前就退出。上面先初始化 `task_rc=0`，把 `wait` 放在 `||` 的左侧，非零时立刻赋给 `task_rc`；也可以临时 `set +e`，记录后恢复。
 
 如果任务是用 Codex 的后台终端、CI、任务队列这类运行器启动的，优先用运行器自己记录的退出状态；拿不到就老实写“退出码未知”。不管退出码从哪里来，`0` 只说明进程没有报错退出，**这一轮的产物还要另验**。
@@ -120,11 +125,11 @@ ps -p 4242 -o pid,ppid,lstart,etime,stat,pcpu,command
 - `ppid`：父进程。父进程是 shell、终端复用器还是别的管理器，能帮你判断它属于哪个会话。
 - `stat`：状态码。按 `ps(1)` 手册页，`R` 是可运行或正在运行，`S` 是可中断睡眠，`D` 是不可中断睡眠，`T` 是已停止，`Z` 是僵尸。**进程还在，不等于任务有进度**：它可能正卡在网络或磁盘等待上。
 
-然后看产物有没有前进。不要只看一次，隔一会儿再看第二次：
+然后看产物有没有前进。不要只看一次，隔一会儿再看第二次；下面沿用上面的示例轮次，换成你自己的 `run_id`：
 
 ```bash
-ls -l task.log out/
-tail -n 20 task.log
+ls -l out/20261226-0910-billing.log out/20261226-0910-billing.csv
+tail -n 20 out/20261226-0910-billing.log
 ```
 
 判断依据是“有没有变化”：日志文件的大小或行数在增长、产物文件的时间在更新、输出目录出现新文件、远端清单里多出了新条目。只有 CPU 占用或“进程存在”一条，不够下结论。
@@ -181,9 +186,9 @@ ps -p "$task_pid" -o pid,lstart,stat,command
 任务：导出某月账单（示意，已脱敏）
 主机：<host-A>
 目录：<workdir>
-原命令：<runner> <已脱敏参数> --out <output-dir>/<month>.csv
-状态判据：PID <pid>，lstart 2026-12-26 09:10，<output-dir>/task.log 在 09:17 和 09:22 两次查看时行数都在增长
-产物：<output-dir>/<month>.csv 尚未生成
+原命令：<runner> <已脱敏参数> --out <output-dir>/<run-id>.csv
+状态判据：轮次 <run-id>，PID <pid>，lstart 2026-12-26 09:10，<output-dir>/<run-id>.log 在 09:17 和 09:22 两次查看时行数都在增长
+产物：<output-dir>/<run-id>.csv 尚未生成
 结论：执行中，不要重跑
 下一步：10 分钟后只读复查该 PID（ps -p）和日志尾部
 ```
@@ -210,7 +215,7 @@ ps -p "$task_pid" -o pid,lstart,stat,command
 - OpenAI 文档：[Developer commands](https://learn.chatgpt.com/docs/developer-commands)（`/ps`、`/stop`、`/clean` 等命令说明）
 - Linux man-pages：[ps(1)](https://man7.org/linux/man-pages/man1/ps.1.html)
 - The Open Group：[wait](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/wait.html)
-- The Open Group：[POSIX 2.9.3.1 Asynchronous Lists](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html#tag_18_09_03_01)
+- The Open Group：[POSIX 2.9.3.1 Asynchronous AND-OR Lists](https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html#tag_19_09_03_02)
 - openai/codex issue [#70770](https://github.com/openai/codex/issues/70770)（用户个案，不是普遍故障的证明）
 - [Codex CLI 管理多条任务线：resume 恢复长任务、fork 分支、归档与交接](../11-自动化与高级工作流/03-CodexCLI管理多条任务线.md)
 - [Codex CLI 斜杠命令与快捷键](../01-安装与首次使用/14-斜杠命令与快捷键.md)
