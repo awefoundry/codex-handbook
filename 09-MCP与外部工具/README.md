@@ -14,6 +14,7 @@
 
 ## 已收入文章
 
+- [Codex 接入 Vercel MCP：项目级错误聚类找线索，按部署 ID 核对运行时日志，不重新部署](./54-Codex接入Vercel-MCP按部署ID查运行时错误与日志.md)（2026-12-26 按 Vercel MCP 工具页与 OpenAI MCP 文档整理；区分登记、OAuth、客户端过滤及错误聚类和部署日志。未登录 Vercel、未调用真实工具或查看日志，没有新增截图）
 - [Codex 接入 Cloudflare Docs MCP：按 Workers 兼容日期判断要不要加 nodejs_compat](./53-Codex接入Cloudflare-Docs-MCP按Workers兼容日期核对Node兼容标志.md)（Cloudflare 托管的第三方远程 MCP，仓库 Apache-2.0；本地 0.179.0 只核对 `mcp add/list/get` 登记，并匿名直连 `/mcp` 核对 initialize、tools/list 与一次搜索；未在已登录 Codex 会话里调用，未部署 Worker）
 - [Codex 接入 AWS Knowledge MCP：远程官方文档、区域可用性与无密钥只读核验](./52-Codex接入AWS-Knowledge-MCP-远程官方文档与区域可用性核验.md)（第三方服务，由 AWS 托管；接入文档所在仓库 awslabs/mcp 采用 Apache-2.0，远程 Streamable HTTP，无认证但有限流；本地 0.180.0 只核对 mcp add/list/get 登记，直连 HTTP 核对 initialize、tools/list、一次搜索和一次读取，登录态会话内调用待实测）
 - [Codex Daybreak API Key 插件更新了什么：分清仓库合并、目录可用性与授权边界](./51-Codex-Daybreak-API-Key插件安装与安全扫描.md)（2026-12-23 核对 openai/plugins PR #505 已合并、#506 仍 open、API-key 市场文件与 defense-factory 0.1.97 清单；线上目录同步与实际安装未确认，未实测）

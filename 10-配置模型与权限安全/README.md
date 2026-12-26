@@ -42,8 +42,12 @@
 - [Codex 用 GPT-6.2 Astra 和 Sol：怎么选、怎么切换，GPT-6.3 Astra 推出后怎么分工，Ultrafast 与额度怎么算](./29-Codex使用GPT-6.2-Astra与Sol-怎么选-切换方法-Ultrafast与额度.md)（2026-12-13 更新。没有配图）
 - [Codex 沙箱怎么工作：拆解 OpenAI 官方《Inside the Codex sandbox》，:workspace 权限 profile 默认放行什么、拦住什么，三个系统分别怎么执行](./30-Codex沙箱怎么工作-拆解OpenAI官方文章-workspace权限profile与三系统实现.md)
 - [Codex sandbox 命令：用权限 profile 在沙箱里试跑任意命令，验证 profile 拦不拦得住，并给 MCP 服务器套上沙箱](./31-Codex-sandbox命令-用权限profile测试脚本和MCP服务器的沙箱.md)
-- [Codex 额度重置怎么用：banked reset 在哪看、怎么兑换，80% 门槛和下次刷新时间为什么会变](./32-Codex额度重置怎么用-banked-reset在哪看怎么兑换与刷新时间变化.md)（按帮助中心整理三种重置、80% 门槛和刷新时间。Linux 上未登录的 codex-cli 0.172.0 只核对了帮助文本，没有打开 /usage 菜单，没有配图）
+- [Codex 额度重置怎么用：banked reset 到期前 48 小时的兑换门槛与刷新时间](./32-Codex额度重置怎么用-banked-reset在哪看怎么兑换与刷新时间变化.md)（2026-12-26 按帮助中心、Developer commands 与 Slash commands 重写，保留原网址、id、SEO title 与发布日期；区分两种免费重置与已暂停的付费即时选项，写明普通时期与最后 48 小时的手动门槛、助手条件、各端入口和覆盖项。未登录或兑换，没有新增图片）
 - [Codex Auto-review 怎么用：为本地 exec 恢复指定审批审阅者，分清 user、auto-review 与旧参数冲突](./33-Codex-Auto-review怎么用-哪些审批会交给审阅者-拦什么-被拒绝后怎么办与策略调整.md)（实测预发行旗标及旧旗标冲突；未恢复真实会话）
 - [Codex 下线 GPT-5.6 Sol 和 Terra：选择器里已经没有，12 月 23 日起旧线程自动换到 GPT-6.2 Sol 和 GPT-6.1 Terra，怎么提前迁移](./34-Codex下线GPT-5.6-Sol和Terra-12月23日旧线程自动切换与提前迁移.md)（2026-12-04 按 Changelog、Models、Model Release Notes 和 Pricing 整理；2026-12-22 复核退役时间点、映射、例外和标准速度费率，并补回提前迁移的单次验证步骤。Linux 上未登录的 codex-cli 0.173.0 只核对过 -m/--model 的帮助，没有打开选择器，没有发模型请求，没有新增图片）
 - [Codex 企业部署怎么选：通过网关还是直连模型提供商，一台试点客户端验证后再用托管配置下发](./35-Codex企业部署怎么选-网关与直连模型提供商试点验证与托管配置下发.md)（2026-12-09 按 Advanced deployments、Connect to a gateway、Roll out a gateway、Gateway compatibility 和 Managed configuration 整理。没有企业网关，没有登录，没有新增图片）
 - [Codex 用 GPT-6.3 Astra：在模型选择器或 /model 里切换，CLI 0.177.3 起成为内置默认模型，用量约为 GPT-6.2 Astra 的 3 倍，并支持直接理解音频和视频](./36-Codex用GPT-6.3-Astra-切换方法-CLI-0.177.3默认模型-3倍用量与音频视频理解.md)（2026-12-12。依据 OpenAI 发布文、What's new、Models、Pricing 和 GitHub Release rust-v0.177.3。Linux 上未登录的 codex-cli 0.177.3 只核对了内置模型目录，没有登录，没有新增图片）
+
+## 待上线文章
+
+- [Codex 本地会话日志谁能读？Unix 新建文件权限与旧记录核对](./37-Codex本地会话日志权限-Unix新建文件与旧记录核对.md)（2026-12-26 按 openai/codex PR #70646、alpha.23 源码与上游测试断言、Rust 和 Linux 手册整理；区分创建请求、实际权限与逐级访问。未启动真实 Codex 会话，未读取会话内容，没有新增截图）
