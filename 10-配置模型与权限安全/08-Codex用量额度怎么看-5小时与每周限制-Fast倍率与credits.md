@@ -2,8 +2,8 @@
 id: usage-limits-credits
 title: "Codex 用量额度怎么看：区分 5 小时与每周限制、Fast 倍率和 Business 席位规则"
 seo_title: "Codex 用量额度：5 小时与每周限制、Fast 倍率与 credits"
-description: "读懂 Settings → Usage 的 5 小时与每周限制，区分 Fast 与 Ultrafast 的常规倍率，并分开核对 ChatGPT Business 的两条限时规则：2026-11-23 至 12-07 新建工作区的合资格 Standard、Premium 席位每周内含翻倍至 12-31，Standard 的 5 小时限制仍在；到 12-31 前，新、已有和重新激活工作区的 Standard、Premium 席位用 Fast 按 Standard 费率计。"
-lede: "先看 Usage 里是哪一档到了，再分清三件事：常规 Fast／Ultrafast 倍率、新建 Business 工作区的双倍每周内含、Business 的 Fast 按 Standard 费率。后两条是各自独立的限时规则，都到 2026-12-31。"
+description: "读懂 Settings → Usage 的 5 小时与每周限制，区分 Fast 与 Ultrafast 的常规倍率，并分开核对 ChatGPT Business 的两条限时规则：2026-11-23 至 12-07 新建工作区的合资格 Standard、Premium 席位每周内含翻倍至 12-31（含当天加席），Standard 的 5 小时限制仍在；截至 12-31（含当天），新、已有和重新激活工作区的 Standard、Premium 席位用 Fast 按 Standard 费率计。"
+lede: "先看 Usage 里是哪一档到了，再分清三件事：常规 Fast／Ultrafast 倍率、新建 Business 工作区的双倍每周内含、Business 的 Fast 按 Standard 费率。后两条是各自独立的限时规则，都截至 2026-12-31（含当天）。"
 url: /guides/codex-usage-limits-credits
 status: published
 section: guides
@@ -29,22 +29,24 @@ faq:
   - q: Fast 模式到底贵多少？
     a: 平时按 Pricing 的 Speed multipliers：GPT-6.3 Astra、GPT-6.2 Astra、GPT-6.2 Sol 的 Fast，套餐内含和 credits／PAYG 都按 Standard 的 2 倍计。GPT-6.1 Sol、GPT-6.1 Terra、GPT-6 Astra、GPT-6 Sol、GPT-6 Luna 的 Fast，内含是 2.5 倍，credits／PAYG 是 2 倍。例外是 Business：截至 2026-12-31，Standard 和 Premium 席位在支持的模型上用 Fast 按 Standard 费率计，之后恢复常规倍率。
   - q: Business「新建工作区双倍每周内含额度」的日期到底是哪几天？
-    a: 按 2026-12-27 的帮助中心：2026-11-23 至 2026-12-07 期间新建的 ChatGPT Business 工作区，其合资格 Standard 和 Premium 席位获得 ChatGPT 和 Codex 的双倍每周内含额度，持续到 2026-12-31；2026-12-31 前加到这座新建工作区的合资格席位也在内。Standard 的 5 小时限制仍然适用。已有和重新激活的工作区在续费或加席时保持原来的每周额度，不因这次活动翻倍。旧版写的 11-30 是错的。
+    a: 按 2026-12-27 的帮助中心：2026-11-23 至 2026-12-07 期间新建的 ChatGPT Business 工作区，其合资格 Standard 和 Premium 席位获得 ChatGPT 和 Codex 的双倍每周内含额度，持续到 2026-12-31；截至 2026-12-31（含当天）加到这座新建工作区的合资格席位也在内。Standard 的 5 小时限制仍然适用。已有和重新激活的工作区在续费或加席时保持原来的每周额度，不因这次活动翻倍。旧版写的 11-30 是错的。
   - q: Business 的「Fast 按 Standard 费率」和双倍每周额度是一回事吗？
     a: 不是，是另一条规则。截至 2026-12-31，Business 的 Standard 和 Premium 席位在支持的模型上使用 Fast，按 Standard 速度费率计入套餐内含额度或工作区 credits；新、已有和重新激活的工作区都适用。它不是 Ultrafast，也不是免费：用掉的额度照常计入，只是按 Standard 的速度费率；2026-12-31 后恢复常规 Fast 倍率。
   - q: Ultrafast 的 3 倍会一直持续吗？
     a: 定价页写：GPT-6.2 两款用 credits 或符合条件的 Enterprise 按量支付时，到 2027-02-28 按 3 倍计，2027-03-01（太平洋时间）起按 6 倍计。套餐内含用量全程都是 6 倍。
   - q: credits 和付费即时重置是一回事吗？
-    a: 不是。credits 是套餐内含用完后的按量续用余额；付费即时重置会立刻恢复适用的套餐额度并改动周重置日程。细节见姊妹篇《容量不足与额度重置》。
+    a: 不是。credits 是套餐内含用完后的按量续用余额；付费即时重置会立刻恢复适用的套餐额度并改动周重置日程。按 2026-12-27 重读的 Help 20001516，官方已暂停即时重置的购买；此前付费买过的即时重置会立即刷新它覆盖的额度，不能留到以后用。细节见姊妹篇《容量不足与额度重置》。
 ---
 
 # Codex 用量额度怎么看：区分 5 小时与每周限制、Fast 倍率和 Business 席位规则
 
 > 本文在线版：[codexguide.io/guides/codex-usage-limits-credits](https://codexguide.io/guides/codex-usage-limits-credits)
 
-> 2026-12-27 更正：旧版把新建 Business 工作区的活动窗口写成了 2026-11-23 至 2026-11-30，还引用了 chatgpt.com/business 首页当时的 “by Nov 30” 文案。按 2026-12-27 的 OpenAI Help Center《[ChatGPT Business models and limits](https://help.openai.com/en/articles/12003714-chatgpt-business-models-and-limits)》与《[Sign up for ChatGPT Business](https://help.openai.com/en/articles/8980713-sign-up-for-chatgpt-business)》，新建工作区的窗口是 **2026-11-23 至 2026-12-07**；同时把 **Business 的 Fast 按 Standard 费率**单列为一条独立规则，它覆盖新、已有和重新激活的工作区。旧引文不再作为依据。本次只核对了官方页面，没有登录、没有消费额度、没有查看 Usage 面板，也没有新增图片。
+> 2026-12-27 更正：旧版把新建 Business 工作区的活动窗口写成了 2026-11-23 至 2026-11-30，还引用了 chatgpt.com/business 首页当时的 “by Nov 30” 文案。按 2026-12-27 的 OpenAI Help Center《[ChatGPT Business models and limits](https://help.openai.com/en/articles/12003714-chatgpt-business-models-and-limits)》与《[Sign up for ChatGPT Business](https://help.openai.com/en/articles/8980713-sign-up-for-chatgpt-business)》，新建工作区的窗口是 **2026-11-23 至 2026-12-07**；双倍每周内含持续到 2026-12-31，**截至当天（含 12-31）加到这座新建工作区的合资格席位也在内**。同时把 **Business 的 Fast 按 Standard 费率**单列为一条独立规则，它覆盖新、已有和重新激活的工作区。旧引文不再作为依据。本次只核对了官方页面，没有登录、没有消费额度、没有查看 Usage 面板，也没有新增图片。
 
-> 核对依据：OpenAI Help Center 的《[ChatGPT Business models and limits](https://help.openai.com/en/articles/12003714-chatgpt-business-models-and-limits)》《[Sign up for ChatGPT Business](https://help.openai.com/en/articles/8980713-sign-up-for-chatgpt-business)》《[Managing usage with GPT-6 Astra in ChatGPT and Codex](https://help.openai.com/en/articles/20001516-managing-usage-with-gpt-6-astra-in-work-and-codex)》《[Using Codex with your ChatGPT plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan-usage-limits-and-troubleshooting)》《[Using Credits for Flexible Usage in ChatGPT (Personal plans)](https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans)》，以及 learn.chatgpt.com 的 [Pricing](https://learn.chatgpt.com/docs/pricing) 和 [Speed](https://learn.chatgpt.com/docs/agent-configuration/speed)。Business 两条规则、Pricing 倍率和 Speed 页于 **2026-12-27** 重读；文中保留 2026-11-24、2026-12-12 的旧核对日期，那是历史记录。
+> 核对依据：OpenAI Help Center 的《[ChatGPT Business models and limits](https://help.openai.com/en/articles/12003714-chatgpt-business-models-and-limits)》《[Sign up for ChatGPT Business](https://help.openai.com/en/articles/8980713-sign-up-for-chatgpt-business)》《[Managing usage with GPT-6 Astra in ChatGPT and Codex](https://help.openai.com/en/articles/20001516-managing-usage-with-gpt-6-astra-in-work-and-codex)》《[Using Codex with your ChatGPT plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan-usage-limits-and-troubleshooting)》《[ChatGPT rate card for Plus, Pro, and Business](https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans)》，以及 learn.chatgpt.com 的 [Pricing](https://learn.chatgpt.com/docs/pricing) 和 [Speed](https://learn.chatgpt.com/docs/agent-configuration/speed)。Business 两条规则、Pricing 倍率、Credits 费率页和 Speed 页于 **2026-12-27** 重读；文中保留 2026-11-24、2026-12-12 的旧核对日期，那是历史记录。
+
+> 2026-11-24 核对（历史记录）：当时记录过 0.169.1 的 `--help` 没有列出 `/fast`；当天核对的 0.172.0 `--help` 同样没有斜杠命令表，`/fast` 与 `/ultrafast` 以当天的 Speed 页为准。那次没有登录，也没有在交互会话里切换速度。
 
 > 2026-12-12 更新（历史记录）：GPT-6.3 Astra 发布后，按当天的 Pricing 页补上它的 5 小时本地消息估算、Fast 2 倍倍率、credits 单价，以及音频和视频按输入 token 计费的方式；补上 Persistent mode。同一天重新核对了 Speed 页。没有登录，没有查看 Usage 面板，没有新增图片。GPT-6.3 Astra 的切换方法见 [Codex 用 GPT-6.3 Astra](./36-Codex用GPT-6.3-Astra-切换方法-CLI-0.177.3默认模型-3倍用量与音频视频理解.md)。文中「我的用法」是使用建议，不是官方规定。模型怎么选见 [Codex 模型怎么选](./01-Codex模型怎么选-推理强度Low-Medium-High有什么区别.md)，GPT-6.2 的切换和资格见 [GPT-6.2 Astra 与 Sol](./29-Codex使用GPT-6.2-Astra与Sol-怎么选-切换方法-Ultrafast与额度.md)。Pro 与 Business 的月度 API 额度见 [订阅 API 额度](./16-Codex与ChatGPT订阅API额度-Pro和Business每月额度怎么领能不能用在Codex.md)，12 月起的共用额度见 [用量合并](./20-Codex和ChatGPT用量合并-12月起共用额度按token计算.md)。
 
@@ -66,7 +68,7 @@ Overview 大致分三块（具体卡片以你的套餐为准）：
 2. **Credits**：余额、Add more、Automatic reload。
 3. 更下方常有 **Usage limit resets**（banked reset）与 credit 使用记录——那是重置／扣费履历，不是「再给你一档免费额度」。
 
-![图一 Usage Overview：Plan limits、Credits 与共享说明（沿用原文截图；数字为某次示例，不是承诺值）](../图片素材/10-配置模型与权限安全/08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits/图一.png)
+![图一 Usage Overview：Plan limits、Credits 与共享说明（**历史截图**：沿用旧版本文的配图，不代表 2026-12-27 的当前界面；数字为某次示例，不是承诺值）](../图片素材/10-配置模型与权限安全/08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits/图一.png)
 
 **读百分比时注意标签**：有的界面写「left／剩余」，有的写「used／已用」。看错方向，会把「还剩 74%」当成「已经用了 74%」。
 
@@ -119,7 +121,7 @@ Speed 页（2026-12-27）写：Fast 可用于 GPT-6.3 Astra、Codex 里的 GPT-6
 
 谁能开，按 2026-12-27 的 Speed 页与 Managing usage 页：
 
-- Pro 200：Ultrafast 只在 Codex 的 GPT-6.2 Sol 上可用；Pro 500：GPT-6.2 两款都可用。Ultrafast 先扣套餐内含，再用可用的 credits。
+- Pro 200：Ultrafast 只覆盖 GPT-6.2 Sol 这一个模型——在 ChatGPT 里要选 GPT-6.2 Sol Work（Older models），在 Codex 里同一个模型叫 GPT-6.2 Sol；Pro 500 才把 GPT-6.2 Astra 也包含进来（在可用的地方）。Ultrafast 先扣套餐内含，再用可用的 credits。
 - Enterprise、Edu：两款都可以，但要符合条件的协议（Enterprise 为 credits 或按美元用量，Edu 为 credits 计划），并且所有者另外打开这项权限。默认关闭，按用户的额度控制同样适用。
 - GPT-6 Astra 和 GPT-6.1 Sol 的 Ultrafast：Pro 500 和符合条件的 Enterprise、Edu。
 - 数据驻留：GPT-6.2 Astra、GPT-6.2 Sol 和 GPT-6 Astra 的 Ultrafast 只支持美国；GPT-6.1 Sol 还支持欧洲（EEA 和瑞士）。
@@ -139,7 +141,7 @@ CLI 用 `/ultrafast`，再输入一次回到 Standard，选择会被记住。
 - **Persistent mode**：GPT-6.3 Astra 的 Persistent mode 在某些任务上会明显多用 token，可能更快碰到用量限制；它在两次检查之间等待、界面显示 Resting 时，不消耗模型 token。见 [Codex Persistent mode 怎么用](../11-自动化与高级工作流/18-Codex-Persistent-mode怎么用-GPT-6.3-Astra开启无穷按钮-persistent与goal及Resting等待.md)。
 - **音频和视频**：GPT-6.3 Astra 的音频和视频按输入 token 计入。视频抽取的帧按图片输入计，处理的音频按每秒 20 个输入 token 计，没有单独的视频费用；页面没有给出抽帧频率，本文不推算一段视频具体会用多少 token。
 - **图片生成**：计入与本地消息、云端对话相同的额度，相对类似的无图回合平均约按 **3–5 倍**消耗（随画质／尺寸变）。
-- **Voice**：桌面端 Voice 在同一份额度里按每分钟 0.05 美元计；Business、Edu、Enterprise 的 credits 计费以及 Plus、Pro 使用额外 credits 时，每分钟 1.25 credits。
+- **Voice**：桌面端 Voice 的连接时长在同一份额度里按每分钟 0.05 美元计；Business、Edu、Enterprise 的 credits 计费以及 Plus、Pro 使用额外 credits 时，每分钟 1.25 credits。Pricing 还写：GPT-Live 负责实时对话，真正处理任务的模型另按其适用的 token 费率计费，Voice 与任务共用套餐额度。
 - 用 **API Key** 跑 Codex 时，按 **API 价**计费，**不适用** ChatGPT 套餐面板上的倍率。
 
 ### credits 单价与本地消息估算
@@ -176,7 +178,7 @@ GPT-6.3 Astra 的估算区间两端都是 GPT-6.2 Astra 的 3 倍。帮助中心
 
 ### Credits：内含用完之后的续航，不是另一套「周额度」
 
-依据个人计划 credits 说明（Help 12642688）与 Pricing：
+依据 Help 12642688《ChatGPT rate card for Plus, Pro, and Business》与 Pricing：
 
 - **先扣套餐内含**，撞限后才从 **credit 余额**继续（账号支持时）。
 - Plus／Pro 等可在撞限后或 **Settings → Usage**（Codex 应用里也可能写作 Usage & Billing）查看余额、**Add more**、以及可选的 **Automatic reload**。
@@ -187,15 +189,18 @@ GPT-6.3 Astra 的估算区间两端都是 GPT-6.2 Astra 的 3 倍。帮助中心
 - Free／Go：**部分**账号可能看到买 credits；看不到 Add credits 就表示当前账号还不可买。买 credits **不会**提高套餐内含上限。
 - 企业／Edu／Business：多为工作区级 credits 或合同内 USD 计费；成员找管理员，不要套用个人 Plus 的购买路径。
 
-![图二 Usage 页下方：Usage limit resets 与 Credit usage history（沿用原文截图；本例无 banked reset／无 credit 记录，仅为界面示意）](../图片素材/10-配置模型与权限安全/08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits/图二.png)
+![图二 Usage 页下方：Usage limit resets 与 Credit usage history（**历史截图**：沿用旧版本文的配图，不代表 2026-12-27 的当前界面；本例无 banked reset／无 credit 记录，仅为界面示意）](../图片素材/10-配置模型与权限安全/08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits/图二.png)
 
 **Credits 与重置别混**：
 
 | | Credits | 付费即时重置／banked reset |
 |---|---|---|
 | 作用 | 内含用完后按量续用 | 刷新适用的套餐额度窗口 |
+| 现在能不能买／留 | 账号有资格时可购买（Free／Go 等以页面为准） | 即时重置的购买已暂停；此前付费买过的即时重置会立即刷新其覆盖的额度，不能留到以后。banked reset 可留存到用掉或过期 |
 | 会不会改周重置日 | 一般不因买 credits 而改 | 付费即时重置／完整 banked 会影响周日程 |
 | 详解 | 本文 | [容量不足与额度重置](../15-故障排查与常见问题/01-Codex模型容量不足与额度重置排查.md) |
+
+2026-12-27 重读的 Help 20001516 写明：`Purchases of instant resets are paused.` 如果此前付费买过即时重置，它会立刻刷新覆盖的额度（即使当时还有剩余），不能保存到以后。上表把「即时重置」和可留存的 banked reset 分开写，不要按旧界面把即时重置当成还能随时购买。
 
 ## 两条规则分别判定
 
@@ -215,7 +220,7 @@ GPT-6.3 Astra 的估算区间两端都是 GPT-6.2 Astra 的 3 倍。帮助中心
 
 - **谁**：2026-11-23 至 2026-12-07 之间新建的 ChatGPT Business 工作区里的合资格 Standard 和 Premium 席位。
 - **给什么**：ChatGPT 和 Codex 的每周内含额度翻倍，持续到 2026-12-31。
-- **加席位**：在 2026-12-31 前加到这座新建工作区里的合资格席位也在活动内。
+- **加席位**：在 2026-12-31（含当天）加到这座新建工作区里的合资格席位也在活动内。
 - **不变**：Standard 的 5 小时限制仍然适用；Premium 本来就只有每周限制。
 - **不在内**：已有和重新激活的工作区，在加席位或续费时保持原来的每周额度，不因这次活动翻倍。
 - **个人套餐**：Plus、Pro 不在这条 Business 规则里。
@@ -235,9 +240,9 @@ Pricing 页也写：「On ChatGPT Business, Fast uses the Standard rate through 
 - **谁**：Business 的 Standard 和 Premium 席位；**新、已有和重新激活**的工作区都适用，没有新建日期或席位加购的限制。
 - **什么条件**：用 **Fast**，而且是在**支持 Fast 的模型**上。
 - **怎么计**：套餐内含额度或工作区 credits 都按 Standard 速度的费率计；用掉的额度照常计入，**不是免费**。
-- **不包含**：**Ultrafast** 不在这次按 Standard 费率计的规则里，仍按上一节 Ultrafast 的常规倍率；也不代表所有模型、所有速度都适用。
+- **不包含**：**Ultrafast** 不在这次按 Standard 费率计的规则里；活动只讲 Fast，不代表 Business 席位能开 Ultrafast——能否使用要按账号资格另核（上一节的 Ultrafast 名单没有把 Business 列进去），也不代表所有模型都支持 Fast。
 - **到什么时候**：2026-12-31；之后回到「常规速度倍率与消耗」里的 Fast 倍率。
-- **组合对话里**：默认的 GPT-6.2 Sol 跑 Standard 速度；要用 Fast，在模型选择器里选 GPT-6.2 Sol Work 或 GPT-6.3 Astra（如果可用），再点灯泡。
+- **组合对话里**：默认的 GPT-6.2 Sol 跑 Standard 速度；要用 Fast，在模型选择器里选 GPT-6.2 Sol Work 或 GPT-6.3 Astra（如果可用），再点闪电图标（lightning bolt）。
 
 ### 两条规则对照
 
@@ -246,10 +251,10 @@ Pricing 页也写：「On ChatGPT Business, Fast uses the Standard rate through 
 | 判定什么 | 工作区是不是在 2026-11-23 至 12-07 新建 | 是不是 Business 的 Standard／Premium 席位，在支持的模型上用 Fast |
 | 已有、重新激活的工作区 | 不适用 | 适用 |
 | 给什么 | ChatGPT 和 Codex 的每周内含额度翻倍 | Fast 的消耗按 Standard 速度费率计（含套餐内含或工作区 credits） |
-| 到何时 | 2026-12-31 | 2026-12-31 |
-| 容易误读 | Standard 的 5 小时限制仍在；12-31 前加进这座新建工作区的合资格席位也算 | 不是 Ultrafast，也不是免费 |
+| 到何时 | 2026-12-31（含当天） | 2026-12-31（含当天） |
+| 容易误读 | Standard 的 5 小时限制仍在；截至 12-31（含当天）加进这座新建工作区的合资格席位也算 | 不是 Ultrafast，也不是免费 |
 
-两条规则互不替代：一个符合规则二的工作区，不一定有规则一的双倍每周内含；一个有规则一的工作区，用 Ultrafast 时也不按 Standard 费率计。
+两条规则互不替代：一个符合规则二的工作区，不一定有规则一的双倍每周内含。两条规则都没有把 Ultrafast 纳入活动；规则二只讲 Fast，不能据此推断 Business 席位能开 Ultrafast，能否使用要按账号资格另核。
 
 ## 日期边界例子
 
@@ -262,16 +267,16 @@ Pricing 页也写：「On ChatGPT Business, Fast uses the Standard rate through 
 | 2026-12-08 新建 Business | 否，不在新建窗口内 | 是，至 2026-12-31 |
 | 2026-11-22 新建 Business | 否，不在新建窗口内 | 是，至 2026-12-31 |
 | 已有或重新激活的 Business，续费或加席位 | 否，保持原来的每周额度 | 是，至 2026-12-31 |
-| 2026-11-25 新建的工作区，2026-12-20 加一个合资格席位 | 是，席位在 12-31 前加到这座新建工作区 | 是 |
+| 2026-11-25 新建的工作区，2026-12-20 加一个合资格席位 | 是，截至 12-31（含当天）加到这座新建工作区的合资格席位也在内 | 是 |
 | 同一工作区在 2027-01-01 之后 | 否，按常规 | 否，恢复常规 Fast 倍率 |
-| Business 席位开 Ultrafast | 规则一不改变 Ultrafast 的倍率 | 不适用，规则二只说 Fast |
+| Business 席位若获资格可用 Ultrafast（须另核） | 规则一未包含 Ultrafast，不改变其倍率 | 不适用，规则二只说 Fast |
 | Plus 或 Pro 个人套餐 | 不适用 | 不适用 |
 
 几个容易对错号的点：
 
 - **先看工作区是哪天建的，再看席位类型，最后才看速度档**。三条分别对应规则一、席位有没有 5 小时限制、规则二。
 - **「已有工作区续费加席不翻倍」只看规则一**。同一次续费，规则二的 Fast 按 Standard 费率仍适用于新、已有和重新激活的工作区。
-- **「12-31 前加席位也算」有前提**：是加到 2026-11-23 至 12-07 新建的那座工作区里，并且是合资格的席位。
+- **「截至 12-31（含当天）加席位也算」有前提**：是加到 2026-11-23 至 12-07 新建的那座工作区里，并且是合资格的席位。
 - 官方页面没有给出活动的具体起止时刻（分钟／秒），不要按自己所在时区的零点自行外推。
 
 ## 活动结束后的核对
@@ -294,15 +299,15 @@ Pricing 页也写：「On ChatGPT Business, Fast uses the Standard rate through 
 
 ### 哪些是本文核过的，哪些没有
 
-- **2026-12-27 已核对**：Business 两条规则的日期与覆盖范围（帮助中心两页）；Pricing 的 Fast／Ultrafast 倍率表、credits 单价表、本地消息估算表、Voice 与图片生成的计法；Speed 页的 Fast／Ultrafast 可用模型、速度和数据驻留；Managing usage 页的 5 小时与每周两档、滚动窗口起点和共享池说明。
-- **保留的历史记录**：两张界面截图与图注来自旧文；2026-11-24 与 2026-12-12 的核对结论保留并标明日期，其中「11-30」的活动窗口已在本页更正；旧版引用的 chatgpt.com/business 首页 “Nov 30” 文案不再作为依据。
+- **2026-12-27 已核对**：Business 两条规则的日期与覆盖范围（帮助中心两页，含 12-31 当天加席）；Pricing 的 Fast／Ultrafast 倍率表、credits 单价表、本地消息估算表、Voice 连接时长与模型任务分别计费、图片生成的计法；Speed 页的 Fast／Ultrafast 可用模型、速度和数据驻留；Help 12642688 的当前标题是《ChatGPT rate card for Plus, Pro, and Business》；Managing usage 页的 5 小时与每周两档、滚动窗口起点、共享池说明，以及即时重置购买已暂停、此前付费即时重置立即生效且不能留存。
+- **保留的历史记录**：两张界面截图与图注来自旧文（已标为历史截图，不代表 2026-12-27 当前界面）；2026-11-24 与 2026-12-12 的核对结论保留并标明日期，其中「11-30」的活动窗口已在本页更正；2026-11-24 的 0.169.1／0.172.0 `--help` 记录一并恢复；旧版引用的 chatgpt.com/business 首页 “Nov 30” 文案不再作为依据。
 - **没有做**：没有登录任何账号、没有打开 Usage 面板、没有兑换或消费 credits、没有做真实扣费实验、没有新增截图。本文不推断「你个人会扣多少」，以你自己的 Settings → Usage 与管理员说明为准。
 
 ## 相关阅读
 
 - [ChatGPT 与 Codex 共用额度已落地：按 Settings → Usage 查看，Instant 文本不计入](./20-Codex和ChatGPT用量合并-12月起共用额度按token计算.md)
 - [Codex 模型容量不足（at capacity）与额度重置排查](../15-故障排查与常见问题/01-Codex模型容量不足与额度重置排查.md)
-- [Codex 额度重置怎么用：banked reset 在哪看、怎么兑换，80% 门槛和下次刷新时间为什么会变](./32-Codex额度重置怎么用-banked-reset在哪看怎么兑换与刷新时间变化.md)
+- [Codex 额度重置怎么用：banked reset 到期前 48 小时的兑换门槛与刷新时间](./32-Codex额度重置怎么用-banked-reset在哪看怎么兑换与刷新时间变化.md)（普通时期手动兑换要至少一项覆盖额度剩余严格低于 80%，到期前最后 48 小时放宽为至少一项严格低于 100%）
 - [Codex 用 GPT-6.2 Astra 和 Sol：怎么选、怎么切换，GPT-6.3 Astra 推出后怎么分工，Ultrafast 与额度怎么算](./29-Codex使用GPT-6.2-Astra与Sol-怎么选-切换方法-Ultrafast与额度.md)
 - [Codex 用 GPT-6.3 Astra：在模型选择器或 /model 里切换，CLI 0.177.3 起成为内置默认模型](./36-Codex用GPT-6.3-Astra-切换方法-CLI-0.177.3默认模型-3倍用量与音频视频理解.md)
 - [Codex 模型怎么选：GPT-6.2 Sol 起步、复杂项目试 GPT-6.3 Astra](./01-Codex模型怎么选-推理强度Low-Medium-High有什么区别.md)
@@ -313,12 +318,12 @@ Pricing 页也写：「On ChatGPT Business, Fast uses the Standard rate through 
 
 - [Using Codex with your ChatGPT plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan-usage-limits-and-troubleshooting)
 - [Managing usage with GPT-6 Astra in ChatGPT and Codex](https://help.openai.com/en/articles/20001516-managing-usage-with-gpt-6-astra-in-work-and-codex)
-- [Using Credits for Flexible Usage in ChatGPT (Personal plans)](https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans)
+- [ChatGPT rate card for Plus, Pro, and Business](https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans)
 - [Speed（Fast／Ultrafast）](https://learn.chatgpt.com/docs/agent-configuration/speed)
 - [Pricing（估算区间、倍率表、credits 单价、音频和视频的 token 计法）](https://learn.chatgpt.com/docs/pricing)
 - [Long-running work（Persistent mode 的 token 消耗）](https://learn.chatgpt.com/docs/long-running-work)
 - [Introducing GPT-6.3 Astra（Plus、Pro、Business 用量提高 3 倍）](https://openai.com/index/introducing-gpt-6-3-astra)
 - [ChatGPT Business models and limits](https://help.openai.com/en/articles/12003714-chatgpt-business-models-and-limits)（2026-12-27 重读：新建工作区窗口 2026-11-23 至 12-07，双倍每周内含至 12-31；Fast 按 Standard 费率至 12-31）
-- [Sign up for ChatGPT Business](https://help.openai.com/en/articles/8980713-sign-up-for-chatgpt-business)（2026-12-27 重读：12-31 前加到新建工作区的合资格席位；Fast 规则覆盖新、已有和重新激活的工作区）
+- [Sign up for ChatGPT Business](https://help.openai.com/en/articles/8980713-sign-up-for-chatgpt-business)（2026-12-27 重读：截至 12-31（含当天）加到新建工作区的合资格席位；Fast 规则覆盖新、已有和重新激活的工作区）
 - [Codex 模型怎么选](./01-Codex模型怎么选-推理强度Low-Medium-High有什么区别.md)
 - [Codex 用 GPT-6.2 Astra 和 Sol](./29-Codex使用GPT-6.2-Astra与Sol-怎么选-切换方法-Ultrafast与额度.md)

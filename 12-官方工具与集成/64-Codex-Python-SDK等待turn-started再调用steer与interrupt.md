@@ -2,8 +2,8 @@
 id: codex-python-sdk-turn-control
 title: "Codex Python SDK 什么时候调用 steer 和 interrupt：等到 turn/started 再控制当前轮次"
 seo_title: "Codex Python SDK 的 steer 与 interrupt：等 turn/started 再控制轮次"
-description: "openai/codex 主分支 PR #70998 只改 Python SDK 的同步、异步示例和集成测试：在事件流里等到 turn/started 才调用 steer() 或 interrupt()，从 item/completed 的 agentMessage 取回复，核对 steer 后是 completed、interrupt 后是 interrupted、后续轮次是 completed。没有新增 API，未用 sleep；截至 2026-12-27 尚未发布。"
-lede: "turn() 返回 handle 不等于服务端已把这一轮激活。示例改成在事件流里等到 turn/started 再 steer 或 interrupt，最后看 turn/completed 的终态。"
+description: "openai/codex 主分支 PR #70998 只改 Python SDK 的同步、异步示例和集成测试：在事件流里等到 turn/started 才调用 steer() 或 interrupt()，从 item/completed 的 agentMessage 取预览。示例只检查调用结果与终态值不为 None 并打印终态，failed 也能通过这道守卫；真正断言 steer 后 completed、interrupt 后 interrupted、随后独立一轮 completed 的是集成测试和输出断言。没有新增 API，未用 sleep；截至 2026-12-27 尚未进入稳定发行版。"
+lede: "turn() 返回 handle 不等于服务端已把这一轮激活。示例改成在事件流里等到 turn/started 再 steer 或 interrupt，打印 turn/completed 的终态；终态断言放在测试里。"
 url: /guides/codex-python-sdk-turn-control
 status: published
 section: guides
@@ -29,9 +29,9 @@ faq:
   - q: steer()、interrupt() 是这次新加的 API 吗？
     a: 不是。PR #70998 只改了 sdk/python/examples/14_turn_controls 下的 sync.py、async.py 和集成测试；TurnHandle、AsyncTurnHandle 上的 steer()、interrupt()、stream()、run() 在 api.py 里本来就有。
   - q: steer 之后那一轮最后是什么状态？interrupt 呢？
-    a: 示例和集成测试要求 steer 的一轮以 completed 结束、被 interrupt 的一轮以 interrupted 结束，随后新开的一轮要以 completed 结束。interrupt() 只是发出中断请求，终态看 turn/completed 里的 status。
+    a: 示例只检查 steer_result／interrupt_result 与终态值不是 None，然后把终态打印出来，并不校验终态必须是 completed 或 interrupted；如果 turn/completed 的 status 是 failed，两个值仍不是 None，示例守卫照样放行。做断言的是集成测试和示例输出断言：steer 的一轮 completed、被 interrupt 的一轮 interrupted、被打断后新开的独立一轮 completed。interrupt() 只是发出中断请求，终态看 turn/completed 里的 status。
   - q: 没收到 turn/started 或 turn/completed 会怎样？
-    a: 示例在循环结束后检查 steer_result 与状态值，任一为 None 就抛 RuntimeError("expected turn/started and turn/completed")。stream() 自己只在收到对应 turn/completed 后结束，所以循环正常退出却缺状态，就说明事件序列不完整。
+    a: 示例在循环结束后只检查 steer_result 与终态值是否为 None，任一为 None 才抛 RuntimeError("expected turn/started and turn/completed")。缺 turn/started 但收到了 turn/completed 时，状态有值而调用结果为 None，会触发这道守卫。对真实的 TurnHandle.stream()，循环只在收到匹配的 turn/completed 后正常退出；缺 turn/completed 时它可能继续等待，或在传输关闭时抛出 TransportClosedError 等传输错误，不保证会走到示例的 RuntimeError。
   - q: 被打断后还能继续这个 thread 吗？
     a: 集成测试紧接着用同一个 thread 调 thread.turn("Say 'ok' only.").run()，并断言后续轮次为 completed。steer 和 interrupt 控制的是当前轮次；下一轮要拿新的 turn handle 和新的 stream。
 ---
@@ -69,7 +69,7 @@ for event in steer_turn.stream():
 | 等激活后 interrupt | `event.method == "turn/started"` 时 `turn.interrupt()` | 同一条件里 `await turn.interrupt()` |
 | 读终态 | `event.method == "turn/completed"` 时读 `event.payload.turn.status.value` | 同左 |
 
-`stream()` 只转发路由到这个 turn id 的通知，收到对应的 `turn/completed` 后结束。两段示例都在循环结束后检查 `steer_result is None or steer_completed_status is None`，缺一个就抛 `RuntimeError("expected turn/started and turn/completed")`——这是给「事件没按预期来」留的显式失败，而不是继续去读一个不存在的结果。
+`stream()` 只转发路由到这个 turn id 的通知，收到对应的 `turn/completed` 后结束。两段示例都在循环结束后检查 `steer_result is None or steer_completed_status is None`，缺一个就抛 `RuntimeError("expected turn/started and turn/completed")`。这道守卫只检查「有没有拿到调用结果和终态字符串」，不校验终态值：哪怕 `turn/completed` 的 status 是 `failed`，只要两个值都不是 None，示例也会照常往下走并打印。
 
 ## 从 item/completed 取回复
 
@@ -82,18 +82,18 @@ elif event.method == "item/completed":
         steer_preview = item.root.text
 ```
 
-- 先拿 `getattr(event.payload, "item", None)`：不是每一种 `item/completed` 都带 `item`；
-- 再确认它是 `ThreadItem` 且 `root.type == "agentMessage"`，才读 `root.text`。
+- 生成的 Schema 里 `ItemCompletedNotification` 的 `item: ThreadItem` 是必填字段（`generated/v2_all.py`）；示例里的 `getattr(event.payload, "item", None)` 是防御性写法，不是因为有哪一种 `item/completed` 不带 `item`；
+- 再用 `isinstance(item, ThreadItem)` 与 `root.type == "agentMessage"` 收窄类型，才读 `root.text`。示例顶部的 `from openai_codex.types import ThreadItem` 就是给这个判断用的。
 
-interrupt 那一段收集的是 `item/agentMessage/delta` 的 `payload.delta`，拼成一份预览（`interrupt_preview`），同时仍然等 `turn/completed` 给终态。增量只是预览，不要把它当成最终回复。
+`steer_preview` 只是循环里最后一条 `agentMessage` 的文本，用给显示预览，不保证是最终回复。interrupt 那一段收集的是 `item/agentMessage/delta` 的 `payload.delta`，拼成一份预览（`interrupt_preview`），同时仍然等 `turn/completed` 给终态。增量同样只是预览，不要把它当成最终回复。
 
 ## interrupt 后查终态
 
-示例和集成测试对三个终态都有断言：
+三个终态的断言来自集成测试，不是示例里的 None 守卫：
 
-- steer 的那一轮：`steer.final.status: completed`；
-- interrupt 的那一轮：`interrupt.final.status: interrupted`；
-- 被打断之后再开的新一轮：`follow_up` 的 `status` 是 `completed`。
+- steer 的那一轮：`test_real_examples_run_and_assert` 检查示例输出的 `steer.final.status: completed`；
+- interrupt 的那一轮：同一测试检查示例输出的 `interrupt.final.status: interrupted`；
+- 被打断之后再开的新一轮：`test_real_turn_interrupt_smoke` 断言 `interrupted_turn` 为 `interrupted`、`follow_up` 为 `completed`。
 
 集成测试把「收到 turn/started 就打断，再开下一轮」写在同一段代码里：
 
@@ -112,20 +112,23 @@ follow_up = thread.turn("Say 'ok' only.").run()
 
 ## 缺事件与后续轮次
 
-- **没等到 `turn/started`**：`steer_result` 一直是 `None`，示例在循环结束后抛 `RuntimeError`；不调用 steer，也不靠 sleep 补。
-- **没收到 `turn/completed`**：状态值为 `None`，同样抛错。`stream()` 只在收到对应 `turn/completed` 时结束，所以循环自然退出却缺状态，就说明事件序列不完整。
+- **没等到 `turn/started`，但收到了 `turn/completed`**：状态能填上，`steer_result`／`interrupt_result` 仍是 `None`，示例在循环结束后抛 `RuntimeError`；不调用 steer，也不靠 sleep 补。
+- **没收到 `turn/completed`**：真实的 `stream()` 只在收到匹配的 `turn/completed` 后正常结束（`api.py` 的 `stream()`），所以它可能一直等待；传输关闭或订阅关闭时会抛出 `TransportClosedError` 一类的传输错误。不能保证会出现示例的 `RuntimeError`——示例的守卫只有在循环退出后才会执行。
 - **后续轮次**：`steer`、`interrupt` 控制的都是**当前**这一轮；下一轮要用新的 `thread.turn(...)` 拿到的新句柄和新事件流。上一轮 `interrupted` 不代表下一轮也会被打断，测试要求下一轮自己是 `completed`。
 
-离线模拟：我用假的同步事件流（`turn/started` → delta → `item/completed` → `turn/completed`）与异步事件流分别跑了和示例相同的判断，并模拟了缺 `turn/started`、缺 `turn/completed` 两种异常：
+离线模拟：我用假的同步事件流（`turn/started` → delta → `item/completed` → `turn/completed`）与异步事件流分别跑了和示例相同的判断，并覆盖了 `failed` 终态、缺 `turn/started`、缺 `turn/completed`（传输关闭与继续等待两种走向）：
 
 ```text
 sync steer: status completed preview '1-10' PASS
+sync steer with failed status: passes None-only guard PASS (test assertion would fail)
 sync interrupt: status interrupted deltas '1, 2, 3, 4' PASS
 sync follow-up: status completed PASS
-missing turn/started -> expected turn/started and turn/completed PASS
-missing turn/completed -> expected turn/started and turn/completed PASS
+missing turn/started (completion present) -> expected turn/started and turn/completed PASS
+missing turn/completed + closed transport -> TransportClosedError PASS
+missing turn/completed + open subscription -> still waiting, guard not reached PASS
 control after turn/started only: ['turn/started', 'steer()', 'item/agentMessage/delta'] PASS
 async steer: status completed preview '1-10' PASS
+async steer with failed status: passes None-only guard PASS
 all simulation assertions passed
 ```
 
