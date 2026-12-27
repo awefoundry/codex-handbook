@@ -23,4 +23,4 @@
 
 ## 待上线文章
 
-- [Codex CLI 侧栏文件怎么在系统里打开：0.179 在 macOS 与 Linux 支持 Open / Reveal，WSL 不适用](./06-Codex-CLI侧栏文件打开与系统定位速查.md)（macOS 仅确认 0.179.0 二进制；Linux/WSL 行为按上游实现核对）
+- [Codex CLI 侧栏按 f 定位什么：文件预览与当前文件夹的区别](./06-Codex-CLI侧栏文件打开与系统定位速查.md)（2026-12-27 补主分支 PR #70989 的文件夹动作（已见于 0.181.0-alpha.25 预发布，0.180.0 稳定版没有）：页脚与 f，macOS 在 Finder 显示选中子项或空目录自身、不承诺进入目录，Windows／Linux 才是打开目录；列表键优先、目录被替换会失效。目录内一般增删改通常不改变目录身份，但 macOS 当前选中子项若在交接给 Finder 前消失，动作仍可能失败。另厘清 0.179.0 的 macOS Reveal 走 NSWorkspace，`/usr/bin/open -R` 是 0.180.0 的改动；WSL／远程边界与只对 Linux 生效的两个 display 判空均保留。`tested_cli_version: 0.179.0` 是文件动作的旧记录，不是目录实测；未在真实 TUI 实测，没有新增截图）

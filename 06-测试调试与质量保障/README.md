@@ -19,3 +19,7 @@
 - [Codex 自动排查性能回归：拆解 OpenAI 的 Performance Factory，把排查流程写成 Skill、告警自动开任务、部署后再复核](./03-Codex自动排查性能回归-拆解OpenAI-Performance-Factory.md)
 - [Codex Security 接入 GitLab CI/CD：先跑只扫描的流水线，再按扫描档位、门禁和自动修复合并请求来配置](./04-Codex-Security接入GitLab-CI-先跑只扫描流水线再配扫描档位门禁与修复合并请求.md)
 - [Codex 排查线上告警：照 OpenAI 生产监控做法给只读权限、带证据提根因假设、提有界修复并人工批准后验证恢复](./05-Codex排查线上告警-只读取证-根因假设-有界修复与恢复验证.md)
+
+## 待上线文章
+
+- [用 Codex 和 git bisect 定位回归：在独立工作树找出第一个出错的提交](./07-用Codex和git-bisect在独立工作树定位回归提交.md)（2026-12-27 在 macOS 的 git 2.39.5 上用离线小仓按修订步骤重跑：判定器写到检出目录外并直接读源码 `compile()`／`exec()`；先保存判定器再复验，端点只接受 good=0、bad=1，缺脚本退出 2、125、126/127/128 等一律停止。实测 125 跳过缺模块、126/127 初始中止与中间返回 127 的误判、GGGGBBBBB 单调例只报 c4、非单调 GGGBGGGBB 整段漏 c3 而分区间找到 c3/c7、父子复验、手动二分、log／replay、reset 与 worktree 清理。没有用真实 Codex 会话或真实项目，没有新增截图）
