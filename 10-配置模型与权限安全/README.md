@@ -20,7 +20,7 @@
 - [Codex config.toml 配置指南：配置层级、-c 临时覆盖、Profile 文件和生效检查](./04-Codex-config.toml深入配置-字段覆盖关系与排查方法.md)
 - [Codex 沙箱与主机权限风险：git show 白名单逃逸复盘，和现在怎么用权限、Rules、Hooks 防](./05-Codex沙箱与主机权限风险.md)
 - [Codex AGENTS.md 怎么写：项目规则继承、验收标准，以及和 Memories、Skills 怎么分工](./07-AGENTS.md怎么写-项目规则继承关系与验收标准.md)
-- [Codex 用量额度怎么看：5 小时与每周限制、Fast 倍率与 credits](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)（2026-12-12 按 Pricing 页补上 GPT-6.3 Astra 的 5 小时消息估算、Fast 2 倍倍率、credits 单价和音频视频的 token 计法。没有配图）
+- [Codex 用量额度怎么看：区分 5 小时与每周限制、Fast 倍率和 Business 席位规则](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)（2026-12-27 按帮助中心与 Pricing 更正，保留原网址、id、SEO title 与发布日期：新建 Business 工作区双倍每周内含的窗口是 2026-11-23 至 12-07，不是 11-30；合资格 Standard／Premium 席位与 12-31 前加到该新建工作区的合资格席位适用至 12-31，Standard 的 5 小时限制仍在；另列 Fast 按 Standard 费率计至 12-31，覆盖新、已有和重新激活的工作区，不是 Ultrafast 也不是免费。仅核官方页面，未登录、未消费、未查看 Usage 面板，没有新增截图）
 - [Codex Windows 沙箱启动失败怎么查：验证 MXC、读懂退出码，区分旧版设置错误](./09-Codex-Windows沙箱-启用MXC与elevated-unelevated回退.md)（2026-12-25 按 Windows sandbox 文档、rust-v0.180.0 的 mxc-sandbox README 与上游 issue #70459/#70607 补启动失败诊断；本机只在 macOS 核对了 0.179.0 的 `codex sandbox --help`，没有 Windows 实机）
 - [Codex Daybreak Blue 怎么用：申请 Trusted Access、App 开关与 CLI 排障](./10-Codex-Daybreak-Blue申请开启与排障.md)（2026-12-23 按 Help Center overview 现行条款复核个人/API 授权边界、Blue/Red 模型表、Responses API 默认计划与 App 开关计划；CLI 专项页、管理员菜单与生效时长未重新实测）
 - [Codex 自定义模型提供商：在终端里添加供应商，登录时用设备码对接网关](./11-Codex自定义模型提供商-model_providers与openai_base_url.md)

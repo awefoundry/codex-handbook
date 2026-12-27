@@ -1,9 +1,9 @@
 ---
 id: codex-cli-sidebar-open-reveal-files
-title: "Codex CLI 侧栏文件怎么在系统里打开：0.179 在 macOS 与 Linux 支持 Open / Reveal，WSL 不适用"
 seo_title: "Codex CLI 侧栏文件 Open / Reveal 速查：macOS、Linux 与 WSL 边界"
-description: "Codex CLI 0.179.0 的 TUI 侧栏可在 macOS 和 Linux 桌面环境中打开本地文件或在文件管理器中定位：o 打开、f 定位。Linux 通过 XDG desktop portal，WSL 与无显示环境不启用。"
-lede: "0.179.0 里，TUI 侧栏的本地文件可以直接交给系统打开或定位。macOS 和 Linux 都支持，但 Linux 依赖桌面环境，WSL 不在适用范围。"
+title: "Codex CLI 侧栏按 f 定位什么：文件预览与当前文件夹的区别"
+description: "0.179.0 在 macOS 与 Linux 桌面给侧栏文件预览加了 o 打开、f 定位。主分支 PR #70989 又把 f 用于文件夹列表：页脚可打开当前文件夹，空目录也可以。本文区分文件与目录两种动作，说明列表键优先、目录被替换会失效，以及 WSL 与无 display 环境仍不适用。"
+lede: "侧栏显示文件预览时，f 定位的是这个文件；显示文件夹列表时，主干的 f 打开的是当前文件夹。两种动作的版本和适用环境不同。"
 url: /guides/codex-cli-sidebar-open-reveal-files
 status: published
 section: guides
@@ -17,92 +17,101 @@ order: 6
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-12-18
-date_modified: 2026-12-18
-verified_on: 2026-12-18
+date_modified: 2026-12-27
+verified_on: 2026-12-27
 tested_cli_version: 0.179.0
 official_ref: https://github.com/openai/codex/releases/tag/rust-v0.179.0
-keywords: [Codex CLI 侧栏, Codex Open 文件, Reveal Finder, XDG desktop portal, WSL]
+keywords: [Codex CLI 侧栏, Codex Open 文件, Reveal Finder, XDG desktop portal, WSL, list.reveal_in_file_manager, 空文件夹]
 related: [codex-cli-tui-customization, codex-cli-commands-cheatsheet, codex-terminal-workspace-side-chat]
 howto: true
 faq:
-  - q: 0.179.0 在 WSL 里能用 o 和 f 打开侧栏文件吗？
-    a: Linux 实现 PR #68294 明确写了该动作在 WSL 和没有 display 的会话中禁用，因此不要把普通 Linux 桌面行为套到 WSL。
-  - q: macOS 上 o 和 f 分别做什么？
-    a: PR #68082 说明，o 打开支持的文件，f 在 Finder 中显示该文件；可识别的图片会交给 Preview 打开。
+  - q: 0.179.0 里按 f 能打开当前文件夹吗？
+    a: 不能。0.179.0 的 f 只用于侧栏里的文件预览，在 Finder 或 Linux 文件管理器里定位那个文件。文件夹列表的 Reveal 来自 2026-12-27 合并的主干 PR #70989，0.180.0 的 Release 说明里没有它。
+  - q: 空文件夹能打开吗？
+    a: 主分支 #70989 的测试和 PR 描述写明：即使目录是空的，页脚按钮和 f 仍然可以把当前文件夹交给系统文件管理器。0.179.0 没有这个目录动作。
+  - q: f 已经配给了别的动作会怎样？
+    a: 已有的 list 绑定优先。比如你把 tui.keymap.list.move_down 设成了 f，新的 reveal_in_file_manager 默认绑定会被清空，不会覆盖你的设置；也可以显式把 tui.keymap.list.reveal_in_file_manager 设成别的键。
+  - q: 目录被替换后为什么按了没反应？
+    a: 上游会在交给桌面之前复核目录身份。目录内的文件增删改不影响；目录本身被替换（例如删掉再重建）会让动作失效，需要重新打开该目录。
+  - q: 0.179.0 在 WSL 里能用 o 和 f 吗？
+    a: 不能。Linux 实现 PR #68294 明确写了这些动作在 WSL 和没有 display 的会话中禁用。主干的目录 Reveal 走同一个本地桌面判断，所以也不要把普通 Linux 桌面的行为套到 WSL。
 ---
 
-# Codex CLI 侧栏文件怎么在系统里打开：0.179 在 macOS 与 Linux 支持 Open / Reveal，WSL 不适用
+# Codex CLI 侧栏按 f 定位什么：文件预览与当前文件夹的区别
 
-Codex CLI 0.179.0 给 TUI 侧栏加了两个本地文件动作：直接打开文件，或在系统文件管理器中定位它。macOS 和 Linux 的入口一致，但底层实现和适用环境不同。
+> 版本边界与历史记录：旧文在 2026-12-18 用 macOS Apple Silicon 的 OpenAI GitHub Release 官方二进制确认过 `codex-cli 0.179.0`，那是文件动作时期的记录。0.179.0 的 Release 写明「Open files and reveal them in your desktop file manager from the TUI sidebar on macOS and Linux」（#68082、#68294），这是**文件预览**的 Open／Reveal。**当前文件夹**的 Reveal 来自主分支 PR [#70989](https://github.com/openai/codex/pull/70989)（2026-12-27 00:13 UTC 合并，merge commit `ce6d538`），0.180.0 的 Release 说明里没有它。本文核对 0.179.0 Release、#68082／#68294／#70989 的说明与 diff，以及合并提交上的相关源码和测试；**没有在真实 TUI 里按过这些键**。frontmatter 的 `tested_cli_version: 0.179.0` 是旧文对文件动作的核对记录，不是目录动作的实测。
 
-> 核对范围：2026-12-18 用 OpenAI GitHub Release 的 macOS Apple Silicon 官方二进制确认 `codex-cli 0.179.0`。本文同时核对稳定版 Release、macOS PR [#68082](https://github.com/openai/codex/pull/68082) 与 Linux PR [#68294](https://github.com/openai/codex/pull/68294)。没有在 Linux 或 WSL 本地实测，也没有为本文制造界面截图。
+## 侧栏显示模式
 
-## 一张表先记住
+Codex CLI 的侧栏一次只显示一种内容，`f` 的含义跟着变：
 
-| 环境 | `o` | `f` | 备注 |
-| --- | --- | --- | --- |
-| macOS 本地 TUI | 用系统应用打开支持的文件 | 在 Finder 中显示文件 | 图片可交给 Preview |
-| Linux 桌面 TUI | 选择应用打开文件 | 在文件管理器中显示文件 | 使用 XDG desktop portal |
-| WSL | 不适用 | 不适用 | 上游明确禁用 |
-| Linux 无图形显示会话 | 不适用 | 不适用 | 没有 display 时禁用 |
+| 侧栏显示 | 按 `f` 做什么 | 从哪来 |
+| --- | --- | --- |
+| 单个文件的预览 | 在系统文件管理器里定位这个文件 | 0.179.0（macOS、Linux 桌面） |
+| 当前文件夹的列表 | 在系统文件管理器里打开这个文件夹，空目录也可以 | 主分支 PR #70989，尚未发布 |
 
-0.179.0 Release 已把 macOS 与 Linux 两项列为稳定版新功能。
+所以「侧栏按 f 是定位文件还是定位文件夹」的答案是：**看侧栏现在显示的是文件还是目录**。
 
-## macOS：o 打开，f 在 Finder 定位
+## 已发布文件动作
 
-PR #68082 的行为很直接：在本地 macOS 会话里，侧栏选中符合条件的文件后：
+0.179.0 Release 的 New Features 里把 macOS 和 Linux 两项列为稳定版功能：
 
-- 按 `o`：交给系统打开；
-- 按 `f`：在 Finder 中显示；
-- 可识别图片用 Preview 打开。
+- **macOS**（[PR #68082](https://github.com/openai/codex/pull/68082)）：侧栏选中符合条件的本地文件后，`o` 用系统应用打开，`f` 在 Finder 中显示该文件（实现走 `/usr/bin/open -R`）；可识别的图片交给 Preview。
+- **Linux 桌面**（[PR #68294](https://github.com/openai/codex/pull/68294)）：`o` 通过 XDG desktop portal 选择应用打开文件，`f` 通过 portal 在文件管理器里显示文件。
 
-这类动作只针对经过检查的本地普通文件。上游实现会在真正执行动作前重新核对文件身份；如果预览后文件已经被替换，会要求重新打开预览，而不是继续对旧身份执行。
+这类动作只针对经过检查的本地普通文件。上游会在真正执行前重新核对文件身份：如果预览后文件已经被替换，会要求重新打开预览。Linux 版本还处理了等待 portal 响应期间文件被替换、符号链接换目标、父目录被移动等情况，避免「预览的是 A，最终打开的却变成 B」。
 
-## Linux：通过 XDG desktop portal
+也别把「能交给系统打开」当成安全判断：文件能被打开，不代表内容可信；来自下载目录、未知仓库或外部工具的文件仍要按来源判断。
 
-PR #68294 把同样的键位带到 Linux 桌面：
+| 环境 | `o` | `f`（文件预览） |
+| --- | --- | --- |
+| macOS 本地 TUI | 用系统应用打开支持的文件 | 在 Finder 中显示文件 |
+| Linux 桌面 TUI | 选择应用打开文件 | 在文件管理器中显示文件 |
+| WSL | 不适用 | 不适用 |
+| Linux 无图形显示会话 | 不适用 | 不适用 |
 
-- `o` 通过桌面 portal 选择应用打开文件；
-- `f` 通过 portal 在文件管理器中显示文件。
+## 主干目录页脚
 
-Linux 版本特别处理了文件在等待 portal 响应期间被替换、符号链接换目标、父目录移动等情况。目的不是增加权限，而是避免“预览的是 A，最终打开的却变成 B”。
+PR [#70989](https://github.com/openai/codex/pull/70989)（Reveal the current TUI sidebar folder in the system file manager）把入口扩展到了文件夹列表：
 
-## WSL 和无桌面环境为什么不适用
+- 侧栏显示文件夹列表时，**页脚**出现定位当前文件夹的按钮，默认键是 `f`；按 `f` 或点页脚按钮，把侧栏正在列出的这个文件夹交给系统文件管理器。
+- **空文件夹也可以**：即使列表里没有任何条目，页脚按钮和 `f` 仍然能把当前文件夹显示出来。
+- 页脚文案按平台不同，来自该 PR 的快照测试：macOS 是 `f show in Finder`，Windows 是 `f open in Explorer`，Linux 是 `f open in file manager`。
+- 文件预览与目录列表互斥：同一时刻侧栏只显示一种，所以同一个 `f` 不会在同一次操作里既定位文件又打开目录。
 
-上游 Linux PR 明确写明：这些动作在 WSL 和没有 display 的 session 中禁用。
+## 快捷键与目录替换
 
-因此遇到这两类环境时，不要把“没有 Open / Reveal”当成 0.179 安装失败。可以继续用终端里的文件路径、`pwd`、`ls` 或编辑器自身入口定位文件；如果是远程 SSH 会话，也应在真正拥有桌面会话的那台机器上打开。
+`f` 不是新的全局快捷键，而是 `list` 键位表里新增的动作：
 
-## 什么文件适合直接打开
+- 配置项：`tui.keymap.list.reveal_in_file_manager`，默认 `f`；源码把它归在 `list` 上下文，action 名是 `reveal_in_file_manager`。
+- **已有的 list 绑定优先**：如果你已经把 `f` 配给别的 list 动作（测试里的例子是 `tui.keymap.list.move_down = "f"`），新动作的默认绑定会被清空，`f` 不再触发目录 reveal，也不会覆盖你原来的绑定。这时可以显式把 `tui.keymap.list.reveal_in_file_manager` 设成另一个键：测试里设成 `r`，页脚也随之显示 `r`。
+- **目录身份会复核**：交接给桌面之前，会确认要打开的目录仍是侧栏里显示的那个目录。目录里的文件增删改不影响这个动作；**目录本身被替换**（例如删掉再在原路径重建）会让动作失效，需要重新打开目录。
+- 该 PR 的测试覆盖了空文件夹、快捷键冲突、目录替换，以及挂起中的桌面请求被取消。
 
-适合用侧栏 Open 的通常是你已经在 Codex 中预览过、并且确认来源的本地文件，例如：
+这些配置项和行为都来自合并后的主干源码；0.179.0 和 0.180.0 的配置里还没有 `reveal_in_file_manager` 这个键。
 
-- 图片输出；
-- 本地生成的报告；
-- 你刚让 Codex 修改并准备人工检查的文件。
+## 环境复测
 
-不要把这个动作当作安全判断器。文件能被系统打开，不代表内容可信；来自下载目录、未知仓库或外部工具的文件仍要按来源判断。
+这次只做了静态核对（Release、PR 描述、diff、源码与测试），没有真机实测。想在自己的机器上确认，可以按下面的顺序：
 
-## 没看到动作时怎么查
+1. `codex --version`：文件预览的 `o`／`f` 要求 0.179.0 及以上；目录 Reveal 需要包含 #70989 的构建（0.180.0 及更早的发行版没有）。
+2. 确认是本地 TUI：远程工作区、Linux 的 WSL，或 `DISPLAY`、`WAYLAND_DISPLAY` 都为空的会话，本地桌面判断为假，文件动作和目录动作都不启用。
+3. 在侧栏打开一个文件夹，看页脚有没有 `f show in Finder` 之类字样；按 `f` 是否打开该文件夹，可以先用一个空文件夹试。
+4. 如果 `f` 被别的 list 动作占用，检查是否改绑到了别的键，或修改了 `tui.keymap.list.reveal_in_file_manager`。
+5. 把同一个路径的目录删掉再重建，确认动作会失效而不是打开一个新的同名目录。
 
-先检查版本：
+找不到目录动作时先看 `codex --version`：很可能只是这项改动还没发布到你的版本。
 
-```bash
-codex --version
-```
+## 相关阅读
 
-再依次判断：
-
-1. 是否至少是 0.179.0；
-2. 当前是不是本地 TUI，而不是不支持该动作的远程表面；
-3. Linux 是否真的有桌面显示环境；
-4. 是否运行在 WSL；
-5. 当前侧栏选中的是否是可操作的本地普通文件。
-
-TUI 的其他显示与交互入口见 [Codex CLI 终端界面设置速查](./03-Codex-CLI终端界面设置速查-主题补全编辑器状态栏与改键.md)；如果是在终端工作区的侧聊和文件导航之间切换，可继续看 [Codex 终端工作区与侧聊](../12-官方工具与集成/27-Codex终端工作区-并排side-chat多标签页与重启后恢复.md)。
+- [Codex CLI 终端界面设置速查：分别配置会话宽度、窗口标题和状态栏](./03-Codex-CLI终端界面设置速查-主题补全编辑器状态栏与改键.md)
+- [Codex 终端工作区与侧聊：并排 side-chat、多标签页与重启后恢复](../12-官方工具与集成/27-Codex终端工作区-并排side-chat多标签页与重启后恢复.md)
+- [Codex CLI 命令速查：更新 /statusline 的 MCP 页脚、/status 月度支出与 exec resume/fork 的参数承接](./01-Codex-CLI命令速查-子命令与启动参数.md)
 
 ## 参考资料
 
 - [OpenAI Codex CLI 0.179.0 Release](https://github.com/openai/codex/releases/tag/rust-v0.179.0)
 - [PR #68082：Open local files and reveal them in Finder from the macOS TUI sidebar](https://github.com/openai/codex/pull/68082)
 - [PR #68294：Enable sidebar file actions on Linux desktops](https://github.com/openai/codex/pull/68294)
+- [PR #70989：Reveal the current TUI sidebar folder in the system file manager](https://github.com/openai/codex/pull/70989)
+- [openai/codex Release rust-v0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0)

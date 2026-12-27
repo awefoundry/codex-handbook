@@ -66,6 +66,8 @@
 
 ## 待上线文章
 
+- [Codex TypeScript SDK 为什么把进度当答案：主干如何选择 finalResponse 并避免流式重复](./63-Codex-TypeScript-SDK如何选择finalResponse与避免流式重复.md)（2026-12-27 按 PR #70977/#70987 与提交 19f38c9 的 thread.ts、appServerEvents.ts 核对；对照 0.180.0 与主干，说明 final_answer 优先、全空回退、按轮次和已完成消息 ID 去重及缺失 usage。用离线模拟断言，未安装或运行真实 SDK，没有新增截图）
+- [Codex Python SDK 什么时候调用 steer 和 interrupt：等到 turn/started 再控制当前轮次](./64-Codex-Python-SDK等待turn-started再调用steer与interrupt.md)（2026-12-27 按 PR #70998 的 sync.py、async.py 与集成测试核对；只改示例和测试，不是新增 API，等 turn/started 后再 steer 或 interrupt，从 item/completed 取 agentMessage。流程用离线模拟断言，未启动真实 app-server 或发模型请求，没有新增截图）
 - [Codex Sound 怎么用：给视频加音效、环境声和旁白，分清配乐与 MIDI](./62-Codex-Sound视频音效环境声旁白与配乐边界.md)（2026-12-25 按 OpenAI 帮助页、Release Notes 与 Sound System Card 整理。入口与套餐以帮助页为准；没有生成或试听音频，没有新增截图）
 - [Codex CLI 怎么控制 service tier 和 Memories：--service-tier、--read-memories 与适用边界](./60-Codex-CLI-0.180-service-tier与read-memories-本地exec和review边界.md)（按 rust-v0.180.0 Release、PR #68914/#68947 与 0.180.0 帮助核对；本地核对 exec/review/fork/resume 帮助与拒绝信息，未登录、未发模型请求）
 - [Codex Python SDK 结构化输出：主分支新增的 output_type、Pydantic 本地校验与失败处理](./61-Codex-Python-SDK-0.180-Pydantic结构化输出-output-type与校验.md)（按已合并 PR #70259 与官方 README/API 参考；截至 2026-12-24 PyPI 0.180.0 的 wheel 不含此参数，未安装或运行）
