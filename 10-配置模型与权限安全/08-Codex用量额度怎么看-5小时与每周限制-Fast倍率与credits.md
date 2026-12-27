@@ -33,7 +33,7 @@ faq:
   - q: Business 的「Fast 按 Standard 费率」和双倍每周额度是一回事吗？
     a: 不是，是另一条规则。截至 2026-12-31，Business 的 Standard 和 Premium 席位在支持的模型上使用 Fast，按 Standard 速度费率计入套餐内含额度或工作区 credits；新、已有和重新激活的工作区都适用。它不是 Ultrafast，也不是免费：用掉的额度照常计入，只是按 Standard 的速度费率；2026-12-31 后恢复常规 Fast 倍率。
   - q: Ultrafast 的 3 倍会一直持续吗？
-    a: 定价页写：GPT-6.2 两款用 credits 或符合条件的 Enterprise 按量支付时，到 2027-02-28 按 3 倍计，2027-03-01（太平洋时间）起按 6 倍计。套餐内含用量全程都是 6 倍。
+    a: 定价页写：GPT-6.2 两款用 credits 或符合条件的 Enterprise 按量支付时，截至 2027-02-28（含当天）按 3 倍计，2027-03-01（太平洋时间）起按 6 倍计。套餐内含用量全程都是 6 倍。
   - q: credits 和付费即时重置是一回事吗？
     a: 不是。credits 是套餐内含用完后的按量续用余额；付费即时重置会立刻恢复适用的套餐额度并改动周重置日程。按 2026-12-27 重读的 Help 20001516，官方已暂停即时重置的购买；此前付费买过的即时重置会立即刷新它覆盖的额度，不能留到以后用。细节见姊妹篇《容量不足与额度重置》。
 ---
@@ -66,9 +66,11 @@ Overview 大致分三块（具体卡片以你的套餐为准）：
 
 1. **Plan limits**：套餐内含额度（例如 Weekly limit、有时还有 5-hour limit），以及 **Resets in…**。
 2. **Credits**：余额、Add more、Automatic reload。
-3. 更下方常有 **Usage limit resets**（banked reset）与 credit 使用记录——那是重置／扣费履历，不是「再给你一档免费额度」。
+3. 更下方常有 **Usage limit resets**：**Available** 列出仍可兑换的 banked reset，**History** 是重置活动的记录；下方的 **Credit usage history** 才记录 credits 使用。Available 中的重置也不是「再给你一档免费额度」：它有覆盖范围、到期时间和兑换门槛，并非都适合或可以永久留存。
 
 ![图一 Usage Overview：Plan limits、Credits 与共享说明（**历史截图**：沿用旧版本文的配图，不代表 2026-12-27 的当前界面；数字为某次示例，不是承诺值）](../图片素材/10-配置模型与权限安全/08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits/图一.png)
+
+> **历史图注（2026-12-27）**：图一沿用旧版本文的 Usage Overview 截图，只用于示意界面分区和读法，不代表当前界面。图中明写 “Chat conversations are not included”，那是旧截图当时的口径；图中旧 Chat 一栏及其用量不计入本文当前口径，不要用这张图推算目前的 ChatGPT 与 Codex 共享池、5 小时限制或每周限制。当前规则以正文所核的 2026-12-27 官方页面为准。
 
 **读百分比时注意标签**：有的界面写「left／剩余」，有的写「used／已用」。看错方向，会把「还剩 74%」当成「已经用了 74%」。
 
@@ -113,11 +115,11 @@ Speed 页（2026-12-27）写：Fast 可用于 GPT-6.3 Astra、Codex 里的 GPT-6
 
 | 模型 | 套餐内含用量 | credits／PAYG |
 |---|---|---|
-| GPT-6.2 Astra、GPT-6.2 Sol | **6 倍**（全程） | **3 倍**，到 2027-02-28；**6 倍**，从 2027-03-01（太平洋时间）起 |
+| GPT-6.2 Astra、GPT-6.2 Sol | **6 倍**（全程） | **3 倍**，截至 2027-02-28（含当天）；**6 倍**，2027-03-01（太平洋时间）起 |
 | GPT-6 Astra | **8 倍** | **6 倍** |
 | GPT-6.1 Sol | **8 倍** | **6 倍** |
 
-脚注写的是：GPT-6.2 两款里，用已购买 credits 支付的合格超额，以及合格的 Enterprise 按量，在 2027 年 2 月 28 日之前按 Standard 的 3 倍计，3 月 1 日起按 6 倍计。**套餐内含始终是 6 倍。** GPT-6.3 Astra、GPT-6.1 Terra、GPT-6 Sol、GPT-6 Luna 不在这张 Ultrafast 表里。
+脚注写的是：GPT-6.2 两款里，用已购买 credits 支付的合格超额，以及合格的 Enterprise 按量，截至 2027 年 2 月 28 日（含当天）按 Standard 的 3 倍计，3 月 1 日（太平洋时间）起按 6 倍计。**套餐内含始终是 6 倍。** GPT-6.3 Astra、GPT-6.1 Terra、GPT-6 Sol、GPT-6 Luna 不在这张 Ultrafast 表里。
 
 谁能开，按 2026-12-27 的 Speed 页与 Managing usage 页：
 
@@ -191,6 +193,8 @@ GPT-6.3 Astra 的估算区间两端都是 GPT-6.2 Astra 的 3 倍。帮助中心
 
 ![图二 Usage 页下方：Usage limit resets 与 Credit usage history（**历史截图**：沿用旧版本文的配图，不代表 2026-12-27 的当前界面；本例无 banked reset／无 credit 记录，仅为界面示意）](../图片素材/10-配置模型与权限安全/08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits/图二.png)
 
+> **历史图注（2026-12-27）**：图二沿用旧版本文的配图，只用来示意 Usage limit resets 的 Available／History 区块和 Credit usage history。图中显示 Available 0、没有重置活动或 credit 使用记录，那只是这张旧图当时的状态，不代表当前账号，也不能据此判断即时重置是否可购买。
+
 **Credits 与重置别混**：
 
 | | Credits | 付费即时重置／banked reset |
@@ -220,7 +224,7 @@ GPT-6.3 Astra 的估算区间两端都是 GPT-6.2 Astra 的 3 倍。帮助中心
 
 - **谁**：2026-11-23 至 2026-12-07 之间新建的 ChatGPT Business 工作区里的合资格 Standard 和 Premium 席位。
 - **给什么**：ChatGPT 和 Codex 的每周内含额度翻倍，持续到 2026-12-31。
-- **加席位**：在 2026-12-31（含当天）加到这座新建工作区里的合资格席位也在活动内。
+- **加席位**：截至 2026-12-31（含当天）加到这座新建工作区里的合资格席位也在活动内。
 - **不变**：Standard 的 5 小时限制仍然适用；Premium 本来就只有每周限制。
 - **不在内**：已有和重新激活的工作区，在加席位或续费时保持原来的每周额度，不因这次活动翻倍。
 - **个人套餐**：Plus、Pro 不在这条 Business 规则里。

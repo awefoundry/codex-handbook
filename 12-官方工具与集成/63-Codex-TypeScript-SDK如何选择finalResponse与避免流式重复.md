@@ -2,7 +2,7 @@
 id: codex-typescript-sdk-final-response
 title: "Codex TypeScript SDK 为什么把进度当答案：主干如何选择 finalResponse 并避免流式重复"
 seo_title: "Codex TypeScript SDK 的 finalResponse：final_answer 优先与消息去重"
-description: "openai/codex 主干 PR #70977 与 #70987 改了 TypeScript SDK 的 finalResponse 选择：最后一个非空 final_answer 优先，其次是无 phase 的回复；一条非空候选都没有时，final_answer 的空白（包括空串）优先于无 phase 的空白，同级取最后一条，连候选都没有才返回空串。turn/completed 摘要按 item/completed 的 raw.id 在轮次内去重，commentary 尾随和摘要重放不再覆盖答案。本文对照 0.180.0 与提交 19f38c9 的源码，并给出离线模拟断言；改动尚未进入稳定版，npm 0.181.0-alpha.24 已含 #70977 的选择与去重，但不是 #70987 的完整语义。"
+description: "openai/codex 主干 PR #70977 与 #70987 改了 TypeScript SDK 的 finalResponse 选择：候选只取 final_answer 或无 phase 的回复，有候选时优先最后一个非空 final_answer，其次最后一个非空的无 phase 回复；没有非空候选但有空白候选时，final_answer 的空白优先于无 phase 的空白，同级取最后一条。候选文本本身可以是空串，只有完全没有候选时才使用默认空串。turn/completed 摘要按 item/completed 的 raw.id 在轮次内去重，commentary 尾随和摘要重放不再覆盖答案。本文对照 0.180.0 与提交 19f38c9 的源码，并给出离线模拟断言；改动尚未进入稳定版，npm 0.181.0-alpha.24 已含 #70977 的选择与去重，但不是 #70987 的完整语义。"
 lede: "run() 的 finalResponse 不该等于「最后一条消息」。主干现在只把 final_answer 或无 phase 的回复当候选，并用 item/completed 的 raw.id 防止 turn/completed 摘要把答案再发一遍。"
 url: /guides/codex-typescript-sdk-final-response
 status: published
@@ -25,11 +25,11 @@ related: [codex-sdk-typescript-python, codex-cli-working-row-streaming, codex-py
 howto: true
 faq:
   - q: 装的 @openai/codex-sdk 0.180.0 已经这样选 finalResponse 了吗？
-    a: 没有。0.180.0 的 thread.ts 仍然把每个 agent_message 的文本直接赋给 finalResponse，最后一条 commentary 会覆盖前面的 final_answer。改动来自 2026-12-26 与 12-27 合入主干的 PR #70977、#70987，时间晚于 0.180.0，2026-12-27 核对时 npm 的 latest 仍是 0.180.0。alpha 频道的 0.181.0-alpha.24（2026-12-27 发布）已含 #70977 的 phase 选择与 completedMessageIds 去重，但判空仍是 text.trim()、也没有 missingUsage，不是 #70987 的完整语义；这些改动尚未进入稳定版。
+    a: '没有。0.180.0 的 thread.ts 仍然把每个 agent_message 的文本直接赋给 finalResponse，最后一条 commentary 会覆盖前面的 final_answer。改动来自 2026-12-26 与 12-27 合入主干的 PR #70977、#70987，时间晚于 0.180.0，2026-12-27 核对时 npm 的 latest 仍是 0.180.0。alpha 频道的 0.181.0-alpha.24（2026-12-27 发布）已含 #70977 的 phase 选择与 completedMessageIds 去重，但判空仍是 text.trim()、也没有 missingUsage，不是 #70987 的完整语义；这些改动尚未进入稳定版。'
   - q: 有 phase 的消息都算候选吗？
     a: 只有 phase 为 final_answer 或没有 phase 的 agent message 才是候选。commentary、partial_answer 等其他取值既不当答案，也不参与全空回退；它们仍会进入 items 数组。
   - q: 全空时为什么不直接返回空串？
-    a: 只有一条候选都没有时才返回空串。有候选时，非空文本按 final_answer 优先、无 phase 其次；如果全是空白，就在空白候选里按同一优先级取一条：final_answer 的空白（哪怕文本是空串 ""）优先于无 phase 的空白，同一优先级取最后一条。空白判定用 !/[\S\uFEFF]/u.test(text)，BOM（\uFEFF）算非空白。
+    a: 默认空串 "" 只在一条候选都没有时使用。候选只包括 final_answer 和无 phase 的 agent message；有候选时先选非空文本，final_answer 优先、无 phase 其次。候选全是空白时，仍在空白候选里按同一优先级取一条：final_answer 的空白（哪怕文本是空串 ""）优先于无 phase 的空白，同一优先级取最后一条；所以返回空串也可能来自被选中的空白候选，并不表示没有候选。空白判定用 !/[\S\uFEFF]/u.test(text)，BOM（\uFEFF）算非空白。
   - q: 摘要重放是按文本去重吗？
     a: 不是，按 item/completed 里源条目的 raw.id 去重。turn/started 时清空已完成消息 ID 集合；同一轮里 turn/completed 摘要带来的 final message 若 raw.id 已在集合里就不再补发。新的一轮会重新开始，文本相同但 ID 不同的消息也不会被吞。SDK 发给消费者的 item.id 是另行生成的序号，不是集合里记的 raw.id；这套去重只针对摘要重放，不拦截流里重复到达的 item/completed。
   - q: runStreamed 会不会重复收到答案？
@@ -76,8 +76,8 @@ PR #70977 写的动机正是这两件事：commentary 可以跟在 final answer 
 
 1. **最后一个非空 `final_answer`**：命中就放进 `finalAnswer`，后面的非空 `final_answer` 覆盖前一个；
 2. 没有非空 `final_answer` 时，取**最后一个非空、无 `phase` 的 agent message**，放进 `fallback`；
-3. 一条非空候选都没有时，取空白候选放进 `blank`：`final_answer` 的空白总是替换 `blank`，无 `phase` 的空白只在 `blank` 还没有 `final_answer` 空白时替换它。也就是 **`final_answer` 空白优先于无 `phase` 空白；同一优先级取最后一条**；
-4. 连候选都没有（例如只有 `commentary`、`partial_answer`），才返回空串 `""`。
+3. 没有非空候选、但有空白候选时，取空白候选放进 `blank`：`final_answer` 的空白总是替换 `blank`，无 `phase` 的空白只在 `blank` 还没有 `final_answer` 空白时替换它。也就是 **`final_answer` 空白优先于无 `phase` 空白；同一优先级取最后一条**；
+4. 完全没有候选（例如只有 `commentary`、`partial_answer`）时，才轮到默认值 `""`。有候选时返回的是待选文本；如果选中的是空白候选，它的文本本身也可能是空串 `""`，这和无候选的默认兜底不是同一来源。
 
 返回值在源码里写成一个表达式：`finalAnswer ?? fallback ?? blank?.text ?? ""`。注意 `blank` 存的是一个候选条目，`blank.text` 本身可以是 `""`；空串是合法候选文本，不等于「没有候选」。
 
@@ -115,7 +115,7 @@ PR #70977 写的动机正是这两件事：commentary 可以跟在 final answer 
 
 上游回归测试「does not replay an earlier answer from the turn summary after commentary」先发 `final_answer` 的答案、再发 commentary，最后 `turn/completed` 摘要里带上那条答案，结果只发出两条 `item.completed`（答案与 commentary）加一个 `turn.completed`，没有第三条重放。
 
-PR #70987 还补了一个相关细节：缺失的 usage 不再被当成 0。适配层把累计值记在 `total` 里，**跨轮保留**；每轮的 `usage` 在收尾时清空。只有收尾时 `total` 仍是全 0（也就是这个适配器从来没收到过有效的 `thread/tokenUsage/updated`）才给这一轮的 usage 打上内部标记 `missingUsage`；`run()` 遇到带标记的 `turn.completed` 会跳过累加。第一轮先收到 8、第二轮没有收到任何更新时，`total` 还留着 8，不会给第二轮打缺失标记，`run()` 返回的累计用量仍是 8；反过来，如果适配器从头到尾都没收到过有效更新，`usage` 保持 `null`，不会把「缺失」记成一份全 0 的用量。
+PR #70987 还补了一个相关细节：缺失的 usage 不再被当成 0。适配层把累计值记在 `total` 里，**跨轮保留**；每轮的 `usage` 在收尾时清空。`total` 初始引用同一个 `emptyUsage` 对象，真正收到 `thread/tokenUsage/updated` 时换成更新后的对象。收尾时只有 `this.total === emptyUsage` 这个**引用比较**成立，才给这一轮的 usage 打上内部标记 `missingUsage`；`run()` 遇到带标记的 `turn.completed` 会跳过累加。它比较的不是「数值是不是全 0」：如果适配器收到过一次明确的全零更新，`total` 已换成另一个全零对象，这一轮是零用量而不是缺失，`run()` 返回全零用量对象，不是 `null`。第一轮先收到 8、第二轮没有收到任何更新时，`total` 还留着 8，不会给第二轮打缺失标记，`run()` 返回的累计用量仍是 8；反过来，如果适配器从头到尾都没收到过更新，`this.total === emptyUsage` 为真，`run()` 的累计结果保持 `null`。
 
 ## 回归样例
 
@@ -127,16 +127,16 @@ PR #70977 的测试把 12 组 phase 与文本的组合逐一断言 `finalRespons
 selection: 14 cases PASS
 0.180.0 last-message rule on same events: Progress PASS (shows the old pitfall)
 dedupe: 7 cases PASS (raw.id not emitted id; turn/started clears; same text kept; streamed duplicates not deduped)
-usage: 6 cases PASS (8 then no-update stays 8; fresh adapter missingUsage -> null)
-all 28 assertions passed
+usage: 9 cases PASS (8 then no-update stays 8; fresh adapter missingUsage -> null; explicit zero update -> zero usage)
+all 31 assertions passed (14 new selection + 1 legacy control + 7 dedupe + 9 usage)
 ```
 
-第一组对应 PR 测试里的组合，以及「final_answer 后尾随 commentary」和上表的空白、空串、BOM 边界；第二行用同一组事件验证 0.180.0 的规则确实会返回 `Progress`。去重组断言：摘要里带已发过的 `raw.id` 不补发、同文本不同 ID 保留、下一轮 `turn/started` 后同一 ID 可再次发出，以及流里重复的 `item/completed` 不被这套逻辑拦截。usage 组覆盖先收到 8 再遇无更新轮次仍为 8、全新适配器从未收到更新时为 `null`。
+第一组对应 PR 测试里的组合，以及「final_answer 后尾随 commentary」和上表的空白、空串、BOM 边界；第二行用同一组事件验证 0.180.0 的旧规则确实会返回 `Progress`。这 1 条是旧版对照，不属于新规则与新增行为的 30 条断言，所以日志合计 31 条：14 条新选择规则、1 条旧版对照、7 条去重、9 条 usage。去重组断言：摘要里带已发过的 `raw.id` 不补发、同文本不同 ID 保留、下一轮 `turn/started` 后同一 ID 可再次发出，以及流里重复的 `item/completed` 不被这套逻辑拦截。usage 组覆盖先收到 8 再遇无更新轮次仍为 8、全新适配器从未收到更新时为 `null`，以及收到明确全零更新时仍为全零用量而非缺失。
 
 想在自己的仓库里确认，可以做两件事：
 
 1. 看安装进来的包或源码里有没有 `phase === "final_answer"` 这一判断（`sdk/typescript/src/thread.ts`）；
-2. 用两条 `item.completed`（final_answer、commentary）加一条带同 ID 的 `turn/completed` 摘要写测试，断言 `finalResponse` 仍是 final_answer，且事件流里只有一个答案条目。
+2. 输入两条原始 `item/completed` 通知（final_answer、commentary）和一条带同一 `raw.id` 的 `turn/completed` 摘要，断言事件适配层输出的 SDK `item.completed` 中答案只出现一次，并核对 `finalResponse` 仍是 final_answer。
 
 没有上述判断的稳定版（latest 0.180.0）不要当成已有这些能力；alpha 的 0.181.0-alpha.24 已含 #70977 的选择与去重，但还不是 #70987 的完整语义。要完整行为，等包含两者的稳定发行版或自己从主分支构建。
 

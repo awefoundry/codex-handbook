@@ -76,14 +76,21 @@ git -C /tmp/bisect-wt status -sb
 
 git-worktree 文档的说明是：一个仓库有一个主工作树和零个或多个链接工作树，`git worktree add -d <path>` 会以 detached HEAD 建一个「不属于任何分支」的临时工作树，适合做实验和测试而不打扰现有开发。ChatGPT Learn 的 Worktrees 文档也写，Codex 的 worktree 默认就是 detached HEAD，并提醒「同一分支一次只能在一个工作树里检出」。所以这里的临时工作树用 `--detach`，**不要**去检出你正在开发的那个分支。
 
-开始二分之前，先**复验两端**，不然二分没有意义。`cd` 和 `git checkout --detach` 都要检查返回值：失败是环境问题，不能当作 bad 喂给 bisect。
+开始二分之前，先**复验两端**，不然二分没有意义。要调用判定器，必须先按下一节把它写到检出目录之外（例如 `/tmp/bisect-check.py`）；如果文件不存在，Python 会以 2 退出，不能拿这个结果继续。`cd` 和 `git checkout --detach` 也要检查返回值：失败是环境问题，不能当作 bad 喂给 bisect。
 
 ```bash
 cd /tmp/bisect-wt || exit 1
 git checkout --detach "$GOOD" || exit 1   # 失败就停，不要继续
-python3 -B /tmp/bisect-check.py; echo "good exit=$?"
+python3 -B /tmp/bisect-check.py
+good_status=$?
+echo "good exit=$good_status"
+[ "$good_status" -eq 0 ] || { echo "good 端必须是 0，停止"; exit 1; }
+
 git checkout --detach "$BAD" || exit 1
-python3 -B /tmp/bisect-check.py; echo "bad exit=$?"
+python3 -B /tmp/bisect-check.py
+bad_status=$?
+echo "bad exit=$bad_status"
+[ "$bad_status" -eq 1 ] || { echo "bad 端必须是 1，停止"; exit 1; }
 ```
 
 本次实验的小仓里（`c0` 是 good，`c4` 是 bad），两端输出是：
@@ -95,7 +102,7 @@ total(100) = 99
 bad exit=1
 ```
 
-两端一好一坏，才进入下一步。如果 good 端不是 0 或 bad 端是 0/125，先修判定器或换端点，不要开始 bisect。
+只有 **good 端严格为 0，且 bad 端严格为 1**，才进入下一步。这里不是只排除 0 或 125：缺脚本时 Python 的退出码 2、无法判定时的 125，以及 126、127、128 等其他非零状态，都不能靠 `echo` 后继续或 `|| true` 放行。good 端不是 0，或 bad 端不是 1，就停下检查命令、环境与判定器，修好后重新复验两端，不要开始 bisect。
 
 ## 判定器
 
@@ -203,7 +210,7 @@ We cannot bisect more!
 
 所以判定器要自己检查依赖和模块（例如 `os.path.isfile(path)` 不成立就 `exit 125`，加载失败也 `exit 125`），不要依赖 shell 的 126/127 来传递「环境坏了」。换回带 125 守卫的判定器再跑，输出就恢复为正确的 c4。
 
-**多候选（单调区间内的多个坏提交）**。如果一段单调历史里有多个坏提交，bisect 报的是**最早**的那一个：第三个小仓里 c4、c7、c8 都坏了，`git bisect start c8 c0` 实际报 `a75d991 (c4) is the first bad commit`；在把第一个回归修掉、可以确认 c6 为 good 后，再 `git bisect start c8 c6`，才报 `3508b5d (c7)`。逐个修、逐个复跑，比期待一次 bisect 列出所有问题更实际。
+**多候选（单调区间内的多个坏提交）**。如果一段单调历史里有多个坏提交，bisect 报的是**最早**的那一个：本次另建 G G G G B B B B B 的小仓，c0–c3 good、c4–c8 bad，`git bisect start c8 c0` 后运行 `git bisect run python3 -B /tmp/bisect-check.py`，实际报 `d942cb2 (c4: regression) is the first bad commit`。先前实验里 c4 坏而 c6 又好的状态不单调，归入下一节，不能拿来充当这里的多坏提交例子；换用不同判定器得到的另一组结论也要明确说明判定器变了，不能混为同一段历史。
 
 ## 非单调历史：拆成单调区间分别 start
 
@@ -214,7 +221,7 @@ git bisect start c8 c0
 git bisect run python3 -B /tmp/bisect-check.py
 ```
 
-实际输出里它先测 c4（good）、再测 c6（good）、最后落在 c7，报 `85a4a50 (c7) is the first bad commit`——**漏掉了更早的 c3（ff25044）**。因为 bisect 假设「一旦 bad 就不会再变回 good」，这次它正好朝后半段收敛。
+实际输出里它先测 c4（good）、再测 c6（good）、最后落在 c7，报 `8d6ba58 (c7) is the first bad commit`——**漏掉了更早的 c3（8593d3b）**。因为 bisect 假设「一旦 bad 就不会再变回 good」，这次它正好朝后半段收敛。
 
 正确做法是按已验证的单调区间拆开，每个区间都重新 `start` 后再 `run`。第一段取 c0（good）到 c3（这一段的坏端点），第二段取 c6（good）到 c8（bad）：
 
@@ -222,12 +229,12 @@ git bisect run python3 -B /tmp/bisect-check.py
 git bisect reset
 git bisect start c3 c0               # 区间 [c0, c3]：c0 good、c3 bad；实测 c1、c2 都是 good
 git bisect run python3 -B /tmp/bisect-check.py
-# 实际报 ff25044 (c3) is the first bad commit
+# 实际报 8593d3b (c3) is the first bad commit
 
 git bisect reset
 git bisect start c8 c6               # c6 good、c8 bad
 git bisect run python3 -B /tmp/bisect-check.py
-# 实际报 85a4a50 (c7) is the first bad commit
+# 实际报 8d6ba58 (c7) is the first bad commit
 ```
 
 判断要不要拆：如果你知道区间里某个坏提交之后又有好提交（或者 bisect 给出的结果和你已知的好提交矛盾），就把每个「一路 good 到一路 bad」的相邻转折当成独立区间，别把整段历史一次跑完。

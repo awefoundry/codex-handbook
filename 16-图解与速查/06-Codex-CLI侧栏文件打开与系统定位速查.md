@@ -2,7 +2,7 @@
 id: codex-cli-sidebar-open-reveal-files
 seo_title: "Codex CLI 侧栏文件 Open / Reveal 速查：macOS、Linux 与 WSL 边界"
 title: "Codex CLI 侧栏按 f 定位什么：文件预览与当前文件夹的区别"
-description: "0.179.0 在 macOS 与 Linux 桌面给侧栏文件预览加了 o 打开、f 定位（macOS 0.179.0 走 NSWorkspace，0.180.0 才改用 /usr/bin/open -R）。主分支 PR #70989 又把 f 用于文件夹列表：页脚按钮和 f 把当前文件夹交给系统文件管理器——macOS 在 Finder 里显示选中的子项，空目录则显示目录本身，不承诺进入目录；Windows/Linux 则是打开该目录。本文说明列表键优先、目录被替换会失效，以及 WSL、远程会话与 Linux 无 display 的边界。"
+description: "0.179.0 在 macOS 与 Linux 桌面给侧栏文件预览加了 o 打开、f 定位（macOS 0.179.0 走 NSWorkspace，0.180.0 才改用 /usr/bin/open -R）。主分支 PR #70989 又把 f 用于文件夹列表：页脚按钮和 f 把当前文件夹交给系统文件管理器——macOS 在 Finder 里显示选中的子项，空目录则显示目录本身，不承诺进入目录；Windows/Linux 则是打开该目录。本文说明列表键优先、目录被替换会失效、macOS 当前选中子项在交接前消失仍可能失败，以及 WSL、远程会话与 Linux 无 display 的边界。"
 lede: "侧栏显示文件预览时，f 定位的是这个文件；显示文件夹列表时，主干的 f 把当前文件夹交给系统文件管理器。macOS 是 reveal 选中子项或目录本身，Windows/Linux 才是打开目录；版本和适用环境也不同。"
 url: /guides/codex-cli-sidebar-open-reveal-files
 status: published
@@ -26,15 +26,15 @@ related: [codex-cli-tui-customization, codex-cli-commands-cheatsheet, codex-term
 howto: true
 faq:
   - q: 0.179.0 里按 f 能打开当前文件夹吗？
-    a: 不能。0.179.0 的 f 只用于侧栏里的文件预览，在 Finder 或 Linux 文件管理器里定位那个文件。文件夹列表的 Reveal 来自 2026-12-27 合并的主干 PR #70989，0.180.0 的 Release 说明里没有它。
+    a: '不能。0.179.0 的 f 只用于侧栏里的文件预览，在 Finder 或 Linux 文件管理器里定位那个文件。文件夹列表的 Reveal 来自 2026-12-27 合并的主干 PR #70989，0.180.0 的 Release 说明里没有它。'
   - q: 空文件夹也能定位吗？
-    a: 可以，但要按平台理解动作：主分支 #70989 的测试和 PR 描述写明，即使目录是空的，页脚按钮和 f 仍然能把当前文件夹交给系统文件管理器。macOS 的测试是让 Finder 显示并选中这个目录本身，不保证进入目录；Windows 用 Explorer、Linux 用文件管理器打开该目录。0.179.0 没有这个目录动作。
+    a: '可以，但要按平台理解动作：主分支 #70989 的测试和 PR 描述写明，即使目录是空的，页脚按钮和 f 仍然能把当前文件夹交给系统文件管理器。macOS 的测试是让 Finder 显示并选中这个目录本身，不保证进入目录；Windows 用 Explorer、Linux 用文件管理器打开该目录。0.179.0 没有这个目录动作。'
   - q: f 已经配给了别的动作会怎样？
     a: 已有的 list 绑定优先。比如你把 tui.keymap.list.move_down 设成了 f，新的 reveal_in_file_manager 默认绑定会被清空，不会覆盖你的设置；也可以显式把 tui.keymap.list.reveal_in_file_manager 设成别的键。
   - q: 目录被替换后为什么按了没反应？
-    a: 上游会在交给桌面之前复核目录身份。目录内的文件增删改不影响；目录本身被替换（例如改名后在原路径重建同名目录）会让动作失效，需要重新打开该目录。做这个实验请用一次性空目录，不要拿真实项目目录试。
+    a: 上游会在交给桌面之前复核目录身份。目录里的文件增删改通常不改变目录身份，但 macOS 在交接给 Finder 时还要使用列表中当前选中的子项；如果该子项在交接前已经消失，这个动作仍可能失败。目录本身被替换（例如改名后在原路径重建同名目录）也会让动作失效，需要重新打开该目录。做这个实验请用一次性空目录，不要拿真实项目目录试。
   - q: 0.179.0 在 WSL 里能用 o 和 f 吗？
-    a: 不能。Linux 实现 PR #68294 写明这些动作在 WSL 和没有本地显示（DISPLAY、WAYLAND_DISPLAY 都为空）的 Linux 会话中禁用；主干的目录 Reveal 走同一个 can_use_local_desktop() 判断，所以普通 Linux 桌面之外的 WSL、远程转发等边界仍在。这个「两个 display 都为空就禁用」的分支只对 Linux 编译生效，macOS 和 Windows 不受它控制。
+    a: '不能。Linux 实现 PR #68294 写明这些动作在 WSL 和没有本地显示（DISPLAY、WAYLAND_DISPLAY 都为空）的 Linux 会话中禁用；主干的目录 Reveal 走同一个 can_use_local_desktop() 判断，所以普通 Linux 桌面之外的 WSL、远程转发等边界仍在。这个「两个 display 都为空就禁用」的分支只对 Linux 编译生效，macOS 和 Windows 不受它控制。'
 ---
 
 # Codex CLI 侧栏按 f 定位什么：文件预览与当前文件夹的区别
@@ -87,7 +87,7 @@ PR [#70989](https://github.com/openai/codex/pull/70989)（Reveal the current TUI
 
 - 配置项：`tui.keymap.list.reveal_in_file_manager`，默认 `f`；源码把它归在 `list` 上下文，action 名是 `reveal_in_file_manager`。
 - **已有的 list 绑定优先**：如果你已经把 `f` 配给别的 list 动作（测试里的例子是 `tui.keymap.list.move_down = "f"`），新动作的默认绑定会被清空，`f` 不再触发目录 reveal，也不会覆盖你原来的绑定。这时可以显式把 `tui.keymap.list.reveal_in_file_manager` 设成另一个键：测试里设成 `r`，页脚也随之显示 `r`。
-- **目录身份会复核**：交接给桌面之前，会确认要打开的目录仍是侧栏里显示的那个目录。目录里的文件增删改不影响这个动作；**目录本身被替换**（例如改名后在原路径重建同名目录）会让动作失效，需要重新打开目录。
+- **目录身份会复核**：交接给桌面之前，会确认要打开的目录仍是侧栏里显示的那个目录。目录里的文件增删改通常不改变目录身份，但这不等于任何变化都不会影响动作：按提交 `19f38c9` 的 `sidebar_file.rs`（340–354 行）与 `macos_tests.rs`（111–112 行），macOS 交接时还会使用列表中当前选中的子项，该子项若在 Finder 收到请求前已经消失，动作仍可能失败。**目录本身被替换**（例如改名后在原路径重建同名目录）也会让动作失效，需要重新打开目录。
 - 该 PR 的测试覆盖了空文件夹、快捷键冲突、目录替换，以及挂起中的桌面请求被取消。
 
 这些配置项和行为都来自合并后的主干源码；0.179.0 和 0.180.0 的配置里还没有 `reveal_in_file_manager` 这个键。
@@ -117,3 +117,5 @@ PR [#70989](https://github.com/openai/codex/pull/70989)（Reveal the current TUI
 - [PR #68294：Enable sidebar file actions on Linux desktops](https://github.com/openai/codex/pull/68294)
 - [PR #70989：Reveal the current TUI sidebar folder in the system file manager](https://github.com/openai/codex/pull/70989)
 - [openai/codex Release rust-v0.180.0](https://github.com/openai/codex/releases/tag/rust-v0.180.0)
+- [提交 19f38c931b1c88afc2663f3b091aec2877ae2853 的 codex-rs/tui/src/sidebar_file.rs](https://github.com/openai/codex/blob/19f38c931b1c88afc2663f3b091aec2877ae2853/codex-rs/tui/src/sidebar_file.rs)
+- [同提交的 codex-rs/tui/src/sidebar_file/macos_tests.rs](https://github.com/openai/codex/blob/19f38c931b1c88afc2663f3b091aec2877ae2853/codex-rs/tui/src/sidebar_file/macos_tests.rs)

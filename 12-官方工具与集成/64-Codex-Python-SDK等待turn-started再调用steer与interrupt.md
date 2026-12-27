@@ -27,7 +27,7 @@ faq:
   - q: thread.turn() 返回之后能马上调用 steer() 或 interrupt() 吗？
     a: 示例不再这样写。turn() 返回的只是这一轮的句柄；合并后的示例先在 turn.stream() 里等到 turn/started 通知，再发 steer 或 interrupt。不要用 sleep 去赌时机，也不能承诺 steer 一定「赶上」已经快结束的轮次。
   - q: steer()、interrupt() 是这次新加的 API 吗？
-    a: 不是。PR #70998 只改了 sdk/python/examples/14_turn_controls 下的 sync.py、async.py 和集成测试；TurnHandle、AsyncTurnHandle 上的 steer()、interrupt()、stream()、run() 在 api.py 里本来就有。
+    a: '不是。PR #70998 只改了 sdk/python/examples/14_turn_controls 下的 sync.py、async.py 和集成测试；TurnHandle、AsyncTurnHandle 上的 steer()、interrupt()、stream()、run() 在 api.py 里本来就有。'
   - q: steer 之后那一轮最后是什么状态？interrupt 呢？
     a: 示例只检查 steer_result／interrupt_result 与终态值不是 None，然后把终态打印出来，并不校验终态必须是 completed 或 interrupted；如果 turn/completed 的 status 是 failed，两个值仍不是 None，示例守卫照样放行。做断言的是集成测试和示例输出断言：steer 的一轮 completed、被 interrupt 的一轮 interrupted、被打断后新开的独立一轮 completed。interrupt() 只是发出中断请求，终态看 turn/completed 里的 status。
   - q: 没收到 turn/started 或 turn/completed 会怎样？
@@ -64,6 +64,7 @@ for event in steer_turn.stream():
 
 | 动作 | 同步示例（sync.py） | 异步示例（async.py） |
 | --- | --- | --- |
+| 创建本轮句柄 | `turn = thread.turn(...)` | `turn = await thread.turn(...)` |
 | 取事件流 | `for event in turn.stream():` | `async for event in turn.stream():` |
 | 等激活后 steer | `event.method == "turn/started"` 时 `turn.steer(...)` | 同一条件里 `await turn.steer(...)` |
 | 等激活后 interrupt | `event.method == "turn/started"` 时 `turn.interrupt()` | 同一条件里 `await turn.interrupt()` |
@@ -85,7 +86,7 @@ elif event.method == "item/completed":
 - 生成的 Schema 里 `ItemCompletedNotification` 的 `item: ThreadItem` 是必填字段（`generated/v2_all.py`）；示例里的 `getattr(event.payload, "item", None)` 是防御性写法，不是因为有哪一种 `item/completed` 不带 `item`；
 - 再用 `isinstance(item, ThreadItem)` 与 `root.type == "agentMessage"` 收窄类型，才读 `root.text`。示例顶部的 `from openai_codex.types import ThreadItem` 就是给这个判断用的。
 
-`steer_preview` 只是循环里最后一条 `agentMessage` 的文本，用给显示预览，不保证是最终回复。interrupt 那一段收集的是 `item/agentMessage/delta` 的 `payload.delta`，拼成一份预览（`interrupt_preview`），同时仍然等 `turn/completed` 给终态。增量同样只是预览，不要把它当成最终回复。
+`steer_preview` 只是循环里最后一条 `agentMessage` 的文本，用于显示预览，不保证是最终回复。interrupt 那一段收集的是 `item/agentMessage/delta` 的 `payload.delta`，拼成一份预览（`interrupt_preview`），同时仍然等 `turn/completed` 给终态。增量同样只是预览，不要把它当成最终回复。
 
 ## interrupt 后查终态
 
@@ -119,16 +120,17 @@ follow_up = thread.turn("Say 'ok' only.").run()
 离线模拟：我用假的同步事件流（`turn/started` → delta → `item/completed` → `turn/completed`）与异步事件流分别跑了和示例相同的判断，并覆盖了 `failed` 终态、缺 `turn/started`、缺 `turn/completed`（传输关闭与继续等待两种走向）：
 
 ```text
-sync steer: status completed preview '1-10' PASS
-sync steer with failed status: passes None-only guard PASS (test assertion would fail)
-sync interrupt: status interrupted deltas '1, 2, 3, 4' PASS
-sync follow-up: status completed PASS
-missing turn/started (completion present) -> expected turn/started and turn/completed PASS
-missing turn/completed + closed transport -> TransportClosedError PASS
-missing turn/completed + open subscription -> still waiting, guard not reached PASS
-control after turn/started only: ['turn/started', 'steer()', 'item/agentMessage/delta'] PASS
-async steer: status completed preview '1-10' PASS
-async steer with failed status: passes None-only guard PASS
+PASS sync steer: completed passes guard, preview from last agentMessage
+PASS failed status also passes the None-only example guard
+PASS integration-test assertion rejects failed where completed is required
+PASS sync interrupt: interrupted status, delta preview
+PASS follow-up uses a new stream and is completed
+PASS missing turn/started but completion present raises guard
+PASS missing completion + closed transport raises transport error
+PASS missing completion + open subscription keeps waiting (guard never reached)
+PASS steer() only after turn/started
+PASS async steer: completed passes guard
+PASS async failed also passes the None-only guard
 all simulation assertions passed
 ```
 
