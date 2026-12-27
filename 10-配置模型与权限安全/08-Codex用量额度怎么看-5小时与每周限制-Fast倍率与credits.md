@@ -35,7 +35,7 @@ faq:
   - q: Ultrafast 的 3 倍会一直持续吗？
     a: 定价页写：GPT-6.2 两款用 credits 或符合条件的 Enterprise 按量支付时，截至 2027-02-28（含当天）按 3 倍计，2027-03-01（太平洋时间）起按 6 倍计。套餐内含用量全程都是 6 倍。
   - q: credits 和付费即时重置是一回事吗？
-    a: 不是。credits 是套餐内含用完后的按量续用余额；付费即时重置会立刻恢复适用的套餐额度并改动周重置日程。按 2026-12-27 重读的 Help 20001516，官方已暂停即时重置的购买；此前付费买过的即时重置会立即刷新它覆盖的额度，不能留到以后用。细节见姊妹篇《容量不足与额度重置》。
+    a: 不是。credits 是套餐内含用完后的按量续用余额；此前付费买过的即时重置会立刻刷新它覆盖的额度（即使还有剩余，不能留存），并按 Help 20001516 的说明影响之后的周重置——付费重置成功后，下一次周重置是「首个使用恢复后周额度的请求」后 7 天。官方已暂停即时重置的购买，不要把它当成现在还能买。banked reset 是另一回事：只恢复低于 100% 的覆盖项，周额度已满（100%）时不重启周周期。细节见姊妹篇《容量不足与额度重置》。
 ---
 
 # Codex 用量额度怎么看：区分 5 小时与每周限制、Fast 倍率和 Business 席位规则
@@ -44,7 +44,7 @@ faq:
 
 > 2026-12-27 更正：旧版把新建 Business 工作区的活动窗口写成了 2026-11-23 至 2026-11-30，还引用了 chatgpt.com/business 首页当时的 “by Nov 30” 文案。按 2026-12-27 的 OpenAI Help Center《[ChatGPT Business models and limits](https://help.openai.com/en/articles/12003714-chatgpt-business-models-and-limits)》与《[Sign up for ChatGPT Business](https://help.openai.com/en/articles/8980713-sign-up-for-chatgpt-business)》，新建工作区的窗口是 **2026-11-23 至 2026-12-07**；双倍每周内含持续到 2026-12-31，**截至当天（含 12-31）加到这座新建工作区的合资格席位也在内**。同时把 **Business 的 Fast 按 Standard 费率**单列为一条独立规则，它覆盖新、已有和重新激活的工作区。旧引文不再作为依据。本次只核对了官方页面，没有登录、没有消费额度、没有查看 Usage 面板，也没有新增图片。
 
-> 核对依据：OpenAI Help Center 的《[ChatGPT Business models and limits](https://help.openai.com/en/articles/12003714-chatgpt-business-models-and-limits)》《[Sign up for ChatGPT Business](https://help.openai.com/en/articles/8980713-sign-up-for-chatgpt-business)》《[Managing usage with GPT-6 Astra in ChatGPT and Codex](https://help.openai.com/en/articles/20001516-managing-usage-with-gpt-6-astra-in-work-and-codex)》《[Using Codex with your ChatGPT plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan-usage-limits-and-troubleshooting)》《[ChatGPT rate card for Plus, Pro, and Business](https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans)》，以及 learn.chatgpt.com 的 [Pricing](https://learn.chatgpt.com/docs/pricing) 和 [Speed](https://learn.chatgpt.com/docs/agent-configuration/speed)。Business 两条规则、Pricing 倍率、Credits 费率页和 Speed 页于 **2026-12-27** 重读；文中保留 2026-11-24、2026-12-12 的旧核对日期，那是历史记录。
+> 核对依据：OpenAI Help Center 的《[ChatGPT Business models and limits](https://help.openai.com/en/articles/12003714-chatgpt-business-models-and-limits)》《[Sign up for ChatGPT Business](https://help.openai.com/en/articles/8980713-sign-up-for-chatgpt-business)》《[Managing usage with GPT-6 Astra in ChatGPT and Codex](https://help.openai.com/en/articles/20001516-managing-usage-with-gpt-6-astra-in-chatgpt-and-codex)》《[Using Codex with your ChatGPT plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)》《[How resets work in Codex](https://help.openai.com/en/articles/20001498-how-resets-work-in-codex)》《[ChatGPT rate card for Plus, Pro, and Business](https://help.openai.com/en/articles/12642688-chatgpt-rate-card-for-plus-pro-and-business)》，以及 learn.chatgpt.com 的 [Pricing](https://learn.chatgpt.com/docs/pricing) 和 [Speed](https://learn.chatgpt.com/docs/agent-configuration/speed)。Business 两条规则、Pricing 倍率、Credits 费率页和 Speed 页于 **2026-12-27** 重读；《How resets work in Codex》与《Using Codex with your ChatGPT plan》里的 banked reset 恢复规则、History 范围和周重置日说明也在 **2026-12-27** 重读；文中保留 2026-11-24、2026-12-12 的旧核对日期，那是历史记录。
 
 > 2026-11-24 核对（历史记录）：当时记录过 0.169.1 的 `--help` 没有列出 `/fast`；当天核对的 0.172.0 `--help` 同样没有斜杠命令表，`/fast` 与 `/ultrafast` 以当天的 Speed 页为准。那次没有登录，也没有在交互会话里切换速度。
 
@@ -66,7 +66,7 @@ Overview 大致分三块（具体卡片以你的套餐为准）：
 
 1. **Plan limits**：套餐内含额度（例如 Weekly limit、有时还有 5-hour limit），以及 **Resets in…**。
 2. **Credits**：余额、Add more、Automatic reload。
-3. 更下方常有 **Usage limit resets**：**Available** 列出仍可兑换的 banked reset，**History** 是重置活动的记录；下方的 **Credit usage history** 才记录 credits 使用。Available 中的重置也不是「再给你一档免费额度」：它有覆盖范围、到期时间和兑换门槛，并非都适合或可以永久留存。
+3. 更下方常有 **Usage limit resets**：**Available** 列出仍可兑换的 banked reset 和到期时间；**History** 按 [《How resets work in Codex》](https://help.openai.com/en/articles/20001498-how-resets-work-in-codex) 只显示**过去 30 天**的 banked reset 活动（`Reset received` 是收到一次留待以后用的重置，`Reset used` 是兑换过；此前付费的即时重置和 global 自动重置**不会**出现在这里，查不到记录不代表它们没发生）。下方的 **Credit usage history** 才记录 credits 使用。Available 中的重置也不是「再给你一档免费额度」：它有覆盖范围、到期时间和兑换门槛，并非都适合或可以永久留存。
 
 ![图一 Usage Overview：Plan limits、Credits 与共享说明（**历史截图**：沿用旧版本文的配图，不代表 2026-12-27 的当前界面；数字为某次示例，不是承诺值）](../图片素材/10-配置模型与权限安全/08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits/图一.png)
 
@@ -201,10 +201,12 @@ GPT-6.3 Astra 的估算区间两端都是 GPT-6.2 Astra 的 3 倍。帮助中心
 |---|---|---|
 | 作用 | 内含用完后按量续用 | 刷新适用的套餐额度窗口 |
 | 现在能不能买／留 | 账号有资格时可购买（Free／Go 等以页面为准） | 即时重置的购买已暂停；此前付费买过的即时重置会立即刷新其覆盖的额度，不能留到以后。banked reset 可留存到用掉或过期 |
-| 会不会改周重置日 | 一般不因买 credits 而改 | 付费即时重置／完整 banked 会影响周日程 |
+| 会不会改周重置日 | 一般不因买 credits 而改 | 只有实际恢复了被覆盖的周额度才会变：此前付费买过的即时重置会立刻刷新覆盖项并影响之后的周重置（成功付费重置后，下一次周重置是「首个使用恢复后周额度的请求」后 7 天；现已暂停购买）；banked reset 只把低于 100% 的覆盖项恢复到 100%，周额度已满（100%）时不重启周周期 |
 | 详解 | 本文 | [容量不足与额度重置](../15-故障排查与常见问题/01-Codex模型容量不足与额度重置排查.md) |
 
-2026-12-27 重读的 Help 20001516 写明：`Purchases of instant resets are paused.` 如果此前付费买过即时重置，它会立刻刷新覆盖的额度（即使当时还有剩余），不能保存到以后。上表把「即时重置」和可留存的 banked reset 分开写，不要按旧界面把即时重置当成还能随时购买。
+2026-12-27 重读的 Help 20001516 写明：`Purchases of instant resets are paused.` 如果此前付费买过即时重置，它会立刻刷新覆盖的额度（即使当时还有剩余），不能保存到以后；付费重置成功后，下一次周重置是「首个使用恢复后周额度的请求」后 7 天。上表把「即时重置」和可留存的 banked reset 分开写，不要按旧界面把即时重置当成还能随时购买。
+
+**banked reset 什么时候会改周重置日**：Help [20001498《How resets work in Codex》](https://help.openai.com/en/articles/20001498-how-resets-work-in-codex) 写明，每次兑换只恢复被覆盖、且低于 100% 的额度，已经是 100% 的额度不会被它重启；恢复了至少一档才算用掉，一档都不符合时重置仍留着。官方例子：每周周期中午结束、当前 5 小时周期到下午 3 点，再次使用前可能出现**每周剩 100%、5 小时剩 10%**，此时用一次 banked reset 只恢复 5 小时额度，**不重启每周周期**。Help [11369540《Using Codex with your ChatGPT plan》](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan) 也写，只有周额度被恢复时，周重置日才可能改变。Help 20001498 另写：banked、global 和 paid reset 都可能改动它们影响到的额度下次刷新时间（不改订阅扣费日），只有真正重启了用量周期时新日程才替换旧日程；下次刷新时间以 Settings → Usage 显示为准。
 
 ## 两条规则分别判定
 
@@ -303,7 +305,7 @@ Pricing 页也写：「On ChatGPT Business, Fast uses the Standard rate through 
 
 ### 哪些是本文核过的，哪些没有
 
-- **2026-12-27 已核对**：Business 两条规则的日期与覆盖范围（帮助中心两页，含 12-31 当天加席）；Pricing 的 Fast／Ultrafast 倍率表、credits 单价表、本地消息估算表、Voice 连接时长与模型任务分别计费、图片生成的计法；Speed 页的 Fast／Ultrafast 可用模型、速度和数据驻留；Help 12642688 的当前标题是《ChatGPT rate card for Plus, Pro, and Business》；Managing usage 页的 5 小时与每周两档、滚动窗口起点、共享池说明，以及即时重置购买已暂停、此前付费即时重置立即生效且不能留存。
+- **2026-12-27 已核对**：Business 两条规则的日期与覆盖范围（帮助中心两页，含 12-31 当天加席）；Pricing 的 Fast／Ultrafast 倍率表、credits 单价表、本地消息估算表、Voice 连接时长与模型任务分别计费、图片生成的计法；Speed 页的 Fast／Ultrafast 可用模型、速度和数据驻留；Help 12642688 的当前标题是《ChatGPT rate card for Plus, Pro, and Business》；Managing usage 页的 5 小时与每周两档、滚动窗口起点、共享池说明，以及即时重置购买已暂停、此前付费即时重置立即生效且不能留存；Help 20001498《How resets work in Codex》的 banked reset 恢复规则（只恢复低于 100% 的覆盖项、已 100% 不重启）、官方「周剩 100%、5 小时剩 10%」例子和 History 只显示过去 30 天 banked reset 活动（付费与 global 重置不入 History），Help 11369540 的周重置日说明，以及这几页的当前直链。
 - **保留的历史记录**：两张界面截图与图注来自旧文（已标为历史截图，不代表 2026-12-27 当前界面）；2026-11-24 与 2026-12-12 的核对结论保留并标明日期，其中「11-30」的活动窗口已在本页更正；2026-11-24 的 0.169.1／0.172.0 `--help` 记录一并恢复；旧版引用的 chatgpt.com/business 首页 “Nov 30” 文案不再作为依据。
 - **没有做**：没有登录任何账号、没有打开 Usage 面板、没有兑换或消费 credits、没有做真实扣费实验、没有新增截图。本文不推断「你个人会扣多少」，以你自己的 Settings → Usage 与管理员说明为准。
 
@@ -320,9 +322,10 @@ Pricing 页也写：「On ChatGPT Business, Fast uses the Standard rate through 
 
 ## 参考资料
 
-- [Using Codex with your ChatGPT plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan-usage-limits-and-troubleshooting)
-- [Managing usage with GPT-6 Astra in ChatGPT and Codex](https://help.openai.com/en/articles/20001516-managing-usage-with-gpt-6-astra-in-work-and-codex)
-- [ChatGPT rate card for Plus, Pro, and Business](https://help.openai.com/en/articles/12642688-using-credits-for-flexible-usage-in-chatgpt-personal-plans)
+- [Using Codex with your ChatGPT plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)（2026-12-27 重读：banked reset 恢复覆盖额度；只有周额度被恢复时周重置日才可能改变）
+- [How resets work in Codex](https://help.openai.com/en/articles/20001498-how-resets-work-in-codex)（2026-12-27 重读：banked reset 只恢复低于 100% 的覆盖项，已 100% 不重启；周剩 100%、5 小时剩 10% 的例子；History 只显示过去 30 天 banked reset 活动，付费与 global 重置不在此列；即时重置购买已暂停）
+- [Managing usage with GPT-6 Astra in ChatGPT and Codex](https://help.openai.com/en/articles/20001516-managing-usage-with-gpt-6-astra-in-chatgpt-and-codex)（2026-12-27 重读：即时重置购买已暂停；付费重置成功后的周重置日）
+- [ChatGPT rate card for Plus, Pro, and Business](https://help.openai.com/en/articles/12642688-chatgpt-rate-card-for-plus-pro-and-business)
 - [Speed（Fast／Ultrafast）](https://learn.chatgpt.com/docs/agent-configuration/speed)
 - [Pricing（估算区间、倍率表、credits 单价、音频和视频的 token 计法）](https://learn.chatgpt.com/docs/pricing)
 - [Long-running work（Persistent mode 的 token 消耗）](https://learn.chatgpt.com/docs/long-running-work)
