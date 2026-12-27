@@ -2,7 +2,7 @@
 id: codex-typescript-sdk-final-response
 title: "Codex TypeScript SDK 为什么把进度当答案：主干如何选择 finalResponse 并避免流式重复"
 seo_title: "Codex TypeScript SDK 的 finalResponse：final_answer 优先与消息去重"
-description: "openai/codex 主干 PR #70977 与 #70987 改了 TypeScript SDK 的 finalResponse 选择：候选只取 final_answer 或无 phase 的回复，有候选时优先最后一个非空 final_answer，其次最后一个非空的无 phase 回复；没有非空候选但有空白候选时，final_answer 的空白优先于无 phase 的空白，同级取最后一条。候选文本本身可以是空串，只有完全没有候选时才使用默认空串。turn/completed 摘要按 item/completed 的 raw.id 在轮次内去重，commentary 尾随和摘要重放不再覆盖答案。本文对照 0.180.0 与提交 19f38c9 的源码，并给出离线模拟断言；改动尚未进入稳定版，npm 0.181.0-alpha.24 已含 #70977 的选择与去重，但不是 #70987 的完整语义。"
+description: "openai/codex 主干 PR #70977 与 #70987 改了 TypeScript SDK 的 finalResponse 选择：候选只取 final_answer 或无 phase 的回复，有候选时优先最后一个非空 final_answer，其次最后一个非空的无 phase 回复；没有非空候选但有空白候选时，final_answer 的空白优先于无 phase 的空白，同级取最后一条。候选文本本身可以是空串，只有完全没有候选时才使用默认空串。turn/completed 摘要按 item/completed 的 raw.id 在轮次内去重，commentary 尾随和摘要重放不再覆盖答案。本文对照 0.180.0 与提交 19f38c9 的源码，并给出离线模拟断言；改动尚未进入稳定版：npm latest 仍为 0.180.0，alpha 渠道当前是 0.181.0-alpha.25（已含 #70977 的选择与去重，以及 #70987 的 BOM 判空与 missingUsage）；0.181.0-alpha.24 是此前的历史核验样本，当时判空仍用 text.trim()、没有 missingUsage。"
 lede: "run() 的 finalResponse 不该等于「最后一条消息」。主干现在只把 final_answer 或无 phase 的回复当候选，并用 item/completed 的 raw.id 防止 turn/completed 摘要把答案再发一遍。"
 url: /guides/codex-typescript-sdk-final-response
 status: published
@@ -25,7 +25,7 @@ related: [codex-sdk-typescript-python, codex-cli-working-row-streaming, codex-py
 howto: true
 faq:
   - q: 装的 @openai/codex-sdk 0.180.0 已经这样选 finalResponse 了吗？
-    a: '没有。0.180.0 的 thread.ts 仍然把每个 agent_message 的文本直接赋给 finalResponse，最后一条 commentary 会覆盖前面的 final_answer。改动来自 2026-12-26 与 12-27 合入主干的 PR #70977、#70987，时间晚于 0.180.0，2026-12-27 核对时 npm 的 latest 仍是 0.180.0。alpha 频道的 0.181.0-alpha.24（2026-12-27 发布）已含 #70977 的 phase 选择与 completedMessageIds 去重，但判空仍是 text.trim()、也没有 missingUsage，不是 #70987 的完整语义；这些改动尚未进入稳定版。'
+    a: '没有。0.180.0 的 thread.ts 仍然把每个 agent_message 的文本直接赋给 finalResponse，最后一条 commentary 会覆盖前面的 final_answer。改动来自 2026-12-26 与 12-27 合入主干的 PR #70977、#70987，时间晚于 0.180.0，2026-12-27 核对时 npm 的 latest 仍是 0.180.0。npm 的 alpha 渠道当前是 0.181.0-alpha.25（2026-12-27 发布），已含 #70977 的 phase 选择与 completedMessageIds 去重，以及 #70987 的 BOM 判空与 missingUsage；更早的 0.181.0-alpha.24 是历史核验样本，它已含 #70977 的选择与去重，但判空仍是 text.trim()、也没有 missingUsage。这些改动尚未进入稳定版。'
   - q: 有 phase 的消息都算候选吗？
     a: 只有 phase 为 final_answer 或没有 phase 的 agent message 才是候选。commentary、partial_answer 等其他取值既不当答案，也不参与全空回退；它们仍会进入 items 数组。
   - q: 全空时为什么不直接返回空串？
@@ -38,7 +38,7 @@ faq:
 
 # Codex TypeScript SDK 为什么把进度当答案：主干如何选择 finalResponse 并避免流式重复
 
-> 版本状态：2026-12-27 核对时，npm 上 `@openai/codex-sdk` 的 latest 是 0.180.0，PyPI 的 `openai-codex` 同为 0.180.0；npm 的 alpha 渠道是 0.181.0-alpha.24（2026-12-27 发布），本文下载了它的包内 `dist/index.js`：已含 #70977 的 phase 选择与 `completedMessageIds` 去重，但判空仍是 `text.trim()`、也没有 `missingUsage`，不是 #70987 的完整语义。改动来自 openai/codex 主分支的两个 PR：[#70977](https://github.com/openai/codex/pull/70977)（2026-12-26 23:44 UTC 合并，merge commit `58e58ce`）与 [#70987](https://github.com/openai/codex/pull/70987)（2026-12-27 00:01 UTC 合并，merge commit `6fbe3c6`）。本文按提交 `19f38c931b1c88afc2663f3b091aec2877ae2853` 的 `sdk/typescript/src/thread.ts`、`sdk/typescript/src/appServerEvents.ts` 及同 PR 的回归测试核对，**没有安装或调用真实 SDK**；文中的断言是离线模拟的结果，不能当作实跑记录。**这些改动尚未进入稳定发行版。**
+> 版本状态：2026-12-27 核对时，npm 上 `@openai/codex-sdk` 的 latest 是 0.180.0，PyPI 的 `openai-codex` 同为 0.180.0；npm 的 alpha 渠道当前是 0.181.0-alpha.25（2026-12-27 发布）。本文下载了 0.181.0-alpha.25 的包内 `dist/index.js`：已含 #70977 的 phase 选择与 `completedMessageIds` 去重，也有 #70987 的 BOM 判空（`!/[\S\uFEFF]/u`）与 `missingUsage`（区分缺失 usage 与零用量）。同一天更早的 0.181.0-alpha.24 是本文的历史核验样本：它已含 #70977 的 phase 选择与 `completedMessageIds` 去重，但判空仍是 `text.trim()`、也没有 `missingUsage`。改动来自 openai/codex 主分支的两个 PR：[#70977](https://github.com/openai/codex/pull/70977)（2026-12-26 23:44 UTC 合并，merge commit `58e58ce`）与 [#70987](https://github.com/openai/codex/pull/70987)（2026-12-27 00:01 UTC 合并，merge commit `6fbe3c6`）。本文按提交 `19f38c931b1c88afc2663f3b091aec2877ae2853` 的 `sdk/typescript/src/thread.ts`、`sdk/typescript/src/appServerEvents.ts` 及同 PR 的回归测试核对，**没有安装或调用真实 SDK**；文中的断言是离线模拟的结果，不能当作实跑记录。**这些改动尚未进入稳定发行版。**
 
 ## 最后消息为何不是答案
 
@@ -138,7 +138,7 @@ all 31 assertions passed (14 new selection + 1 legacy control + 7 dedupe + 9 usa
 1. 看安装进来的包或源码里有没有 `phase === "final_answer"` 这一判断（`sdk/typescript/src/thread.ts`）；
 2. 输入两条原始 `item/completed` 通知（final_answer、commentary）和一条带同一 `raw.id` 的 `turn/completed` 摘要，断言事件适配层输出的 SDK `item.completed` 中答案只出现一次，并核对 `finalResponse` 仍是 final_answer。
 
-没有上述判断的稳定版（latest 0.180.0）不要当成已有这些能力；alpha 的 0.181.0-alpha.24 已含 #70977 的选择与去重，但还不是 #70987 的完整语义。要完整行为，等包含两者的稳定发行版或自己从主分支构建。
+没有上述判断的稳定版（latest 0.180.0）不要当成已有这些能力；2026-12-27 核对时 npm alpha 渠道的 0.181.0-alpha.25 已含 #70977 的选择与去重，以及 #70987 的 BOM 判空与 `missingUsage`；更早的 0.181.0-alpha.24 只是历史核验样本（判空仍用 `text.trim()`、没有 `missingUsage`）。要稳定版行为，等包含两者的稳定发行版或自己从主分支构建。
 
 ## 相关阅读
 
