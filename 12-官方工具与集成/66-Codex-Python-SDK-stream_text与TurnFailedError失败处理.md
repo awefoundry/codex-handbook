@@ -68,7 +68,7 @@ for chunk in client.stream_text(thread_id, prompt):
 
 ## 循环外捕获异常
 
-同步和异步写法都要把 `try` 放在循环外。下面两个函数假定调用方已创建并管理同步 `CodexClient` 或异步 `AsyncCodexClient` 实例（例如通过 `Codex` 客户端取得，不要照抄成未配置参数的构造函数），只展示如何消费迭代器。`show_preview` 和 `show_preview_async` 是占位函数，换成你自己的界面更新逻辑：
+同步和异步写法都要把 `try` 放在循环外。下面两个函数假定调用方已创建并初始化好同步 `CodexClient` 或异步 `AsyncCodexClient` 实例，只展示如何消费迭代器。`Codex`／`AsyncCodex` 是高层封装，并不公开它们内部的低层客户端（只保存在私有 `_client` 字段里），不要通过私有字段去取；这两个低层客户端分别从 `openai_codex.client` 和 `openai_codex.async_client` 导入，创建与初始化方式见本节末尾。`show_preview` 和 `show_preview_async` 是占位函数，换成你自己的界面更新逻辑：
 
 ```python
 from openai_codex import CodexError, TurnFailedError
@@ -122,6 +122,37 @@ async def read_text_async(client, thread_id: str, prompt: str):
 
     return {"state": "ended_normally", "text": "".join(parts)}
 ```
+
+上面两个函数只负责消费迭代器。调用方要自己创建并初始化低层客户端：
+
+```python
+import asyncio
+
+from openai_codex.client import CodexClient
+from openai_codex.async_client import AsyncCodexClient
+
+
+def run_sync() -> None:
+    with CodexClient() as client:  # with 只调用 start()，不会自动 initialize
+        client.initialize()
+        thread_id = client.thread_start().thread.id
+        outcome = read_text(client, thread_id, "用一句话说明这次修改。")
+        print(outcome)
+
+
+async def main() -> None:
+    async with AsyncCodexClient() as client:  # async with 同样只 start()
+        await client.initialize()
+        thread_id = (await client.thread_start()).thread.id
+        outcome = await read_text_async(client, thread_id, "用一句话说明这次修改。")
+        print(outcome)
+
+
+run_sync()
+asyncio.run(main())
+```
+
+`Codex` 和 `AsyncCodex` 是高层封装，它们只把低层客户端保存在私有字段里，没有公开的取出方式；要用 `stream_text()` 时，自己从 `openai_codex.client` 导入 `CodexClient`、从 `openai_codex.async_client` 导入 `AsyncCodexClient` 即可。`with`／`async with` 只调用 `start()` 打开连接：要显式调用 `initialize()` 完成初始化，再用 `thread_start()` 返回的 `.thread.id` 作为 `stream_text()` 的 `thread_id`；没初始化就调用 `thread_start()` 等请求，app-server 会以 `Not initialized` 拒绝。异步客户端的 `initialize()` 和 `thread_start()` 都要逐个 `await`，`stream_text()` 仍用 `async for` 消费。
 
 捕获顺序有实际含义：文档说明 `TurnFailedError` 继承自 `CodexError` 和 `RuntimeError` 所在的异常层次，应先用专门的 `except TurnFailedError` 分支处理失败轮，再处理更宽泛的 SDK 异常。不要把捕获放在 `for` 循环内部，也不要把整个应用写成一个宽泛的 `except Exception` 后继续交付文本。传输断开、调用参数错误和服务端报告 turn failed 是不同问题，混合以后既无法重试，也无法告诉用户是否要换参数。
 
@@ -206,7 +237,7 @@ with Codex() as codex:
 
 这不是“服务端没失败”，只是旧客户端没有把这个失败报告给这个底层方法。不要用旧版里“循环没异常”的观察，反证主干示例应该删掉异常处理；反过来，也不能把主干的 `TurnFailedError` 示例直接写进要求所有人都能运行的 0.180.0 教程。
 
-离线模拟按同步、异步两种控制流重写了合并后的判断，共 6 项检查通过：
+离线模拟按同步、异步两种控制流重写了合并后的判断。首批 6 项检查通过：
 
 ```text
 PASS failed_before_first_delta
@@ -218,7 +249,9 @@ PASS old_0.180.0_silent_on_failed
 6/6 checks passed
 ```
 
-模拟断言了“失败可能没有首片”“部分输出后失败仍抛异常”“error=None”“completed 与 interrupted 都不抛这个异常”，以及旧版对 failed 的静默结束。它验证的是本文的事件分支和示例理解，**不是对真实 app-server、网络 503 或安装包的运行测试**。
+这 6 项断言了“失败可能没有首片”“部分输出后失败仍抛异常”“error=None”“completed 与 interrupted 都不抛这个异常”，以及旧版对 failed 的静默结束。
+
+同一组离线模拟后来又补了 14 项检查，覆盖入口选择和异常顺序：`stream_text()` 在迭代时自己发起并消费的这一轮，和事后 `run()` 新开的一轮不是同一轮；只消费同一个 `handle.stream()` 时 failed／completed／interrupted 都不抛 `TurnFailedError`，终态要读 `payload.turn.status`；`handle.run()` 对 failed 仍抛 `TurnFailedError`；`TurnFailedError` 先于 `CodexError` 被捕获；异步路径里其他 `CodexError` 进入 `sdk_error` 分支，`error=None` 仍进入失败分支。两批合计 20 项。它们验证的是本文的事件分支、入口选择和示例理解，**不是对真实 app-server、网络 503 或安装包的运行测试**。
 
 在自己的集成里可以这样验收：
 
