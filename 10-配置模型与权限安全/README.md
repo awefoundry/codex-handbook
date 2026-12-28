@@ -15,7 +15,7 @@
 ## 已上线文章
 
 - [Codex 模型怎么选：GPT-6.2 Sol 起步、复杂项目试 GPT-6.3 Astra，以及 GPT-5.6 Sol、Terra 退役后旧线程怎么处理](./01-Codex模型怎么选-推理强度Low-Medium-High有什么区别.md)
-- [Codex 与 Claude Code 怎么选：按 GPT-6.2 Astra 与 Sol 更新对照，Terra 和 Luna 放在什么位置](./02-Codex与其他编程模型比较.md)
+- [Codex 与 Claude Code 怎么选：按编码任务、模型入口和上下文比较](./02-Codex与其他编程模型比较.md)（2026-12-28 按 OpenAI Model selection、Models、ChatGPT 帮助页与 Anthropic 模型文档核对：GPT-6.2 Sol 作为多数任务起点，GPT-6.3 Astra 在选择器可见时试复杂项目，日常小修复三档为 Luna Low／Terra Low／Sol Low；Codex 默认窗口分别为 500k／272k，model_context_window 上限为 872k；Claude Code 别名随提供商和版本变化，Anthropic API 当前 Opus／Sonnet 5.6、Haiku 5.5，云商表为 Opus 5.6／Sonnet 5.6／Haiku 4.5，gateway 的 Haiku 先看是否提供 4.5，否则 v2.1.354+ 才取最新可用，文档标明 1M context／128K output；Chat 与 Work 合并在 Pro 和合资格自助 ChatGPT Business，合资格 Enterprise 由所有者 opt-in beta。保留原 id、路径、URL 与首发日期；没有登录、模型请求、账号选择器或真实跑分，没有新增截图）
 - [Codex 桌面端设置怎么调：权限模式、个人指令与 Memories、Follow-up behavior](./03-Codex桌面端协作设置.md)
 - [Codex config.toml 配置指南：配置层级、-c 临时覆盖、Profile 文件和生效检查](./04-Codex-config.toml深入配置-字段覆盖关系与排查方法.md)
 - [Codex 沙箱与主机权限风险：git show 白名单逃逸复盘，和现在怎么用权限、Rules、Hooks 防](./05-Codex沙箱与主机权限风险.md)
