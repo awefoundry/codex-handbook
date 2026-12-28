@@ -27,11 +27,11 @@ faq:
   - q: 日常修复先选 Codex 的 GPT-6.2 Sol，还是 Claude Code 的 Sonnet？
     a: "两者是不同提供商的产品档位，不能从名字硬配。按 2026-12-28 的官方文档，多数 ChatGPT／Codex 任务可从 GPT-6.2 Sol 起；Claude Code 的 sonnet 侧重轻量、边界清楚的任务，opus 是多步复杂工作的推荐起点。要用你自己的仓库和任务比较，不按跑分或名称选赢家。"
   - q: 普通 Chat 里看不到 GPT-6.2 Sol 或 GPT-6.3 Astra，能推出 Chat 永远没有吗？
-    a: "不能。账号、套餐、工作区和 rollout 都会影响选择器。官方帮助页说 Chat 与 Work 已在 Pro 和合资格 Business 合并，Plus 也可一起使用，部分 Enterprise 还在 opt-in beta；如果你的界面仍有分开的标签，应先打开 Work 再看。"
+    a: "不能。账号、套餐、工作区和 rollout 都会影响选择器。官方帮助页说 Chat 与 Work 已合并在 ChatGPT Pro 和合资格的自助 ChatGPT Business 工作区，ChatGPT Plus 也可一起使用，部分合资格 Enterprise 工作区的所有者可以选择加入 beta；如果你的界面仍有分开的标签，应先打开 Work 再看。"
   - q: Codex 的默认上下文是不是都有一百万 token？
     a: "不是。Models 页当前写 GPT-6.3 Astra 的 Codex 默认窗口是 272,000 token，GPT-6.2 Sol 是 500,000；在 config.toml 设 model_context_window 后，两款最多支持到 872,000 token。872,000 是配置上限，不是默认值。"
   - q: Claude 的 opus 和 sonnet 一定指向 Opus 5.6、Sonnet 5.6 吗？
-    a: "在 Anthropic API 当前映射是这样，但别把别名当成固定版本。Claude Code 文档列出 Amazon Bedrock、Google Cloud 等提供商可能给不同的 Haiku，gateway 的 Opus/Sonnet 由 gateway 决定；组织限制或 Fast mode 也可能改变实际版本。"
+    a: "在 Anthropic API 当前映射是这样，但别把别名当成固定版本。Claude Code 文档的表格里，Claude Platform on AWS、Google Cloud、Amazon Bedrock、Microsoft Foundry 等云商当前写的是 Opus 5.6／Sonnet 5.6／Haiku 4.5，与 Anthropic API 的 Haiku 5.5 不同；gateway 的 Opus/Sonnet 由 gateway 决定，Haiku 先看 gateway 是否提供 4.5。组织限制、Fast mode、Bedrock Mantle 或区域策略也可能让 alias 落到旧版本。"
   - q: 本文做过两个产品的真实编码跑分或账号验证吗？
     a: "没有。本文只匿名核对了 OpenAI 与 Anthropic 的公开文档和帮助页；没有登录、选择模型、发模型请求或运行真实编码任务，也没有引用第三方跑分作为结论。"
 ---
@@ -67,7 +67,7 @@ OpenAI 的 Models 页把 **GPT-6.3 Astra** 放在 demanding work across code、a
 
 ### 日常、有界的修复
 
-先给一个仓库约束、复现和可运行测试，再让 Codex 从 **GPT-6.2 Sol** 起。Model selection 的软件工程表把“修一个范围明确的 Bug”列为不同取舍：偏低用量可选 Luna 或 Terra 的较低档，重视结果可选 Sol 的较低档；“更新或调试既有软件”的平衡起点是 Sol Medium。也就是说，日常起点不是把所有任务都升到最高推理档。
+先给一个仓库约束、复现和可运行测试，再让 Codex 从 **GPT-6.2 Sol** 起。Model selection 的软件工程表把“修一个范围明确的 Bug”分成三档：省用量选 **GPT-6 Luna · Low**，平衡选 **GPT-6.1 Terra · Low**，重视输出质量选 **GPT-6.2 Sol · Low**；“更新或调试既有软件”的平衡起点是 GPT-6.2 Sol · Medium。也就是说，日常起点不是把所有任务都升到最高推理档。
 
 Claude Code 一侧，官方把 `sonnet` 描述为适合 lighter、well-scoped tasks，把 `opus` 放在更复杂、多步骤工作的推荐起点。`opusplan` 是另一种工作流：先让 Opus 做计划，再切 Sonnet 执行。它不会自动保证代码正确，适合你已经想让执行档位和计划档位分开的情况。
 
@@ -103,8 +103,8 @@ Claude Code 的别名更明显地会随环境变化。Claude Code 的 model conf
 | 提供商 | `opus` | `sonnet` | `haiku` |
 | --- | --- | --- | --- |
 | Anthropic API | Opus 5.6 | Sonnet 5.6 | Haiku 5.5 |
-| Amazon Bedrock、Claude Platform on AWS、Google Cloud、Microsoft Foundry 等 | Opus 5.6／Sonnet 5.6，具体看提供商与区域 | Sonnet 5.6 | 文档列出的 Haiku 4.5，或因版本／网关而不同 |
-| Claude apps gateway | 由 gateway 决定 | 由 gateway 决定 | gateway 若提供则可为旧版；较新 Claude Code 会选择 gateway 的最新可用 Haiku |
+| Claude Platform on AWS、Claude Models on Google Cloud（Anthropic managed）、Amazon Bedrock（含 Mantle）、Google Cloud 的 Agent Platform、Microsoft Foundry | Opus 5.6 | Sonnet 5.6 | Haiku 4.5 |
+| Claude apps gateway | 由 gateway 决定 | 由 gateway 决定 | gateway 提供 Haiku 4.5 时用 4.5；否则在 Claude Code v2.1.354 或更高版本上，才取 gateway 提供的最新 Haiku |
 
 要使用 Opus 5.6 和 Sonnet 5.6，Claude Code 文档要求 **v2.1.354 或更高**。别名会更新，因此需要固定版本时，应使用提供商确认的完整模型 ID，或设置对应的 `ANTHROPIC_DEFAULT_OPUS_MODEL`、`ANTHROPIC_DEFAULT_SONNET_MODEL` 等变量；组织白名单、Fast mode、Amazon Bedrock 的 Mantle 或区域策略还可能覆盖你的预期。`fable` 是另一条面向最难、最长任务的别名，不等于任何账号的默认模型。
 
@@ -120,7 +120,7 @@ OpenAI 的 Models 页当前分别写：
 - **GPT-6.2 Sol** 在 Codex 的默认上下文窗口：**500,000 token**；
 - 若在 Codex 的 `config.toml` 设置 `model_context_window`，两者都支持到 **872,000 token** 的上限。
 
-因此不能再用“Codex 默认 100 万 token”概括这两款当前型号，也不能因为看到 872,000 就以为每个会话自动开到这个数。默认值、配置值、计费和使用限制仍要分开。Windows 目录中的旧截屏和旧文章可能反映历史配置，判断当前值要以这次表格和自己的 config 为准。
+因此不能再用“Codex 默认 100 万 token”概括这两款当前型号，也不能因为看到 872,000 就以为每个会话自动开到这个数。默认值、配置值、计费和使用限制仍要分开；判断当前值要以官方文档的当前表格和自己的 config 为准。
 
 Anthropic 的 Models overview 当前把 **Fable 5.2、Opus 5.6、Sonnet 5.6、Haiku 5.5** 列为 **1M token 上下文、128K token 最大输出**。这是 Anthropic API／模型页的容量口径；Claude Code 文档还说明，alias、提供商、region、网关、组织限制和 ZDR 可用性可能改变实际版本与上下文。旧型号并非统一如此，例如文档表格里的 Opus 4.5 和 Haiku 4.5 是 200K 上下文、64K 最大输出。
 
@@ -133,7 +133,7 @@ Anthropic 的 Models overview 当前把 **Fable 5.2、Opus 5.6、Sonnet 5.6、Ha
 
 ## 按账号验证
 
-OpenAI 帮助页说，合资格的 Plus、Pro、Business、Enterprise 和 Edu 账号可以使用 GPT-6.3 Astra；Healthcare 等场景可能有不同，教育研究类工作区也可能受资格影响。Chat 与 Work 的展示正在变化：Pro 和合资格 Business 已合并，Plus 可在 web、mobile、desktop 一起用，部分 Enterprise 由管理员选择是否参加 beta。若界面仍显示分开的标签，先打开 **Work** 再看模型；若你已经合并，则按当前账号、工作区、会话和 rollout 判断。
+OpenAI 帮助页说，合资格的 Plus、Pro、Business、Enterprise 和 Edu 账号可以使用 GPT-6.3 Astra；Healthcare 等场景可能有不同，教育研究类工作区也可能受资格影响。Chat 与 Work 的展示正在变化：官方帮助页写 Chat 与 Work 已合并在 ChatGPT Pro 和合资格的自助 ChatGPT Business 工作区；ChatGPT Plus 可以在 web、mobile、desktop 上同时使用 Chat 与 Work；合资格 Enterprise 工作区的所有者可以加入 beta，并选择哪些角色获得访问权。若界面仍显示分开的标签，先打开 **Work** 再看模型；若你已经合并，则按当前账号、工作区、会话和 rollout 判断。
 
 这意味着不能写“普通 Chat 没有 GPT-6.2 Sol 或 GPT-6.3 Astra”。更准确的说法是：**是否出现取决于套餐、工作区、账号、入口与 rollout；你在 Chat 没看到，不代表别人或下一轮也不能在 Chat 看到。** 如果模型缺失，先确认账号与工作区，在 Enterprise／Edu 再由管理员检查模型访问和角色。
 

@@ -29,7 +29,7 @@ faq:
   - q: try/except 应该包哪一段？
     a: "包住整个 for 或 async for，不要只包获取迭代器的那一行，也不要只在每片文本的处理代码里捕异常。失败可能在没有首片时发生，也可能在已经 yield 若干片后发生；生成器只有在继续迭代时才会走到终态检查。"
   - q: 循环没有抛异常，能判定这一轮 completed 了吗？
-    a: "不能。这个底层方法遇到 completed 或 interrupted 都可能正常结束。它只把失败轮转成异常，不会用正常结束替你区分完成与中断；需要明确终态时，要读上层 stream() 或 run() 的终态。"
+    a: "不能。stream_text() 在开始迭代时自己发起并消费这一轮，遇到 completed 或 interrupted 都可能正常结束，只把 failed 转成异常。不能事后再对同一轮调 run()，也不能另发一轮追认；要明确终态，须在开始时就改用 thread.run()／handle.run() 读 TurnResult.status，或消费同一个 handle.stream() 里 turn/completed 的 payload.turn.status。"
   - q: TurnFailedError.error 一定存在吗？
     a: "不一定。error 是 TurnError 或 None；服务器省略错误对象时它就是 None。先判断再读 error.codex_error_info，不要写 exc.error.message。"
   - q: 现在安装 PyPI 的 openai-codex 0.180.0 就有这个行为吗？
@@ -38,7 +38,7 @@ faq:
 
 # Codex Python SDK 流式输出为何有文字仍会失败：在 stream_text() 迭代中捕获 TurnFailedError
 
-> 版本状态：本文按 openai/codex PR [#71222](https://github.com/openai/codex/pull/71222) 核对。该 PR 于 2026-12-27 16:52 UTC 合入，固定提交为 `2c2394b0b219ba456938f3e8bd0c588f6b16e1f2`。依据同一提交的 `sdk/python/docs/api-reference.md`、同步与异步客户端的 `stream_text()` 实现和 `tests/test_stream_text.py`。2026-12-28 查询 PyPI 时，`openai-codex` latest 仍是 0.180.0；它的 wheel 没有 `TurnFailedError`，也没有主干新增的失败轮异常分支。下面的 Python 代码是接口用法说明，终态清单来自离线模拟，**没有安装该主干版本、启动 app-server 或请求模型**，没有新增截图。
+> 版本状态：本文按 openai/codex PR [#71222](https://github.com/openai/codex/pull/71222) 核对。该 PR 于 2026-12-27 16:52 UTC 合入，固定提交为 `2c2394b0b219ba456938f3e8bd0c588f6b16e1f2`。依据同一提交的 `sdk/python/docs/api-reference.md`、同步与异步客户端的 `stream_text()` 实现、`api.py` 的 `TurnHandle`／`AsyncTurnHandle` 和 `tests/test_stream_text.py`。2026-12-28 查询 PyPI 时，`openai-codex` latest 仍是 0.180.0；它的 wheel 没有 `TurnFailedError`，也没有主干新增的失败轮异常分支。下面的 Python 代码是接口用法说明，终态清单来自离线模拟，**没有安装该主干版本、启动 app-server 或请求模型**，没有新增截图。
 
 流式界面很容易让人产生一个错觉：屏幕上已经有文字，任务就至少完成了一半。`stream_text()` 的 `delta` 只说明服务端已经产出了某个 agent message 的片段；一轮任务最后仍可能以失败结束。新实现的职责是让调用方看见这个失败，而不是把部分文本冒充成正常结束。
 
@@ -46,7 +46,7 @@ faq:
 
 ## delta 不代表成功
 
-`CodexClient.stream_text()` 和 `AsyncCodexClient.stream_text()` 处理的是低层文本增量。测试里的每条 `item/agentMessage/delta` 在合并后都会被 yield；随后收到 `turn/completed` 时，客户端检查 `status`。如果状态是 `failed`，迭代器抛出 `TurnFailedError`。
+`CodexClient.stream_text()` 和 `AsyncCodexClient.stream_text()` 处理的是低层文本增量：开始迭代时，它们会通过 `_start_turn(..., for_handle=False)` 自己发起一轮，并消费该轮通知直到 `turn/completed`。测试里的每条 `item/agentMessage/delta` 在合并后都会被 yield；随后收到 `turn/completed` 时，客户端检查 `status`。如果状态是 `failed`，迭代器抛出 `TurnFailedError`。
 
 失败有两种到达顺序：
 
@@ -64,12 +64,19 @@ for chunk in client.stream_text(thread_id, prompt):
 
 这段代码无法在异常路径上收尾，也没有区分自然结束的不同原因。至少要区分“迭代器自然结束”和“抛出 `TurnFailedError`”，但自然结束仍不等于任务已完成。
 
+`stream_text()` 自己发起并消费了本轮，所以不能在同一轮结束后再用 `thread.run()` 或 `handle.run()` 补读状态，更不能事后另发一轮来追认上一轮——那会启动新一轮，结果不是原来这一轮。要同时拿到文本和最终状态，必须在任务开始时选另一条入口：`handle = thread.turn(...)`（异步为 `handle = await async_thread.turn(...)`）后只消费同一个 `handle.stream()`，从 `turn/completed` 通知的 `payload.turn.status` 读终态；或者用 `thread.run()`／`handle.run()` 的 `TurnResult.status`（`failed` 仍抛 `TurnFailedError`）。入口选择见后面的“要终态，从一开始就选对入口”。
+
 ## 循环外捕获异常
 
-同步和异步写法都要把 `try` 放在循环外。下面两个函数假定调用方已创建并管理客户端，只展示如何消费迭代器：
+同步和异步写法都要把 `try` 放在循环外。下面两个函数假定调用方已创建并管理同步 `CodexClient` 或异步 `AsyncCodexClient` 实例（例如通过 `Codex` 客户端取得，不要照抄成未配置参数的构造函数），只展示如何消费迭代器。`show_preview` 和 `show_preview_async` 是占位函数，换成你自己的界面更新逻辑：
 
 ```python
 from openai_codex import CodexError, TurnFailedError
+
+
+def show_preview(text: str) -> None:
+    """占位：同步界面更新；换成你的展示逻辑。"""
+    print(text)
 
 
 def read_text(client, thread_id: str, prompt: str):
@@ -77,7 +84,7 @@ def read_text(client, thread_id: str, prompt: str):
     try:
         for chunk in client.stream_text(thread_id, prompt):
             parts.append(chunk.delta)
-            show_preview("".join(parts))  # 只更新界面
+            show_preview("".join(parts))  # 只更新界面，不写最终结果
     except TurnFailedError as exc:
         return {
             "state": "failed",
@@ -93,18 +100,25 @@ def read_text(client, thread_id: str, prompt: str):
 异步版本使用同一种边界，只把 `for` 换成 `async for`：
 
 ```python
+async def show_preview_async(text: str) -> None:
+    """占位：异步界面更新；可在这里 await 你自己的 I/O。"""
+    print(text)
+
+
 async def read_text_async(client, thread_id: str, prompt: str):
     parts: list[str] = []
     try:
         async for chunk in client.stream_text(thread_id, prompt):
             parts.append(chunk.delta)
-            await show_preview("".join(parts))
+            await show_preview_async("".join(parts))
     except TurnFailedError as exc:
         return {
             "state": "failed",
             "partial": "".join(parts),
             "error": exc.error,
         }
+    except CodexError as exc:
+        return {"state": "sdk_error", "partial": "".join(parts), "cause": exc}
 
     return {"state": "ended_normally", "text": "".join(parts)}
 ```
@@ -120,6 +134,11 @@ async def read_text_async(client, thread_id: str, prompt: str):
 因此，展示错误时应先分支：
 
 ```python
+def describe_turn_error(error) -> str:
+    """占位：按实际 SDK 版本的 TurnError 字段读取并先脱敏。"""
+    return "任务失败（错误详情已隐藏）"
+
+
 def failure_detail(exc: TurnFailedError) -> str:
     if exc.error is None:
         return "任务失败，服务器没有附带详细错误对象"
@@ -128,18 +147,52 @@ def failure_detail(exc: TurnFailedError) -> str:
     return describe_turn_error(exc.error)
 ```
 
-保留原始 `error` 对诊断有价值。`codex_error_info` 可以指出连接失败一类原因，HTTP 状态码也藏在相应结构中；不要把整个对象直接拼进公开日志，先用你已知的字段做脱敏。不要因为 `error is None` 就改判成功，也不要把 `str(exc)` 当成稳定的机器接口。
+`describe_turn_error` 是占位，不演示具体字段读取。保留原始 `error` 对诊断有价值。`codex_error_info` 可以指出连接失败一类原因，HTTP 状态码也藏在相应结构中；不要把整个对象直接拼进公开日志，先用你已知的字段做脱敏。不要因为 `error is None` 就改判成功，也不要把 `str(exc)` 当成稳定的机器接口。
 
 按合并后的行为，可以把常见路径分开：
 
-| `turn/completed` 的结果 | `stream_text()` 的表现 | 调用方该做什么 |
+| `turn/completed` 的结果 | `stream_text()` 的表现 | 单独用它的调用方该做什么 |
 | --- | --- | --- |
 | `failed` | 在迭代时抛出 `TurnFailedError`，即使此前已有 delta | 标为失败，保留已收到的片段用于排障，不作为最终结果提交 |
-| `completed` | 正常结束，没有 `TurnFailedError` | 仍需由上层终态确认完成 |
-| `interrupted` | 正常结束，没有 `TurnFailedError` | 当作中断，不当成模型失败，也不要当完整结果 |
+| `completed` | 自然结束，没有 `TurnFailedError` | 无法仅凭自然结束确认完成；需要 status 就从开始换入口 |
+| `interrupted` | 自然结束，没有 `TurnFailedError` | 无法仅凭自然结束区分中断；需要 status 就从开始换入口 |
 | 传输或其他 SDK 错误 | 由相应异常路径报告 | 与 failed turn 分开记录和处理 |
 
-关键限制是“completed”和“interrupted”两行：**自然结束不是“成功”的同义词。** `stream_text()` 只给你文本增量，并把 failed 变成异常；它没有提供一个可靠的布尔返回值来告诉你自然结束时到底是 completed 还是 interrupted。若业务要区分这两种情况，必须消费上层 `stream()` 或 `run()` 的终态，或读取独立的 `turn/completed` 结果，再决定是否交付。不要从“有文本且没抛异常”推导 completed。
+关键限制是“completed”和“interrupted”两行：**自然结束不是“成功”的同义词。** `stream_text()` 只给你文本增量，并把 failed 变成异常；它没有提供一个可靠的布尔返回值来告诉你自然结束时到底是 completed 还是 interrupted。不要从“有文本且没抛异常”推导 completed，也不要等它结束后再发一轮去问“刚才那轮怎么样”。
+
+### 要终态，从一开始就选对入口
+
+能不能读到终态，取决于创建这一轮时选了哪个入口，而不是事后补一次调用：
+
+| 目的 | 开始时选择 | 终态从哪里来 |
+| --- | --- | --- |
+| 只要最终结果和 status，不需要增量文本 | `thread.run(...)`（异步 `await async_thread.run(...)`）或 `handle.run()` | 返回的 `TurnResult.status`；`failed` 抛 `TurnFailedError` |
+| 既要增量文本又要终态 | `handle = thread.turn(...)`（异步 `handle = await async_thread.turn(...)`），只消费同一个 `handle.stream()` | 自己检查 `turn/completed` 通知的 `payload.turn.status`；`TurnHandle.stream()` 本身不抛 `TurnFailedError` |
+| 只要文本增量，失败可用异常表达 | `client.stream_text(thread_id, prompt)` | failed 抛 `TurnFailedError`；completed 与 interrupted 都可能自然结束 |
+
+选 `handle.stream()` 时，原样消费这一轮的通知即可（下面是核心分支，实际应用仍要在外层捕获传输或 SDK 异常）：
+
+```python
+from openai_codex import Codex
+
+with Codex() as codex:
+    thread = codex.thread_start()
+    handle = thread.turn("用一句话说明这次修改。")
+
+    parts: list[str] = []
+    status = None
+    for event in handle.stream():
+        payload = event.payload
+        if event.method == "item/agentMessage/delta":
+            parts.append(payload.delta)
+            show_preview("".join(parts))  # 沿用上文“循环外捕获异常”里的占位函数
+        elif event.method == "turn/completed":
+            status = payload.turn.status  # TurnStatus: completed / interrupted / failed
+
+    # 这里拿到的是这一个 handle 的终态；failed 时也检查 payload.turn.error。
+```
+
+一个 handle 只能有一个消费者：不能先 `stream()` 再 `run()`（文档要求每个 handle 只选一种消费方式）。如果只需要终态，`handle.run()` 或 `thread.run()` 更省事；如果还要流式展示，就必须从头消费同一个 `handle.stream()`，并自己把 `completed`、`interrupted`、`failed` 分流。`TurnHandle.stream()` 遇 `turn/completed` 就结束，不会把 failed 轮转成 `TurnFailedError`，所以用这条入口时失败判断要读 `payload.turn.status`（必要时再看 `payload.turn.error`）。
 
 ## 旧版对照和验收
 
@@ -172,7 +225,7 @@ PASS old_0.180.0_silent_on_failed
 1. 把 `try` 包在整个循环外；同步和异步各写一条目标用例。
 2. 用测试替身依次投递“首片前 failed”“两片后 failed”“completed”“interrupted”，断言异常、收到的片段和最终展示状态分别正确。
 3. 断言 `exc.error is None` 时仍进入失败分支；对象存在时只读取已确认字段，并对日志脱敏。
-4. 对正常结束的路径再检查上层终态；任务被中断时不要发出成功通知，也不要把首片前失败渲染成空答案。
+4. 需要区分完成与中断时，从一开始就选 `thread.run()`／`handle.run()` 读 `TurnResult.status`，或消费同一个 `handle.stream()` 的 `turn/completed`；不要等 `stream_text()` 自然结束后再发一轮。任务被中断时不要发出成功通知，也不要把首片前失败渲染成空答案。
 5. 在锁定依赖版本的测试里做 `hasattr` 或导入检查前，先确认你装的是哪个发行版；不要把主干行为的测试标成 0.180.0 已通过。
 
 相关用法见 [Codex SDK 入门](./17-Codex-SDK入门-TypeScript与Python启动继续和恢复线程.md)、[Python SDK 的 steer 与 interrupt](./64-Codex-Python-SDK等待turn-started再调用steer与interrupt.md) 和 [Python SDK 的 Pydantic 输出校验](./61-Codex-Python-SDK-0.180-Pydantic结构化输出-output-type与校验.md)。
@@ -181,6 +234,7 @@ PASS old_0.180.0_silent_on_failed
 
 - [openai/codex PR #71222](https://github.com/openai/codex/pull/71222)
 - [同一提交的 Python SDK API 参考](https://github.com/openai/codex/blob/2c2394b0b219ba456938f3e8bd0c588f6b16e1f2/sdk/python/docs/api-reference.md)
+- [同一提交的 TurnHandle 与 AsyncTurnHandle（api.py）](https://github.com/openai/codex/blob/2c2394b0b219ba456938f3e8bd0c588f6b16e1f2/sdk/python/src/openai_codex/api.py)
 - [同步客户端 client.py](https://github.com/openai/codex/blob/2c2394b0b219ba456938f3e8bd0c588f6b16e1f2/sdk/python/src/openai_codex/client.py)
 - [异步客户端 async_client.py](https://github.com/openai/codex/blob/2c2394b0b219ba456938f3e8bd0c588f6b16e1f2/sdk/python/src/openai_codex/async_client.py)
 - [tests/test_stream_text.py](https://github.com/openai/codex/blob/2c2394b0b219ba456938f3e8bd0c588f6b16e1f2/sdk/python/tests/test_stream_text.py)

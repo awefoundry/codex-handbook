@@ -59,4 +59,4 @@
 
 ## 待上线文章
 
-- [用 Codex 和 git range-diff 复审变基后的 PR：找出改写、遗漏和新增的补丁](./13-Codex用git-range-diff复审变基后的PR.md)（2026-12-28 按 Git 官方 range-diff、diff 手册和 Code review 文档整理；固定四个 SHA，比较两轮补丁系列，再用三点 diff 查最终范围。Git 2.39.5 临时仓库验证了等号、改写、整条增删、一拆二、默认忽略合并提交和两点／三点差异，没有打开真实 PR 或运行 Codex 会话，没有新增截图）
+- [用 Codex 和 git range-diff 复审变基后的 PR：找出改写、遗漏和新增的补丁](./13-Codex用git-range-diff复审变基后的PR.md)（2026-12-28 按 Git 官方 range-diff、diff 手册和 Code review 文档整理；首审记 oldBase／oldTip，复审再补 newBase／newTip，并把 rev-parse 输出保存为完整 SHA。`=` 是配对后比较作者、说明和补丁无差异，不是阈值近似，启发式只用于配对；newBase 是祖先时两点与三点 diff 相同，换成已分叉的 mainTip 才会混入主线变化。Git 2.39.5 临时仓库验证了等号、改写、整条增删、一拆二、默认忽略合并提交、两种 diff 端点，以及 range-diff --remerge-diff 报 unknown option；没有打开真实 PR 或运行 Codex 会话，没有新增截图）
