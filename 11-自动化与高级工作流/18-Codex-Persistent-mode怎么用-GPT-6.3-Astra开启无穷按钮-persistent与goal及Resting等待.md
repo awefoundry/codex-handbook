@@ -95,7 +95,7 @@ Long-running work 对 Persistent mode 的定义是：让 Codex 持续朝着你�
 | 推理强度显示固定 | *Reasoning effort is fixed while Persistent mode is active.* 开启期间推理强度固定 |
 | 选择器里没有 ∞ | 先确认选的是 GPT-6.3 Astra、模型对你的账号可用；其它情况以你当前 App 版本为准 |
 
-官方在这一步旁边的插图说明是：点推理滑块旁的 ∞ 按钮，为 GPT-6.3 Astra 打开 Persistent mode。它没有写按钮在什么情况下隐藏，也没有给对应的排障菜单。所以「设置开了却看不到 ∞」时，能照做的只有：确认模型是 GPT-6.3 Astra、确认这个模型在账号里可用。Models 页还补了一条桌面端 Codex 的操作：打开输入框下面的模型与推理控制；如果你看到的是 Power 滑块，打开 Advanced 才能选具体模型或推理强度。
+官方在这一步旁边的插图说明是：点推理滑块旁的 ∞ 按钮，为 GPT-6.3 Astra 打开 Persistent mode。它没有写按钮在什么情况下隐藏，也没有给对应的排障菜单。所以「设置开了却看不到 ∞」时，能照做的只有：确认模型是 GPT-6.3 Astra、确认这个模型在账号里可用。ChatGPT Learn 的 [Models](https://learn.chatgpt.com/docs/models) 页还补了一条桌面端 Codex 的操作：打开输入框下面的模型与推理控制；如果你看到的是 Power 滑块，打开 Advanced 才能选具体模型或推理强度。
 
 ## 各端 /goal
 

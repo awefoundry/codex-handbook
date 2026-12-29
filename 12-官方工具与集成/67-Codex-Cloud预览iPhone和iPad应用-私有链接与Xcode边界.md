@@ -33,7 +33,7 @@ faq:
   - q: "Plus 能用吗？"
     a: "帮助中心写的是在 ChatGPT Plus、Pro 或 Business 上有 Codex Cloud 访问权限的账号可以试。受管工作区里管理员还可以控制 Codex Cloud 访问权限，所以还要看你的工作区设置。"
   - q: "这和 HTTP Previews 是同一个入口吗？"
-    a: "帮助中心把「预览 iPhone 或 iPad 应用」和「预览应用或通过 SSH 连接」分成两节写。iPhone／iPad 预览只写了在云任务里让 Codex 显示预览、再从对话里打开私有链接，没有要求先去 HTTP Previews 配端口。看不到入口时以你当前界面为准。"
+    a: "官方把两件事写在不同文档里：iPhone／iPad 应用预览在 OpenAI 帮助中心的 Using Codex Cloud（https://help.openai.com/en/articles/20001545-using-codex-cloud）的 “Preview an iPhone or iPad app” 一节；HTTP Previews 和 SSH 在 ChatGPT Learn 的 Cloud environments（https://learn.chatgpt.com/docs/environments/cloud-environments）的 “Preview an app or connect over SSH” 一节。iPhone／iPad 预览只写了在云任务里让 Codex 显示预览、再从对话里打开私有链接，没有要求先去 HTTP Previews 配端口。看不到入口时以你当前界面为准。"
 ---
 
 # Codex Cloud 如何预览 iPhone 和 iPad 应用：手机打开私有链接，哪些步骤仍需 Xcode
