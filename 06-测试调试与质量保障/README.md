@@ -15,7 +15,7 @@
 
 - [用 Codex 给旧 CLI 补行为回归测试：固定退出码、stdout 和 stderr](./06-用Codex给旧CLI补行为回归测试-退出码stdout与stderr交付验收.md)
 - [Codex 做上线前端到端验收：用浏览器扩展接管已登录的浏览器，按测试用例逐条取证](./01-Codex做上线前端到端验收.md)
-- [Codex Security CLI 上手：在本地扫描仓库漏洞，核对默认模型与推理强度，再接进 CI](./02-Codex-Security-CLI本地扫描仓库漏洞.md)（2026-12-23 按 npm-v0.16.0 Release 与同版本 CLI 文档补充 optimize-container、SECURITY.md 凭据告警、patch 模型和 CI 参数变化；未安装或运行 0.16.0，未扫描）
+- [Codex Security CLI 报告怎么看：判断优先级、审阅修复与回归验收](./02-Codex-Security-CLI本地扫描仓库漏洞.md)（2026-12-29 核对官方审阅建议；以虚构案例说明优先级、修复审阅和回归验收，未运行 CLI）
 - [Codex 自动排查性能回归：拆解 OpenAI 的 Performance Factory，把排查流程写成 Skill、告警自动开任务、部署后再复核](./03-Codex自动排查性能回归-拆解OpenAI-Performance-Factory.md)
 - [Codex Security 接入 GitLab CI/CD：先跑只扫描的流水线，再按扫描档位、门禁和自动修复合并请求来配置](./04-Codex-Security接入GitLab-CI-先跑只扫描流水线再配扫描档位门禁与修复合并请求.md)
 - [Codex 排查线上告警：照 OpenAI 生产监控做法给只读权限、带证据提根因假设、提有界修复并人工批准后验证恢复](./05-Codex排查线上告警-只读取证-根因假设-有界修复与恢复验证.md)
