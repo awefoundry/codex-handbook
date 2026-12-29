@@ -95,7 +95,7 @@ Long-running work 对 Persistent mode 的定义是：让 Codex 持续朝着你�
 | 推理强度显示固定 | *Reasoning effort is fixed while Persistent mode is active.* 开启期间推理强度固定 |
 | 选择器里没有 ∞ | 先确认选的是 GPT-6.3 Astra、模型对你的账号可用；其它情况以你当前 App 版本为准 |
 
-官方在这一步旁边的插图说明是：点推理滑块旁的 ∞ 按钮，为 GPT-6.3 Astra 打开 Persistent mode。它没有写按钮在什么情况下隐藏，也没有给对应的排障菜单。所以「设置开了却看不到 ∞」时，能照做的只有：确认模型是 GPT-6.3 Astra、确认这个模型在账号里可用。
+官方在这一步旁边的插图说明是：点推理滑块旁的 ∞ 按钮，为 GPT-6.3 Astra 打开 Persistent mode。它没有写按钮在什么情况下隐藏，也没有给对应的排障菜单。所以「设置开了却看不到 ∞」时，能照做的只有：确认模型是 GPT-6.3 Astra、确认这个模型在账号里可用。Models 页还补了一条桌面端 Codex 的操作：打开输入框下面的模型与推理控制；如果你看到的是 Power 滑块，打开 Advanced 才能选具体模型或推理强度。
 
 ## 各端 /goal
 
@@ -154,7 +154,7 @@ Long-running work 建议，当你希望 Codex 连续完成任务的多个阶段�
 
 运行中你也可以直接引导它。官方说，Persistent mode 帮助 Codex 在很长的对话里始终围绕最初的目标；你插话时，它可以吸收反馈，然后在同一轮里回到没做完的工作。例如它正在修一个 bug 时，你问原因，它可以解释发现了什么，再继续修。
 
-**Ultra 和 Persistent mode 不是一回事。** Models 页把 Ultra 描述为超出单代理、用子代理加速可拆分的复杂工作；Persistent mode 讲的是让 Codex 在更长时间里持续推进同一个目标。两者解决的问题不同。
+**Ultra 和 Persistent mode 不是一回事。** Models 页把 Ultra 描述为超出单代理、用子代理加速可拆分的复杂工作，并说在桌面端用 Codex 时，如果看到 Power 滑块，要打开 Advanced 选具体模型或推理强度；同一页也提到 GPT-6.3 Astra 要跨多个阶段自主推进时用 Persistent mode。Persistent mode 讲的是让 Codex 在更长时间里持续推进同一个目标，两者解决的问题不同。
 
 ## 回到普通任务
 
@@ -162,7 +162,7 @@ Long-running work 建议，当你希望 Codex 连续完成任务的多个阶段�
 
 - Persistent mode **默认关闭**；桌面端 `Settings > General` 的开关决定 ∞ 按钮在不在模型选择器里。
 - 选择器显示 **Persistent** 就表示处在 Persistent mode；∞ 是推理滑块旁的一档，开启期间推理强度固定。
-- Persistent mode 文档写 “There's no separate goal to manage”——没有单独需要管理的目标，所以也没有 Goal 进度条那种「清除目标」按钮。
+- Long-running work 在 `/persistent` 与 `/goal` 一节写 “There’s no separate goal to manage”：Persistent mode 下没有单独要管理的目标；文档在这里没有给出 Goal 进度条那种目标管理步骤。
 - **Goal mode** 的管理方式不一样：进度条上可以暂停、恢复、编辑目标文字，或清除目标。
 - 你的权限和审批照旧。Long-running work 写，你平时的权限和审批仍然适用，开启 Persistent mode 不会放宽沙箱或审批。
 

@@ -19,6 +19,7 @@ contributors: [CodexGuide]
 date_published: 2026-12-29
 date_modified: 2026-12-29
 verified_on: 2026-12-29
+tested_cli_version: 0.179.0
 official_ref: https://docs.astro.build/en/guides/build-with-ai/
 keywords: [Codex Astro Docs MCP, search_astro_docs, Astro 组件水合, client:load, client:idle, client:visible]
 related: [mcp-getting-started, mcp-troubleshooting, codex-chrome-devtools-mcp]
@@ -38,9 +39,9 @@ faq:
 
 # Codex 接入 Astro Docs MCP：组件能显示却点不动，如何选 client:load、client:idle 和 client:visible
 
-> 核对依据：2026-12-29 阅读 Astro 官方文档 [Building Astro sites with AI tools](https://docs.astro.build/en/guides/build-with-ai/) 和 [Template directives reference](https://docs.astro.build/en/reference/directives-reference/)，以及 OpenAI 文档 [Model Context Protocol](https://learn.chatgpt.com/docs/extend/mcp)。同日在隔离的 `CODEX_HOME` 和临时 Astro 项目里做了 MCP 协议探测与浏览器验证：本机 `codex-cli 0.179.0` 只做了 `codex mcp add`／`mcp get` 登记；没有在已登录的 Codex 交互会话里让模型调用这个工具。临时样本用的是 Astro 7.5.3、`@astrojs/react` 7.1.11、React 19.3.1，选项的最低版本来自官方文档，不是这个样本的版本。文中样本没有截图。
+> 核对依据：2026-12-29 阅读 Astro 官方文档 [Building Astro sites with AI tools](https://docs.astro.build/en/guides/build-with-ai/) 和 [Template directives reference](https://docs.astro.build/en/reference/directives-reference/)，以及 OpenAI 文档 [Model Context Protocol](https://learn.chatgpt.com/docs/extend/mcp)。同日在隔离的 `CODEX_HOME` 和临时 Astro 项目里做了 MCP 协议探测与浏览器验证：本机 `codex-cli 0.179.0` 只做了 `codex mcp add`／`mcp get` 登记（frontmatter 的 `tested_cli_version: 0.179.0` 只对应这项登记验证）；没有在已登录的 Codex 交互会话里让模型调用这个工具。临时样本用的是 Astro 7.5.3、`@astrojs/react` 7.1.11、React 19.3.1，选项的最低版本来自官方文档，不是这个样本的版本。文中样本没有截图。
 
-一个 Astro 页面里的按钮在浏览器里看得见、点上去却不动；或者轮播只在滚到它的时候才开始工作。这类现象先要分清两件事：**组件有没有接上客户端 JavaScript**，以及**接上了以后什么时候水合**。前者看有没有 `client:*` 指令，后者看指令和你的 Astro 版本。
+一个 Astro 页面里的按钮在浏览器里看得见、点上去却不动；或者轮播要滚到附近才开始工作。这类现象先要分清两件事：**组件有没有接上客户端 JavaScript**，以及**接上了以后什么时候水合**。前者看有没有 `client:*` 指令，后者看指令和你的 Astro 版本。
 
 ## 按钮与轮播
 
@@ -52,11 +53,11 @@ Astro 默认把 UI 框架组件渲染成 HTML 和 CSS，不带客户端 JavaScri
 | --- | --- | --- |
 | 首屏的按钮、开关，一进来就要能点 | 页面加载后马上水合 | `client:load` |
 | 首屏但不用立刻可交互的组件 | 等页面加载完、浏览器空闲时再水合 | `client:idle` |
-| 页尾的轮播、图表这类远离首屏的重组件 | 滚动到附近才加载 | `client:visible` |
+| 页尾的轮播、图表这类远离首屏的重组件 | 进入观察范围时加载（`rootMargin` 可提前） | `client:visible` |
 
 还有一个容易被忽略的限制：**`client:*` 指令只能用在直接 import 进 `.astro` 文件的 UI 框架组件上。** 官方写明，动态标签和通过 `components` prop 传进来的自定义组件不支持 client 指令。用 `const Tag = ...; <Tag client:load />` 这种写法，或从 MDX 的 `components` prop 里拿组件来加水合指令，都不是官方支持的用法。
 
-如果指令没有问题，点不动还可能是：组件对应的框架集成没装好、水合还没轮到、滚动还没到、页面有 JavaScript 报错。往下按「浏览器验证加载和点击」一节实际点一下。
+如果指令没有问题，点不动还可能是：组件对应的框架集成没装好、水合还没轮到、还没进入观察范围、页面有 JavaScript 报错。往下按「浏览器验证加载和点击」一节实际点一下。
 
 ## 接入与查工具
 
@@ -66,6 +67,8 @@ Astro Docs MCP 是 Astro 官方文档提供的远程 MCP 服务器，不是 Open
 - 地址：`https://mcp.docs.astro.build/mcp`
 - 传输：Streamable HTTP
 - 它不是本地进程，用 kapa.ai 的索引维护最新的 Astro 文档；服务器免费、开源、远程运行，本地不需要安装什么。
+
+Astro 文档的 **Codex CLI** 标签页给的是另一种接法：`npx -y mcp-remote https://mcp.docs.astro.build/mcp`（写在 `[mcp_servers.astro-docs]` 里，`command = "npx"`、`args = ["-y", "mcp-remote", "https://mcp.docs.astro.build/mcp"]`）。`mcp-remote` 是第三方桥接包，把远程 Streamable HTTP 服务转成 stdio 给客户端用；那是文档给的兼容路径，不是唯一路径。Codex 把 Streamable HTTP 列为支持的 MCP 服务器类型，可以直接按 URL 登记。本文用的是 Codex 原生登记，没有安装或运行 `mcp-remote`；两条路指向同一个地址，按你的客户端版本选一条，别重复登记。
 
 在 Codex CLI 里用一条命令登记：
 
@@ -79,7 +82,7 @@ codex mcp add astro-docs --url https://mcp.docs.astro.build/mcp
 codex mcp get astro-docs --json
 ```
 
-本文 2026-12-29 在隔离的 `CODEX_HOME` 里跑过上面两条：登记的 `transport.type` 是 `streamable_http`，`url` 是 `https://mcp.docs.astro.build/mcp`，没有自定义 header。这条只证明**登记**对了，不证明会话里已经能用。通用核对方法见 [Codex MCP 入门：分清服务器登记和工具加载](./01-Codex-MCP入门-config与mcp-login.md)。
+本文 2026-12-29 用本机 `codex-cli 0.179.0` 在隔离的 `CODEX_HOME` 里跑过上面两条：登记的 `transport.type` 是 `streamable_http`，`url` 是 `https://mcp.docs.astro.build/mcp`，没有自定义 header。这条只证明**登记**对了，不证明会话里已经能用。通用核对方法见 [Codex MCP 入门：分清服务器登记和工具加载](./01-Codex-MCP入门-config与mcp-login.md)。
 
 进入会话之后，用 `/mcp` 看连接状态和加载到的工具。这个服务器 2026-12-29 实际只列出**一个工具**：
 
@@ -101,7 +104,7 @@ MCP 的答案不是终点。搜到之后要两件事：**回原文**，**查你�
 node -p "require('astro/package.json').version"
 ```
 
-或者看你项目的锁文件：`package-lock.json`、`pnpm-lock.yaml`、`yarn.lock`、`bun.lock` 里锁到的 `astro`。如果你是 monorepo 或多包管理器，以项目根目录实际解析到的版本为准。本文的临时样本是 Astro 7.5.3。
+或者看你项目的锁文件：`package-lock.json`、`pnpm-lock.yaml`、`yarn.lock`、`bun.lock` 里锁到的 `astro`。如果是 monorepo，别停在仓库根目录：进到实际使用 Astro 的那个应用包目录（例如 `apps/web`）再跑上面的命令，或查锁文件里该包解析到的版本。本文的临时样本是 Astro 7.5.3。
 
 为什么一定要查锁文件：官方文档给选项标了最低版本，但很多项目锁在旧版本上，照抄最新写法不报错也不生效，或者干脆编译不过。
 
@@ -134,14 +137,14 @@ node -p "require('astro/package.json').version"
 
 - 优先级：低。
 - 适合：位置很靠下的组件，或者加载成本高、用户可能根本看不到的组件。
-- 行为：组件进入视口后水合，内部用 `IntersectionObserver` 跟踪可见性。
+- 行为：组件进入观察范围时水合，内部用 `IntersectionObserver` 跟踪可见性。进入观察范围不一定靠滚动：组件本来就在首屏可见范围内，或者设了正的 `rootMargin`，都可能提前触发。
 - 选项：`rootMargin`（像素），**Astro 4.1.0 起**。传了以后，是在组件周围这一圈边距进入视口时就水合，而不是等组件本身出现。
 
 ```astro
 <HeavyImageCarousel client:visible={{rootMargin: "200px"}} />
 ```
 
-官方说 `rootMargin` 可以减少布局偏移、让慢网络下更早水合、让组件更早可交互。它也是排查「滚到一半才开始好使」时要看的参数：带了 `rootMargin`，组件还没完全进视口就已经开始水合。
+官方说 `rootMargin` 可以减少布局偏移、让慢网络下更早水合、让组件更早可交互。它也是排查「滚到一半才开始好使」时要看的参数：带了 `rootMargin`，组件还没完全进视口就已经开始水合。反过来，如果组件在首屏内、又带正的 `rootMargin`，页面一加载就可能触发水合，不需要滚动。
 
 | 写法 | 官方文档标注的引入版本 | 低于这个版本时 |
 | --- | --- | --- |
@@ -159,29 +162,29 @@ node -p "require('astro/package.json').version"
 - 临时目录，Astro 7.5.3、`@astrojs/react` 7.1.11、React 19.3.1。
 - 一个直接 import 的 React 计数器组件，加一个同样的静态组件做对照。
 - 同一页放了四份：无指令静态组件、`client:load`、`client:idle={{timeout:500}}`、屏外（远下方）的 `client:visible={{rootMargin:"200px"}}`。
-- `astro build` 成功；用 headless Chrome（800×720）本地预览，统计 `data-hydrated`、点击后的计数和 `pageerror`。
+- `astro build` 成功；用 headless Chrome（800×720）本地预览，读取组件上的 `data-hydrated`、`data-count` 和 `pageerror`。**`data-hydrated` 是样例自设的属性，不是 Astro 或浏览器自带的**：计数器组件用 React 的 `useState(false)` 和 `useEffect(() => setHydrated(true), [])`，挂载后把 `data-hydrated` 从 `false` 改成 `true`，点击时更新 `data-count`；无指令的静态组件不会执行这段 JS，所以一直是 `false`。
 
 结果（同一轮实跑，不是截图）：
 
 | 时刻 | 观察 |
 | --- | --- |
-| 初始，滚动位置 0 | 无指令静态：`hydrated=false`；`client:load`：`hydrated=true`；`client:idle`：在 `networkidle` 后等 800 毫秒再采样时已 `hydrated=true`；屏外 `client:visible`：`hydrated=false` |
-| 点击无指令静态和 `client:load` | 静态按钮计数仍是 0（没有水合，点了没反应）；`client:load` 计数变成 1 |
-| 滚到 `client:idle`（滚动位置 965） | 它早已水合，计数保持 1；`client:visible` 仍是 `hydrated=false` |
-| 滚到 `client:visible`（滚动位置 2590） | `hydrated=true`；点击后计数变成 1；页面没有 `pageerror` |
+| 初始，滚动位置 0（页面到 `networkidle` 后再等 800 毫秒才采样） | 无指令静态：`data-hydrated=false`；`client:load`：`true`；`client:idle`：这次采样时已是 `true`；屏外 `client:visible`：`false` |
+| 点击无指令静态和 `client:load` | 静态按钮 `data-count` 仍是 0（没有水合，点了没反应）；`client:load` 变成 1 |
+| 滚到 `client:idle`（滚动位置 965）并点击 | 它此前已水合，点击后 `data-count` 从 0 变成 1；此时 `client:visible` 仍是 `data-hydrated=false` |
+| 滚到 `client:visible`（滚动位置 2590）并点击 | `data-hydrated=true`；点击后 `data-count` 变成 1；页面没有 `pageerror` |
 
 几点如实说明：
 
-- 这个样本页面很小，`client:idle` 在 800 毫秒内就已经水合，所以本次**没有**观察到「它比 load 晚」的瞬间，只验证了它最终会水合。
-- 屏幕外组件的「进入视口才水合」在这里验证到了；`rootMargin` 提前水合的边界没有单独做对比实验。
-- 样本用的是 7.5.3。`timeout` 的 4.15.0、`rootMargin` 的 4.1.0 是**官方文档的版本标注**，不是在 4.1 和 4.15 的旧版本上跑出来的。
+- 这个样本页面很小；`networkidle` 后再等 800 毫秒，只是这一轮的采样时点。到那时 `client:idle` 已经水合，只能说明「这个时点已水合」；本次**没有**观察到「它比 load 晚」的瞬间，也不能据此推断确切的触发时刻。
+- 屏外组件在初始采样时是 `false`，滚到 2590 后才观测到 `true` 并点击成功；但只有两次采样，不能据此推断触发的精确边界，也不能说「视口外一定没有 JS 运行」。带正 `rootMargin` 时，组件周围 200 像素的边距进入观察范围就会提前触发；如果组件本来就在首屏，可能不滚动也会水合。本样本没有单独做 `rootMargin` 提前边界或首屏可见 `client:visible` 的对比实验。
+- 样本用的是 Astro 7.5.3。`timeout` 的 4.15.0、`rootMargin` 的 4.1.0 是**官方文档的版本标注**，不是在 4.1 和 4.15 的旧版本上跑出来的。
 
 你在自己的项目里可以这样验：
 
 1. 打开页面，先点首屏原本不动的按钮，看状态有没有变化，控制台有没有报错。
-2. 滚动到屏外的组件，看它进入视口后是否加载、点击是否生效。
+2. 对首屏看不见的组件，滚动到它进入观察范围，看它是否加载、点击是否生效；本来就可见或设了正 `rootMargin` 的组件，可能不滚动就已水合。
 3. 对照无指令的组件：如果它和加了 `client:load` 的组件都不响应，就先回去查指令有没有写对、组件是不是直接 import。
-4. 用 Chrome DevTools 看请求和控制台，需要时接 [Codex 接入 Chrome DevTools MCP](./06-Codex接入Chrome-DevTools-MCP-控制台网络与性能排查.md)。`client:visible` 的组件在进入视口前不该有客户端 JS 运行，看不到它是正常的。
+4. 用 Chrome DevTools 看请求和控制台，需要时接 [Codex 接入 Chrome DevTools MCP](./06-Codex接入Chrome-DevTools-MCP-控制台网络与性能排查.md)。`client:visible` 的组件在进入观察范围前不一定已经加载组件 JS，但这取决于它的位置和 `rootMargin`；别只凭「看不到请求」就断定它没水合。
 
 ## 405 与撤除
 
@@ -211,8 +214,8 @@ codex mcp remove astro-docs
 
 ## 常见问题
 
-**只写 `client:visible`，滚到组件时才水合，那还没滚动时的按钮是不是就永远点不了？**
-在用户滚到它之前，它确实还没有水合；这就是 `client:visible` 的设计。首屏马上要点的按钮应该用 `client:load`。
+**只写 `client:visible`，还没滚动时按钮是不是就永远点不了？**
+不一定。`client:visible` 在组件进入观察范围时触发水合：组件本来就在首屏可见范围内，或者设了正的 `rootMargin`（例如 200px），可能不用滚动就已水合。首屏马上要点的按钮还是推荐 `client:load`。
 
 **Astro 版本低于 4.15.0，`client:idle={{timeout: 500}}` 会怎样？**
 官方把 `timeout` 标为 `astro@4.15.0` 起。低于这个版本别照抄，先查你的锁文件版本，再决定升级或者用不带选项的写法。

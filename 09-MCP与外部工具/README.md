@@ -14,7 +14,7 @@
 
 ## 已收入文章
 
-- [Codex 接入 Astro Docs MCP：组件能显示却点不动，如何选 client:load、client:idle 和 client:visible](./55-Codex接入Astro-Docs-MCP排查组件水合与交互时机.md)（Astro 官方文档的第三方远程 MCP，Streamable HTTP，用 kapa.ai 索引官方文档；2026-12-29 在隔离 CODEX_HOME 用 codex-cli 0.179.0 核对 mcp add/get 登记，并直接以 HTTP 探测 initialize、tools/list、一次 search_astro_docs 调用；GET 同地址返回 405 不算握手。另在临时 Astro 7.5.3 样本里用 headless Chrome 验证无指令、client:load、client:idle、client:visible 的加载与点击，未在已登录 Codex 会话内调用，没有新增截图）
+- [Codex 接入 Astro Docs MCP：组件能显示却点不动，如何选 client:load、client:idle 和 client:visible](./55-Codex接入Astro-Docs-MCP排查组件水合与交互时机.md)（Astro 官方文档的第三方远程 MCP，Streamable HTTP，用 kapa.ai 索引官方文档；区分 Astro 文档 Codex CLI 页的 mcp-remote 桥接与 Codex 原生 Streamable HTTP 登记；2026-12-29 在隔离 CODEX_HOME 用 codex-cli 0.179.0 只核对 mcp add/get 登记（tested_cli_version 仅指这一步），并直接以 HTTP 探测 initialize、tools/list、一次 search_astro_docs 调用；GET 同地址返回 405 不算握手。另在临时 Astro 7.5.3 样本里用 headless Chrome 验证无指令、client:load、client:idle（点击生效）、client:visible（滚到后才观测到水合并点击）的加载与点击，样例自设 data-hydrated；未在已登录 Codex 会话内调用，没有新增截图）
 - [Codex 接入 Vercel MCP：项目级错误聚类找线索，按部署 ID 核对运行时日志，不重新部署](./54-Codex接入Vercel-MCP按部署ID查运行时错误与日志.md)（2026-12-26 按 Vercel MCP 工具页与 OpenAI MCP 文档整理；区分登记、OAuth、客户端过滤及错误聚类和部署日志。未登录 Vercel、未调用真实工具或查看日志，没有新增截图）
 - [Codex 接入 Cloudflare Docs MCP：按 Workers 兼容日期判断要不要加 nodejs_compat](./53-Codex接入Cloudflare-Docs-MCP按Workers兼容日期核对Node兼容标志.md)（Cloudflare 托管的第三方远程 MCP，仓库 Apache-2.0；本地 0.179.0 只核对 `mcp add/list/get` 登记，并匿名直连 `/mcp` 核对 initialize、tools/list 与一次搜索；未在已登录 Codex 会话里调用，未部署 Worker）
 - [Codex 接入 AWS Knowledge MCP：远程官方文档、区域可用性与无密钥只读核验](./52-Codex接入AWS-Knowledge-MCP-远程官方文档与区域可用性核验.md)（第三方服务，由 AWS 托管；接入文档所在仓库 awslabs/mcp 采用 Apache-2.0，远程 Streamable HTTP，无认证但有限流；本地 0.180.0 只核对 mcp add/list/get 登记，直连 HTTP 核对 initialize、tools/list、一次搜索和一次读取，登录态会话内调用待实测）

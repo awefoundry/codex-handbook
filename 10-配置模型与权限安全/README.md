@@ -26,7 +26,7 @@
 - [Codex 自定义模型提供商：在终端里添加供应商，登录时用设备码对接网关](./11-Codex自定义模型提供商-model_providers与openai_base_url.md)
 - [Codex 使用 GPT-6.1 Terra：GPT-6.2 Sol 成为默认后，Terra 还适合哪些任务、怎么切换，额度和 Sol、Astra 怎么比](./14-Codex使用GPT-6.1-Terra-适用任务-切换方法与额度.md)
 - [Codex 防范 AGENTS.md 投毒：别在 Downloads 目录启动，5 分钟自查 config.toml 和 MCP](./15-Codex防范AGENTS.md投毒-Downloads目录风险与config.toml自查.md)
-- [Codex 提示 API 组织已领取 ChatGPT 赠送额度怎么办：先核对账号，再决定是否取消权益](./16-Codex与ChatGPT订阅API额度-Pro和Business每月额度怎么领能不能用在Codex.md)（2026-12-29 改写，保留原 id、路径、URL、首发日期与 seo_title：按 Help Center、开发者文档与 Authentication 区分 ChatGPT 账号、接收赠额的 API 组织与项目 API Key；官方公开文档没有逐字解释 `this organization cannot be used for Codex usage`，不编对应表。纠正旧文「换组织只能联系客服」的说法：续费前 Cancel benefit，本期赠额分配周期结束后才能重新关联，未用赠额立即作废、已购 API 额度与订阅不受影响，年付 Business 可能等到年度续费。未登录、未领取或取消权益，没有新增截图）
+- [Codex 提示 API 组织已领取 ChatGPT 赠送额度怎么办：先核对账号，再决定是否取消权益](./16-Codex与ChatGPT订阅API额度-Pro和Business每月额度怎么领能不能用在Codex.md)（2026-12-29 改写，保留原 id、路径、URL、首发日期与 seo_title：按 Help Center、开发者文档与 Authentication 区分 ChatGPT 账号、接收赠额的 API 组织与项目 API Key；官方公开文档没有逐字解释 `this organization cannot be used for Codex usage`，不编对应表。纠正旧文「换组织只能联系客服」的说法：取消前先核对订阅／工作区与新 API 组织的所有权和账单管理权限，余额到 API Platform 的 Credit grants 查、续费日到 ChatGPT 订阅或工作区账单查，续费前 Cancel benefit，本期赠额分配周期结束后才能重新关联，未用赠额立即作废、已购 API 额度与订阅不受影响，年付 Business 可能等到年度续费；补首次领取的两条官方路径。未登录、未领取或取消权益，没有新增截图）
 - [Codex 用量上调：Pro 100 和 Pro 500 翻倍、Pro 200 取消降额、Business Premium 也在内，怎么确认你的额度变了](./17-Codex用量上调-Pro100与Pro500翻倍-Pro200取消降额.md)
 - [Codex 网页搜索设置：区分交互式 --search 与预发行 exec --web-search，核对四种模式和适用范围](./18-Codex网页搜索设置-cached-indexed-live与allowed_domains.md)（实测稳定版与预发行参数边界；未运行实际搜索）
 - [Codex IDE 扩展安全自查：Cursor 扩展市场出现 Claude Code 后门后，怎么确认你装的是官方 openai.chatgpt](./19-Codex-IDE扩展安全自查-确认官方openai.chatgpt与扩展投毒防范.md)

@@ -49,7 +49,7 @@ faq:
 
 - 这笔权益是符合条件的 **ChatGPT Pro / Business 订阅送给一个 API 组织的 API 额度**。它不增加 ChatGPT 或登录式 Codex 的用量上限，也**不能**用来支付用 API Key 跑 Codex 的用量。
 - 看到 `this organization cannot be used for Codex usage` 之类的提示，先别认定是订阅坏了。官方公开文档没有逐字解释这句报错；先核对登录方式、API Key 所属的组织和项目、以及领赠额的组织是不是同一个。
-- 想把赠额换到另一个组织：**续费前**在 ChatGPT 账单页取消权益（Cancel benefit），在这个周期结束之后重新领取。取消会立刻作废这项权益**还没用**的赠额；已经用掉的不退，自己买的 API 额度不受影响，ChatGPT 订阅也仍然有效。
+- 想把赠额换到另一个组织：先确认你同时拥有 ChatGPT 订阅（或 Business 工作区）和新的 API 组织、并有该组织的账单管理权限；再在**续费前**在 ChatGPT 账单页取消权益（Cancel benefit），在这个周期结束之后重新领取。取消会立刻作废这项权益**还没用**的赠额；已经用掉的不退，自己买的 API 额度不受影响，ChatGPT 订阅也仍然有效。
 - 找不到按钮时，按「找不到按钮时求助」的顺序核对套餐、付费时长、工作区和邮箱；都对仍看不到，再私下找支持。
 
 ## 这笔权益是什么
@@ -62,7 +62,7 @@ faq:
 | --- | --- | --- | --- |
 | Codex 用量上限（5 小时、每周） | Codex 里的 `/status`、`/usage` | 用 ChatGPT 账号登录时，订阅包含的 Codex 用量 | 赠额不会提高这个上限 |
 | ChatGPT credits | ChatGPT 账单页 | 用量上限用完后继续用 Codex | 赠额不进 credits 余额 |
-| **API 赠额（本文）** | [API Platform 的 Credit grants](https://platform.openai.com/settings/organization/billing/overview) | 在**关联的那个 API 组织**里调用 OpenAI API | 就是它 |
+| **API 赠额（本文）** | [API Platform 的 Credit grants](https://platform.openai.com/settings/organization/billing/credit-grants) | 在**关联的那个 API 组织**里调用 OpenAI API | 就是它 |
 
 Codex 用量上限和 credits 的细节见 [Codex 用量额度怎么看](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)。
 
@@ -116,25 +116,36 @@ Codex 用量上限和 credits 的细节见 [Codex 用量额度怎么看](./08-Co
 | Business Premium 席位 | 每个付费席位 100 美元，全工作区合并，月上限 500 美元 |
 | 年付 Business | 一次发全年，上限 6,000 美元／年度计费周期 |
 
-- 资格：Pro 100/200/500 或符合条件的 Business（有付费 Standard 或 Premium 席位）；付费订阅须已生效至少 7 天；用同一个邮箱；领取人同时是 ChatGPT 订阅（或工作区）的所有者和接收 API 组织的 Owner。Plus、免费试用订阅，以及 Enterprise、Edu 和旧版 Codex 席位不属于这项优惠的合格计划。
+- 资格：Pro 100/200/500 或符合条件的 Business（有付费 Standard 或 Premium 席位）；付费订阅须已生效至少 7 天；用同一个邮箱；领取人同时是 ChatGPT 订阅（或工作区）的所有者和接收 API 组织的 Owner，还要有该组织的账单管理权限（官方说明，自定义账单角色不能替代 API 组织所有权）。Plus、免费试用订阅，以及 Enterprise、Edu 和旧版 Codex 席位不属于这项优惠的合格计划。
 - 第一个周期按剩余天数折算；年付 Business 的首次赠额也按本年度剩余时间折算。月付赠额在周期结束时过期，年付的在年度周期结束时过期，都不结转。
+
+### 第一次领取的官方路径
+
+官方给两条入口，连到的是同一份权益：
+
+1. **在 ChatGPT 里领。** 用拥有符合条件订阅的 ChatGPT 账号登录；Business 要选自己是所有者的工作区。Pro 打开 `Settings → Billing`，Business 打开工作区账单设置（在 ChatGPT 或 Admin Console）。找到 **API credits benefit**，开始领取，选一个自己拥有的 API 组织，核对组织名称和 ID 后确认。
+2. **在 API Platform 里领。** 用和符合条件订阅相同的邮箱登录 API Platform，选你拥有的 API 组织，打开 Billing，找到 **API credits benefit**，选中你拥有的订阅或 Business 工作区，核对后确认。
+
+刚接触 API 的，可以用订阅同一邮箱的个人 API Organization 来关联；官方说不用先走完 API onboarding 也能在 ChatGPT 里领。领取后到关联组织的 [Billing → Credit grants](https://platform.openai.com/settings/organization/billing/credit-grants) 看赠额记录——关联本身不等于赠额一定已经发出；如果没看到，带上 ChatGPT 套餐或工作区、API 组织 ID、尝试激活的时间和错误原文联系支持（截图前遮掉敏感信息）。
 
 **如果现在的组织就是你想用的**：什么都不用做。激活一次之后，只要订阅仍然合格、组织保持关联、权益仍在，每次续费会自动发额度，不用月月重领。
 
-**如果要换组织**，现行文档给了 `Switch organizations` 的流程：
+**如果要换组织**，现行文档给了 `Switch organizations` 的流程。动手前先核对两件事：
 
-1. **先看余额和续费日。** 取消前到 Credit grants 看剩下多少赠额、什么时候续费。取消会让这份权益还没用的赠额立即作废。
-2. **在续费前取消关联。** Pro 去 ChatGPT 的 `Settings → Billing`，Business 去工作区的账单设置；找到 API credits 权益，选 **Cancel benefit** 并确认。**保持 ChatGPT 订阅有效。**
-3. **等订阅续费后重新领取。** 选新的 API 组织，核对组织名称和 ID、以及显示的额度，再确认。
-4. 新组织拿到的赠额按这个付费周期剩余时间折算，续费后尽快领。
+- **身份和权限。** 你必须同时拥有 ChatGPT 订阅（或 Business 工作区）与新的 API 组织，并且有该组织的**账单管理权限**；官方写明，自定义账单角色不能替代 API 组织所有权。不满足就先别取消，取消是不可逆的。
+- **余额和续费日分开查。** 赠额余额去关联组织的 API Platform `Billing → Credit grants` 看；续费日去 ChatGPT 的 `Settings → Billing`（Pro）或工作区的账单设置（Business）看。取消会让这份权益还没用的赠额立即作废，所以两边都看清再动手。
+
+然后：
+
+1. **在续费前取消关联。** Pro 去 ChatGPT 的 `Settings → Billing`，Business 去工作区的账单设置（也可以从关联组织的 API Platform 账单页进）；找到 API credits 权益，选 **Cancel benefit** 并确认。**保持 ChatGPT 订阅有效。**
+2. **等订阅续费后重新领取。** 选新的 API 组织，核对组织名称和 ID、以及显示的额度，再确认。
+3. 新组织拿到的赠额按这个付费周期剩余时间折算，续费后尽快领。
 
 三个容易踩的点：
 
 - **已经发过的赠额不能转给别的组织。** 官方写：*Once credits are granted, you can't transfer them to another organization.*
 - **一个订阅或工作区只能关联一个 API 组织，一个 API 组织也只能有一个这样的有效关联。** 确认前先看清组织名和 ID。
 - **如果订阅已经续费了。** 旧组织如果还关联着，通常会自动收到续费赠额。先到它的 Credit grants 看：如果新一期赠额已经发出，这时取消会作废这笔未用余额，而且你要等到**下一个**续费周期才能给别的组织领。
-
-换组织还要求你同时拥有新的 API 组织，并有该组织的账单管理权限。
 
 ## 余额失效和等待期
 
