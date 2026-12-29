@@ -1,9 +1,9 @@
 ---
 id: codex-chatgpt-subscription-api-credits
-title: Codex 与 ChatGPT 订阅 API 额度：Pro 和 Business 每月最高 500 美元怎么领，能不能用在 Codex
+title: "Codex 提示 API 组织已领取 ChatGPT 赠送额度怎么办：先核对账号，再决定是否取消权益"
 seo_title: ChatGPT Pro/Business 送 API 额度：怎么领、能不能用在 Codex
-description: 2026-10 起，ChatGPT Pro 和 Business 订阅可以领 OpenAI API 额度，每月最高 500 美元。本文讲清谁能领、各档金额、在哪里领、额度用完会怎样，以及最容易误会的一点：这笔额度不能支付 Codex 的 API Key 用量，也不增加 Codex 的用量上限。
-lede: 订阅送的 API 额度是给你自己写的应用和 Agent 用的，不是 Codex 的额外额度。
+description: "用 API Key 登录 Codex 时遇到 this organization cannot be used for Codex usage 一类提示，先分清 ChatGPT 账号、接收赠送额度的 API 组织和项目 API Key 所属组织。本文按 2026-12-29 的官方文档说明：赠额只进一个已关联的 API 组织，不增加 ChatGPT 或登录式 Codex 的额度，也不能支付 API Key 的 Codex 用量；想换组织要在续费前用 Cancel benefit 取消关联，未用赠额立即失效并要等完本周期，另购余额和订阅不受影响。"
+lede: "赠额只发给一个关联的 API 组织，也不能用来支付 API Key 跑 Codex。想换组织，在续费前取消权益并在下个周期重领；取消时这笔权益没用的赠额会立即失效。"
 url: /guides/codex-chatgpt-subscription-api-credits
 status: published
 section: guides
@@ -17,196 +17,194 @@ order: 16
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-29
-date_modified: 2026-11-07
-verified_on: 2026-10-29
+date_modified: 2026-12-29
+verified_on: 2026-12-29
 official_ref: https://developers.openai.com/api/docs/guides/chatgpt-api-credits
-keywords: [Codex API 额度, ChatGPT Pro API credits, ChatGPT Business API 额度, Codex API Key 计费, credit_balance_exhausted]
+keywords: [Codex API 额度, ChatGPT Pro API credits, ChatGPT Business API 额度, this organization cannot be used for Codex usage, Cancel benefit, 切换 API 组织, monthly API credits benefit]
+related: [usage-limits-credits, codex-openai-developers-plugin, deng-lu-codex, codex-cli-multi-entry-setup, codex-developers-plugin-showcase-api-credits]
 faq:
-  - q: 领了 API 额度以后，用 API Key 登录 Codex 能花这笔钱吗？
-    a: 不能。官方 Help Center 和开发者文档都写明，这项权益不覆盖通过 API Key 使用 Codex 的用量。用 API Key 登录 Codex 时，按标准 API 价格从你的 API 组织扣费。
-  - q: 这笔额度会让我在 Codex 里能用得更多吗？
-    a: 不会。它不增加 ChatGPT 或用 ChatGPT 账号登录的 Codex 的用量上限，也不增加个人 credits 余额或 Business 工作区的 credits 余额。
-  - q: Plus 能领吗？
-    a: 不能。符合条件的只有 Pro（100、200、500 美元三档）和有付费 Standard 或 Premium 席位的 Business 工作区。Plus、免费试用、赠送的订阅不符合；Enterprise、Edu 和旧版 Codex 席位也不在范围内。
-  - q: 没用完的额度下个月还能用吗？
-    a: 不能。每期额度在该订阅计费周期结束时过期，不结转。
-  - q: 额度用完以后会自动扣我的钱吗？
-    a: 不会自动扣。如果组织里还有自己买的 API 额度，就接着用买的；如果什么额度都没有了，API 请求会返回 HTTP 429，错误码 credit_balance_exhausted。领取和使用这笔额度都不需要绑定 API 付款方式。
-related: [codex-usage-limits-credits, codex-openai-developers-plugin, codex-cli-multi-entry-setup, codex-developers-plugin-showcase-api-credits]
+  - q: "Codex 提示 API 组织不能用，是不是先取消权益就能解决？"
+    a: "不一定，先核对账号和登录方式。官方公开文档没有逐字解释 this organization cannot be used for Codex usage 这类提示。先确认你在 Codex 里用的是 ChatGPT 登录还是 API Key、Key 属于哪个组织的哪个项目，再决定要不要换组织。取消权益会立即作废这项权益还没用的赠额。"
+  - q: "领了 API 额度以后，用 API Key 登录 Codex 能花这笔钱吗？"
+    a: "不能。Help Center 和开发者文档都写明，这项权益不覆盖通过 API Key 使用 Codex 的用量。用 API Key 登录 Codex 时按标准 API 价格计费，走的是 Key 所属的 API 组织。"
+  - q: "这笔额度会让我在 Codex 里能用得更多吗？"
+    a: "不会。它不增加 ChatGPT 或登录式 Codex 的用量上限，也不增加个人 credits 余额或 Business 工作区的 credits 余额。"
+  - q: "换接收组织要联系客服吗？"
+    a: "现行文档已经给了自助流程：续费前在 ChatGPT 账单页取消权益（Cancel benefit），等当前赠额分配周期结束后，再在下一个续费周期重新领取并选新组织。不需要先联系客服。"
+  - q: "取消权益会取消我的 ChatGPT 订阅吗？"
+    a: "不会。取消的是 API credits 这份权益，订阅保持有效；已购买的 API 额度不受影响。反过来，取消订阅也不会自动退回订阅费，已发放的赠额在当期结束前仍可用。"
+  - q: "没用完的额度下个月还能用吗？"
+    a: "不能。月付的赠额在每个订阅计费周期结束时过期，不结转；年付 Business 的一次性全年赠额在年度计费周期结束时过期。"
 ---
 
-# Codex 与 ChatGPT 订阅 API 额度：Pro 和 Business 每月最高 500 美元怎么领，能不能用在 Codex
+# Codex 提示 API 组织已领取 ChatGPT 赠送额度怎么办：先核对账号，再决定是否取消权益
 
 > 本文在线版：[codexguide.io/guides/codex-chatgpt-subscription-api-credits](https://codexguide.io/guides/codex-chatgpt-subscription-api-credits)
 
-> 核对依据：OpenAI 官方 Help Center [API credits benefit for eligible ChatGPT subscriptions](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions) 和开发者文档 [API credits for ChatGPT subscribers](https://developers.openai.com/api/docs/guides/chatgpt-api-credits)，以及 @OpenAIDevs 2026-10-29 的[公告](https://x.com/OpenAIDevs/status/2115583698074755078)。Codex 的计费规则来自官方 [Authentication](https://learn.chatgpt.com/docs/auth) 文档。本文没有用真实的 Pro 或 Business 账号领取，领取步骤按官方文档整理。核对日期 2026-10-29（北京时间）。
+> 核对依据：2026-12-29 重读 OpenAI Help Center [API credits benefit for eligible ChatGPT subscriptions](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions)、开发者文档 [API credits for ChatGPT subscribers](https://developers.openai.com/api/docs/guides/chatgpt-api-credits)，以及 ChatGPT Learn 的 [Authentication](https://learn.chatgpt.com/docs/auth)。本文没有真实的 Pro 或 Business 账号，没有领取、取消权益、换组织或购买 API 额度；流程和金额按官方文档整理。这是对 2026-10-29 首发版本的改写：旧文里「换接收组织要联系客服」的写法已不再符合现行文档。
 
-## 一句话结论
+和这项权益有关的报错，常被一句话带过。但「为什么 Codex 用不了这笔额度」和「怎么把额度换到另一个组织」是两个问题：前者要先分清你是谁、用的哪个组织；后者要算清楚取消权益的代价。
 
-- **谁能领**：付费满 7 天的 ChatGPT Pro（100、200、500 美元三档），以及有付费 Standard 或 Premium 席位的 Business 工作区。Plus 不能领。
-- **领多少**：Pro 每月 100、200 或 500 美元；Business 每个 Standard 席位 20 美元、每个 Premium 席位 100 美元，整个工作区每月最多 500 美元。
-- **能不能用在 Codex**：**不能**。这笔额度不覆盖用 API Key 跑 Codex 的费用，也不增加 Codex 的用量上限。它是给你调用 OpenAI API 开发自己的应用和 Agent 用的。
+## 先说结论
 
-## 这是什么
+- 这笔权益是符合条件的 **ChatGPT Pro / Business 订阅送给一个 API 组织的 API 额度**。它不增加 ChatGPT 或登录式 Codex 的用量上限，也**不能**用来支付用 API Key 跑 Codex 的用量。
+- 看到 `this organization cannot be used for Codex usage` 之类的提示，先别认定是订阅坏了。官方公开文档没有逐字解释这句报错；先核对登录方式、API Key 所属的组织和项目、以及领赠额的组织是不是同一个。
+- 想把赠额换到另一个组织：**续费前**在 ChatGPT 账单页取消权益（Cancel benefit），在这个周期结束之后重新领取。取消会立刻作废这项权益**还没用**的赠额；已经用掉的不退，自己买的 API 额度不受影响，ChatGPT 订阅也仍然有效。
+- 找不到按钮时，按「找不到按钮时求助」的顺序核对套餐、付费时长、工作区和邮箱；都对仍看不到，再私下找支持。
 
-OpenAI 在 2026-10-29 宣布：符合条件的 ChatGPT Pro 和 Business 订阅，可以把订阅关联到一个自己拥有的 **OpenAI API 组织**，然后每个计费周期自动拿到一笔 API 额度。
+## 这笔权益是什么
 
-它和 Codex 里常说的「额度」不是一回事。Codex 里有三种容易混在一起的东西：
+符合条件的 ChatGPT Pro 和 Business 订阅，可以把订阅关联到一个自己拥有的 **OpenAI API 组织**，之后按计费周期拿到一笔 API 额度。官方说的是 `claim free API credits as a subscription benefit to build apps and agents with the OpenAI API`——它是给**调用 OpenAI API** 用的。
 
-| 名称 | 在哪里看 | 用来做什么 | 和这次的 API 额度有没有关系 |
-|---|---|---|---|
-| Codex 用量上限（5 小时、每周） | Codex 里的 `/status`、`/usage` | 用 ChatGPT 账号登录时，订阅包含的 Codex 用量 | 没有。API 额度不会提高这个上限 |
-| ChatGPT credits | ChatGPT 账单页 | 用量上限用完后继续用 Codex | 没有。API 额度不进 credits 余额 |
-| **API 额度（本文）** | [API Platform 账单页](https://platform.openai.com/settings/organization/billing/overview) | 调用 OpenAI API（Responses、Agents 等） | 就是它 |
+它和 Codex 里常说的「额度」不是一回事：
 
-Codex 用量上限和 credits 的细节见[Codex 用量额度怎么看](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)。
+| 名称 | 在哪里看 | 用来做什么 | 和这笔 API 赠额的关系 |
+| --- | --- | --- | --- |
+| Codex 用量上限（5 小时、每周） | Codex 里的 `/status`、`/usage` | 用 ChatGPT 账号登录时，订阅包含的 Codex 用量 | 赠额不会提高这个上限 |
+| ChatGPT credits | ChatGPT 账单页 | 用量上限用完后继续用 Codex | 赠额不进 credits 余额 |
+| **API 赠额（本文）** | [API Platform 的 Credit grants](https://platform.openai.com/settings/organization/billing/overview) | 在**关联的那个 API 组织**里调用 OpenAI API | 就是它 |
 
-## 谁能领
+Codex 用量上限和 credits 的细节见 [Codex 用量额度怎么看](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)。
 
-按官方 Help Center，需要**同时**满足：
+## 错误对应组织
 
-1. **订阅类型**：ChatGPT Pro 100、Pro 200、Pro 500，或有付费 Standard 或 Premium 席位的 Business 工作区。
-2. **付费满 7 天**：付费订阅至少已经生效 7 天。
-3. **两边都是所有者**：
-   - Pro：你是这个订阅的所有者，同时是接收额度的 API 组织的 Owner。
-   - Business：领取的人必须**既是 ChatGPT 工作区的所有者，又是 API 组织的 Owner**。只是工作区成员或管理员角色不够。
-4. **邮箱一致**：ChatGPT 账号和用来关联的 API 账号使用同一个邮箱。
-5. **一对一**：一个订阅（或工作区）只能关联一个 API 组织，一个 API 组织也只能有一个这样的有效关联。
+「这个组织不能用于 Codex」——把「组织」和「Codex」放回官方规则里看，就能拆成三层：
 
-不符合条件的：Plus、免费试用、赠送的订阅。Enterprise、Edu 和旧版 Codex 席位也不在这次的范围内。
+| 层面 | 它管什么 | 在哪看／改 | 和赠额的关系 |
+| --- | --- | --- | --- |
+| ChatGPT 账号与工作区 | 订阅、席位、ChatGPT 里的 Codex 用量上限 | ChatGPT 设置、工作区账单 | 赠额的来源；赠额不会反过来提高它的额度 |
+| 接收赠额的 API 组织 | 这次关联的目标组织 | ChatGPT 账单页 / API Platform 的 Billing → Credit grants | **赠额只在这个组织里可用** |
+| API 项目与 API Key | 用哪把 Key、记在哪个项目 | API Platform 对应组织下的项目 | Key 属于别的组织就看不到这份赠额；用 Key 跑 Codex 不在支付范围里 |
 
-Help Center 还写了：能不能看到这个入口，还取决于开放批次和所在国家或地区。
+所以看到组织相关的报错，先查：
 
-## 各档能领多少
+1. 你在 Codex 里现在用的是 **ChatGPT 登录**，还是 **API Key**？
+2. 如果是 API Key：这把 Key 属于哪个 API 组织、哪个项目？
+3. 在 ChatGPT 里领到赠额的那个组织，和上面是不是同一个？
 
-| 订阅 | 每个完整计费周期的 API 额度 |
-|---|---|
-| Pro（100 美元档） | 100 美元 |
-| Pro（200 美元档） | 200 美元 |
-| Pro（500 美元档） | 500 美元 |
-| Business Standard 席位 | 每个付费席位 20 美元，整个工作区合并计算 |
-| Business Premium 席位 | 每个付费席位 100 美元，整个工作区合并计算 |
-| Business 工作区上限 | 每月合计最多 500 美元；年付最多 6,000 美元 |
+官方公开的 Help Center 和开发者文档里，并没有 `this organization cannot be used for Codex usage` 这句报错的逐字条目，本文不编一个「看到这句话就代表 X」的对应表。能确认的只有官方写明的规则：**这项权益不覆盖通过 API Key 使用 Codex 的用量**；它也不增加 ChatGPT 或登录式 Codex 的用量上限。把登录方式和组织对上号，比凭一句报错猜原因可靠。
 
-Business 的算法是「(20 × Standard 席位数 + 100 × Premium 席位数) 和 500 取小」。官方举的例子：
+还要记住：**ChatGPT 的账单和 API 的账单是分开的。** 订阅该续费续费，API 组织该充值充值，一边出问题不代表另一边也出问题。
 
-- 5 个 Standard + 3 个 Premium：100 + 300 = **400 美元**。
-- 10 个 Standard + 4 个 Premium：200 + 400 = 600 美元，超过上限，按 **500 美元**。
+## 登录与项目区别
 
-还有几点：
+官方 Authentication 文档给了两种登录方式：用 ChatGPT 登录，是订阅访问；用 API Key 登录，是按量访问。
 
-- **第一期按剩余天数折算**。月中领取，第一笔会少于上表的整月金额，以领取页面显示的数字为准。
-- **年付的 Business 工作区一次发一整年**，最多 6,000 美元，在年度计费周期结束时过期。
-- 升级 Pro 档位、给 Business 加付费席位或升级席位类型，当期可能补发一笔折算额度（仍受上限约束）。减少席位从下一期开始生效；把已有席位换给另一个人不会多发。
+| | 用 ChatGPT 登录 | 用 API Key 登录 |
+| --- | --- | --- |
+| 计费／额度来源 | 订阅自带的 ChatGPT 用量上限和 credits | 按标准 API 价格，记在 Key 所属的 API 组织 |
+| 管理规则 | ChatGPT 工作区的权限、角色、保留与驻留设置 | API 组织的保留与数据共享设置 |
+| 这笔赠额能用在吗 | 不能提高上限 | **不能**支付这笔用量 |
 
-## 在哪里领
+原文的措辞是：*Codex usage through API keys is not supported by this benefit. These API credits also don't increase your ChatGPT or signed-in Codex usage limits.* 同时，*When you sign in with an API key, Codex uses standard API pricing instead of included ChatGPT plan credits.*
 
-两条路，结果一样：都是把订阅关联到你选定的 API 组织。
+几个容易忽略的点：
 
-**从 ChatGPT 领：**
+- **赠额是「组织专属」的。** 开发者文档写：*Grants apply only to the linked API organization. Select that organization and use one of its project API keys when making requests.* 用你自己应用里的 API Key 调用时，要选对关联的组织；如果 Key 属于另一个组织，扣的是那个组织的余额。
+- **API 项目是组织里的下一层。** 同一组织下可以有多个项目；组织选对了，项目还要选对。用 API Key 时也要确认它在哪个项目下。
+- **ChatGPT 席位不等于 API 访问权。** Business 同事的 ChatGPT 席位不会让他们自动获得 API 组织或项目的权限；要单独在 API Platform 里加。
+- **用 ChatGPT 登录 Codex 时**，用的仍是订阅的 Codex 用量上限和 credits，而不是这笔 API 赠额。详见 [Codex 用量额度怎么看](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md) 和 [登录 Codex](../01-安装与首次使用/07-登录Codex.md)。
 
-1. 用拥有这个订阅的账号登录 [ChatGPT](https://chatgpt.com/)。Business 要先切到对应的工作区。
-2. Pro 打开 [Settings → Billing](https://chatgpt.com/settings/billing)；Business 打开工作区的账单设置，或者 [Admin Console](https://admin.openai.com/)。
-3. 找到 API credits 权益，开始领取。
-4. 确认接收额度的 API 组织。如果你名下有多个符合条件的组织，选一个。
-5. 确认，权益生效。
+## 保留或换组织
 
-**从 API Platform 领：**
+先把资格和金额对一遍（金额是官方 2026-12-29 页面上的数字，以你领取页显示的为准）：
 
-1. 用订阅所用的同一个邮箱登录 [API Platform](https://platform.openai.com/)。
-2. 选中你拥有、要接收额度的 API 组织。
-3. 打开 [Billing](https://platform.openai.com/settings/organization/billing/)，找到这项权益。
-4. 选择要关联的订阅或 Business 工作区。
-5. 确认，权益生效。
+| 订阅 | 每个完整周期的赠额上限 |
+| --- | --- |
+| Pro 100 / 200 / 500 档 | 每计费周期 100 / 200 / 500 美元 |
+| Business Standard 席位 | 每个付费席位 20 美元，全工作区合并，月上限 500 美元 |
+| Business Premium 席位 | 每个付费席位 100 美元，全工作区合并，月上限 500 美元 |
+| 年付 Business | 一次发全年，上限 6,000 美元／年度计费周期 |
 
-没用过 API 也可以领：可以直接关联到你的个人 API 组织（Personal API Organization），不需要先走完 API 的开通流程。
+- 资格：Pro 100/200/500 或符合条件的 Business（有付费 Standard 或 Premium 席位）；付费订阅须已生效至少 7 天；用同一个邮箱；领取人同时是 ChatGPT 订阅（或工作区）的所有者和接收 API 组织的 Owner。Plus、免费试用订阅，以及 Enterprise、Edu 和旧版 Codex 席位不属于这项优惠的合格计划。
+- 第一个周期按剩余天数折算；年付 Business 的首次赠额也按本年度剩余时间折算。月付赠额在周期结束时过期，年付的在年度周期结束时过期，都不结转。
 
-领完以后，到 [API Platform 账单页](https://platform.openai.com/settings/organization/billing/overview) 看额度。Help Center 提醒：「关联成功」和「额度到账」是两步，关联后没看到额度，要先确认选中的是关联的那个组织。
+**如果现在的组织就是你想用的**：什么都不用做。激活一次之后，只要订阅仍然合格、组织保持关联、权益仍在，每次续费会自动发额度，不用月月重领。
 
-**选组织要谨慎**：换接收组织需要联系客服，而且不保证能转移额度。也不要为了绕过已有关联反复领取。
+**如果要换组织**，现行文档给了 `Switch organizations` 的流程：
 
-## 能用在什么地方
+1. **先看余额和续费日。** 取消前到 Credit grants 看剩下多少赠额、什么时候续费。取消会让这份权益还没用的赠额立即作废。
+2. **在续费前取消关联。** Pro 去 ChatGPT 的 `Settings → Billing`，Business 去工作区的账单设置；找到 API credits 权益，选 **Cancel benefit** 并确认。**保持 ChatGPT 订阅有效。**
+3. **等订阅续费后重新领取。** 选新的 API 组织，核对组织名称和 ID、以及显示的额度，再确认。
+4. 新组织拿到的赠额按这个付费周期剩余时间折算，续费后尽快领。
 
-额度只能用在**被关联的那个 API 组织**里，调用时要选中这个组织，用它下面项目的 API Key。
+三个容易踩的点：
 
-官方列出的覆盖范围：
+- **已经发过的赠额不能转给别的组织。** 官方写：*Once credits are granted, you can't transfer them to another organization.*
+- **一个订阅或工作区只能关联一个 API 组织，一个 API 组织也只能有一个这样的有效关联。** 确认前先看清组织名和 ID。
+- **如果订阅已经续费了。** 旧组织如果还关联着，通常会自动收到续费赠额。先到它的 Credit grants 看：如果新一期赠额已经发出，这时取消会作废这笔未用余额，而且你要等到**下一个**续费周期才能给别的组织领。
 
-- Responses API（文本、代码、图像理解），以及 Chat Completions
-- Agents API，包括 OpenAI 托管沙箱的费用
-- Decisions API
-- GPT-Live 和 Realtime API
-- Images API
-- 内置工具（网页搜索、文件搜索、Code Interpreter 等）及其用量和存储费用
+换组织还要求你同时拥有新的 API 组织，并有该组织的账单管理权限。
 
-**不覆盖**：通过 API Key 使用 Codex 的用量。
+## 余额失效和等待期
 
-## 为什么不能用在 Codex
+先把两种「取消」分开：**取消权益（Cancel benefit / unlink）**和**取消 ChatGPT 订阅**。它们的影响完全不同。
 
-这是这次最容易误会的地方。官方开发者文档的原话：
+| 操作 | 这项权益未用的赠额 | 已购买 API 额度 | ChatGPT 订阅 | 何时能再关联 |
+| --- | --- | --- | --- | --- |
+| 取消权益 / 取消关联（Cancel benefit） | **立即作废** | 不受影响 | 仍然有效 | 本期赠额分配周期结束后；年付 Business 可能到年度续费 |
+| 取消 ChatGPT 订阅 | 已发放的仍可用到当期结束，后续停止发放 | 不受影响 | 结束 | — |
+| 降级到不合格套餐（如 Plus、Go、Free） | 计费周期结束时移除关联 | 不受影响 | 降级生效 | 重新符合条件并完成 7 天 |
+| 从 Pro 换到 Business | 原 Pro 关联结束 | 不受影响 | — | Business 付费满 7 天后由所有者新建关联 |
+| Business 迁移到 Enterprise | 计费周期结束时移除关联 | 不受影响 | — | Enterprise 不在范围内 |
+| 关联 Business 的所有者离开该工作区 | 关联被移除 | 不受影响 | — | 本期计费周期结束前不能重新关联 |
 
-> Codex usage through API keys is not supported by this benefit. These API credits also don't increase your ChatGPT or signed-in Codex usage limits.
+关于等待期，官方写得很硬：
 
-拆开说就是两层：
+> 如果一份已经发放过赠额的关联被你主动移除，取消完成后，这项权益还没用的促销赠额会立即作废。在**这份赠额对应的当前分配周期结束之前**，你的 ChatGPT 账户和接收 Organization 都不能再建立关联；**即使你已经把额度用完也一样**。没用完的赠额不会转给另一个组织。年付的 Business 工作区，这个限制可能一直持续到年度续费。
 
-1. **用 API Key 登录 Codex**（`codex login --with-api-key`，或在 App、IDE 里选「用 API Key 登录」）：Codex 按标准 API 价格计费，这笔订阅赠送的额度**不能**用来支付。
-2. **用 ChatGPT 账号登录 Codex**：用的是订阅自带的 Codex 用量上限和 credits，这笔 API 额度**不会**让上限变高。
+- 想把赠额换到下一个组织，要在**续费前**取消，等订阅续费后再领；续费后领到的金额按该周期剩余时间折算。
+- 如果你在续费后才取消，而旧组织已经收到新一期赠额，就会又失去这笔未用余额，并再等一个续费周期。
+- 取消订阅不等同于退款：官方说安排取消不会自动退订阅费，已发放的赠额在当期结束前仍可用。全额退款获批时，与该笔退款对应的未用促销 API 赠额会被移除。
 
-所以如果你的目标是「Codex 用得更多」，这项权益帮不上忙。要看的仍然是订阅档位、用量上限和 credits，见[Codex 用量额度怎么看](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)。两种登录方式的区别见[Codex CLI 安装、登录与多入口配置](../12-官方工具与集成/09-CodexCLI国内使用与多入口配置.md)。
+## 找不到按钮时求助
 
-它适合的场景是：**用 Codex 写一个调用 OpenAI API 的应用**，应用运行时的 API 调用花这笔额度。比如让 Codex 帮你搭一个调用 Responses API 的小工具，工具自己的请求从额度里扣。在 Codex 里创建 API Key、写入项目，可以用官方的 OpenAI Developers 插件，见[Codex 安装 OpenAI Developers 插件](../09-MCP与外部工具/08-Codex安装OpenAI-Developers插件-创建API-Key与排查API报错.md)。
+先按官方顺序把能自己查的查完：
 
-## 续期、过期和用完以后
+1. 套餐是否属于 Pro 100/200/500，或符合条件的 Business？Plus、免费试用不符合。
+2. 付费订阅是否已经生效满 **7 天**？中途从一档 Pro 换到另一档，可能产生新的订阅，7 天从新订阅的核实开始日算起。
+3. 登录和选中的工作区对不对？账号邮箱是否和 API 账号一致？
+4. 是不是已经领过了？领过就到关联组织的 `Billing → Credit grants` 看，而不是在 ChatGPT 里找按钮。
 
-- **自动续期**：领一次就行。之后每次订阅续费，只要权益还在、订阅仍符合条件，额度会自动发放。
-- **当期过期，不结转**：月付的额度在计费周期结束时过期，没用完的不会带到下个月。
-- **先扣赠送额度**：组织里同时有赠送额度和自己买的额度时，先扣赠送的。
-- **不需要绑卡**：使用有效的赠送额度，不需要给 API 组织添加付款方式。
-- **用完以后**：
+如果符合 Pro 条件却找不到激活按钮：
 
-| 组织余额 | 结果 |
-|---|---|
-| 还有自己买的 API 额度 | 接着用买的额度 |
-| 什么额度都没有了 | API 请求失败，返回 HTTP `429`，错误码 `credit_balance_exhausted` |
+- 确认付费 Pro 已满 7 天并满足其他条件；
+- 用一个**隐私窗口或另一个浏览器**登录同一个 ChatGPT 账号，打开 `Settings → Billing` 看一次；
+- 那里还是没有，就用**同一个邮箱**在那个窗口登录 API Platform，选你拥有的组织，打开 Billing；
+- 仍然没有，就联系 OpenAI Support，附上你检查过哪些账单页面。
 
-要继续用，就在 API 组织的账单设置里购买额度，或开启 Auto Recharge（自动充值）。开启前看清充值阈值、目标余额和每月购买上限。
+Business 工作区的所有者如果发现工作区账单页没有这项优惠：联系 OpenAI Support，附上工作区名称、套餐、付费订阅开始时间。
 
-另外，额度不等于没有限制：请求速率、Token 速率、模型、组织和项目的限制照常生效，可以在 [Limits 页面](https://platform.openai.com/settings/organization/limits) 查看。
+如果账号已经关联但没看到赠额：去**关联的那个 API 组织**的 `Billing → Credit grants` 看。还是缺失，就联系支持，附上计划或工作区、API 组织 ID、尝试激活的时间、看到的错误原文。**截图前遮掉敏感信息，永远不要发密码或 API Key。**
 
-## 换订阅、退订会怎样
+如果找不到 `Cancel benefit`：确认你登录的邮箱同时拥有这个 ChatGPT 订阅（或工作区）和当前关联的 API 组织。也不要为了绕过已有关联反复重新领取。
 
-| 操作 | 结果 |
-|---|---|
-| 取消订阅 | 新的额度停止发放；已经发的额度不收回，可以用到当期结束 |
-| 降级到 Plus、Go 或 Free | 计费周期结束时解除与 API 组织的关联 |
-| 从 Pro 换到 Business | Pro 的关联结束；Business 付费满 7 天后，由工作区所有者重新关联 |
-| Business 迁到 Enterprise | 计费周期结束时解除关联；Enterprise 不符合条件 |
-| 关联 Business 的那位所有者离开工作区 | 关联被解除；当期结束前，订阅和 API 组织都不能重新关联 |
-| 订阅全额退款 | 对应的未用完赠送额度会被移除 |
+## 常见问题
 
-## 常见误会
+**我领到的是「 ChatGPT 每个月送 500 美元 API 额度」，为什么 Codex 里用不了？**
+因为这笔额度只能用在关联的 API 组织里，并且明确不覆盖用 API Key 跑 Codex 的用量。Codex 里要更多用量，看的是订阅档位与 Codex 的用量上限和 credits，见 [Codex 用量额度怎么看](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)。
 
-**「Business 插件 credits」和这个是一回事吗？**
-不是。Help Center 专门说明：ChatGPT Business 的插件 credits 促销是另一个活动，加的是工作区 credits；这次的 API 额度放在 API 组织里，规则也不同。
+**是不是取消权益，「这个组织不能用」就解决了？**
+不保证。现行文档没有逐字解释这句报错，也没有说取消权益是它的修复方式。取消权益有明确代价（未用赠额立即失效、要等本期结束），先核对账号、登录方式和组织再决定。
 
-**我是 Business 工作区的管理员，能替团队领吗？**
-不能只凭管理员身份。必须是工作区的所有者，同时也是 API 组织的 Owner。另外，ChatGPT 席位不会自动给同事 API 组织或项目的访问权限，要在 API Platform 里单独加。
+**换组织要联系客服吗？**
+现行文档已经给了 `Cancel benefit` → 续费后重领的流程，不需要先联系客服；找不到按钮或已续费发新赠额的特殊情况，再按「找不到按钮时求助」处理。
 
-**看不到领取入口怎么办？**
-按 Help Center 的顺序查：订阅是否是 Pro 或 Business、付费是否满 7 天、选中的是不是对的工作区、账号邮箱是否一致。Business 请所有者去工作区账单页看。都没问题还看不到，可以联系客服，附上这些信息。
+**同时有赠送额度和自己买的额度，先扣哪个？**
+先用赠送额度，用完后再用购买的 API 额度；都没有了，请求会失败并返回 HTTP 429 和错误码 `credit_balance_exhausted`。要继续用，就在 API 组织账单设置里购买额度或开启 Auto Recharge。
 
-**截图发给客服时要注意什么？**
-Help Center 提醒要去掉截图里的敏感信息，不要发送密码或 API Key。
+**赠送额度需要绑卡吗？**
+使用有效的促销赠额不需要给 API 组织添加付款方式。要自己买 API 额度或自动充值，那是另一件事。
 
 ## 下一步
 
-- 搞清 Codex 自己的用量上限和 credits：[Codex 用量额度怎么看](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)
-- 在 Codex 里安全创建 API Key、写进项目：[Codex 安装 OpenAI Developers 插件](../09-MCP与外部工具/08-Codex安装OpenAI-Developers插件-创建API-Key与排查API报错.md)
-- 插件里的 Showcase，以及和这篇额度说明的分工：[Codex 用 OpenAI Developers 插件 Showcase](../09-MCP与外部工具/14-Codex-OpenAI-Developers插件Showcase与领取API额度.md)
+- 分清 Codex 自己的用量上限： [Codex 用量额度怎么看](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)
+- 在 Codex 里安全创建 API Key、排查 API 报错：[Codex 安装 OpenAI Developers 插件](../09-MCP与外部工具/08-Codex安装OpenAI-Developers插件-创建API-Key与排查API报错.md)
 - 分清 ChatGPT 登录和 API Key 登录：[登录 Codex](../01-安装与首次使用/07-登录Codex.md)
+- 开发者插件里的 Showcase 与额度： [Codex 用 OpenAI Developers 插件 Showcase](../09-MCP与外部工具/14-Codex-OpenAI-Developers插件Showcase与领取API额度.md)
 
 ## 参考资料
 
 - OpenAI Help Center：[API credits benefit for eligible ChatGPT subscriptions](https://help.openai.com/en/articles/20001626-api-credits-benefit-for-eligible-chatgpt-subscriptions)
 - OpenAI 开发者文档：[API credits for ChatGPT subscribers](https://developers.openai.com/api/docs/guides/chatgpt-api-credits)
-- OpenAI 官方文档：[Authentication](https://learn.chatgpt.com/docs/auth)
-- @OpenAIDevs 公告（2026-10-29）：[x.com/OpenAIDevs/status/2115583698074755078](https://x.com/OpenAIDevs/status/2115583698074755078)
+- OpenAI Learn：[Authentication](https://learn.chatgpt.com/docs/auth)
