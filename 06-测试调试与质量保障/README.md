@@ -22,4 +22,5 @@
 
 ## 待上线文章
 
+- [Codex 说网站文件已上传，为什么页面没变？用 cPanel 核对压缩包、目标目录和线上版本](./08-Codex网站文件上传验收-核对cPanel目标目录与线上版本.md)（2026-12-30 按 OpenAI Browser、cPanel Domains 与 File Manager 文档整理，区分生成、送达、解压和网页可见；从 Domains 对应域名行的 Document Root 路径或房屋图标进入并确认当前目录，File Manager 的 Settings 选默认目录会保存、不是只读；Search、View 只读，Extract 是另需授权的写入，ZIP 暂存目录不等于解压目标；issue #71650 是 Linux App 的单个用户报告，未复现。OpenAI Browser 文档明确内置浏览器不能自动上传文件；整站不可达先查域名、托管和 DNS／CDN，只有怀疑 Codex 本身才看 OpenAI 服务状态；本文没有 cPanel 账号、没有上传或改生产站，没有新增截图）
 - [用 Codex 和 git bisect 定位回归：在独立工作树找出第一个出错的提交](./07-用Codex和git-bisect在独立工作树定位回归提交.md)（2026-12-27 在 macOS 的 git 2.39.5 上用离线小仓按修订步骤重跑：判定器写到检出目录外并直接读源码 `compile()`／`exec()`；先保存判定器再复验，端点只接受 good=0、bad=1，缺脚本退出 2、125、126/127/128 等一律停止。实测 125 跳过缺模块、126/127 初始中止与中间返回 127 的误判、GGGGBBBBB 单调例只报 c4、非单调 GGGBGGGBB 整段漏 c3 而分区间找到 c3/c7、父子复验、手动二分、log／replay、reset 与 worktree 清理。没有用真实 Codex 会话或真实项目，没有新增截图）
