@@ -46,14 +46,22 @@ faq:
 
 Linux 上要用 Codex 改本地项目，图形入口是 ChatGPT 桌面端，不是再找一个名叫 Codex 的独立安装包。官方把这个 Linux 应用标成预览。它和终端里的 Codex CLI 是两条安装与更新路径；先确认自己要哪一个，再去按发行版选包，通常比遇到问题后反复卸载重装省事。
 
-## 桌面包还是 CLI
+## 和 CLI 怎么选
 
 | 你要的入口 | 命令／来源 | 适合什么 | 更新方式 |
 | --- | --- | --- | --- |
 | ChatGPT 桌面端里的 Codex | 官方 ChatGPT 桌面应用，Linux 安装包名 `chatgpt` | 图形界面、项目与 Codex 工作区 | 发行版软件源里的 `chatgpt` 包 |
-| Codex CLI | 单独安装的 `codex` 命令 | 终端里的仓库任务、脚本和非交互执行 | CLI 自己的更新渠道 |
+| Codex CLI | 单独安装的 `codex` 命令 | 终端里的仓库任务、脚本和非交互执行 | CLI 自己的安装／更新脚本，或 npm、Homebrew |
 
-只想在终端里改仓库，可以不装桌面端。如果在安装 Linux 页里看到的说明和终端行为不一致，先核对命令：输入 `chatgpt` 与输入 `codex` 打开的是不同入口。Linux 下的 CLI 安装与路径选择见 [Codex 安装路线总览](./01-安装路线总览.md) 和 [Codex 更新与卸载](./12-Codex更新与卸载.md)。
+只想在终端里改仓库，可以不装桌面端。桌面包的用户命令是 `chatgpt`，启动图形界面；终端里的 `codex` 来自 Codex CLI，两边安装和更新通道不同。如果在安装 Linux 页里看到的说明和终端行为不一致，先核对命令：输入 `chatgpt` 与输入 `codex` 打开的是不同入口。
+
+官方 [Codex CLI 文档](https://learn.chatgpt.com/docs/cli)（2026-12-30 核对）给 macOS 和 Linux 的安装命令是：
+
+```bash
+curl -fsSL https://chatgpt.com/codex/install.sh | sh
+```
+
+同一页写的更新命令与安装命令相同；Windows 用 PowerShell 脚本，另有 npm 和 Homebrew 两种方式。本文只核对了官方文档文字：2026-11-03 的 Ubuntu 实测只覆盖桌面包，没有在 Linux 上运行这条 CLI 安装脚本，也没有在 Linux 上安装或登录 CLI，它是否可用要按你机器上的实际结果验收。CLI 的安装路线见 [Codex 安装路线总览](./01-安装路线总览.md)，更新与卸载见 [Codex 更新与卸载](./12-Codex更新与卸载.md)。
 
 ## 发行版和架构选包表
 

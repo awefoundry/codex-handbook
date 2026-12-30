@@ -2,7 +2,7 @@
 id: codex-verify-website-upload
 title: "Codex 说网站文件已上传，为什么页面没变？用 cPanel 核对压缩包、目标目录和线上版本"
 seo_title: "Codex 上传成功但网站没变：用 cPanel 核对目标目录与线上版本"
-description: "生成 ZIP、把文件传到主机、解压到域名目录、让网页读到新内容，是四个不同的状态。本文按 2026-12-30 的 OpenAI Browser 文档、cPanel File Manager 文档和一条用户报告，说明怎样固定目标与版本标记，只读核对压缩包和 Document Root，并在结果不明时避免重复上传。"
+description: "生成 ZIP、把文件传到主机、解压到域名目录、让网页读到新内容，是四个不同的状态。本文按 2026-12-30 的 OpenAI Browser 文档、cPanel Domains 与 File Manager 文档和一条用户报告，说明怎样固定目标与版本标记，只读核对压缩包和 Document Root，并在结果不明时避免重复上传。"
 lede: "「已上传」可能只说明本地 ZIP 生成了，也可能只说明了某个工具的调用意图。先用域名和版本标记确定目标，再看远端文件、解压结果和网页实际返回，证据不足不要重传。"
 url: /guides/codex-verify-website-upload
 status: published
@@ -27,7 +27,7 @@ faq:
   - q: "Codex 在回复里说已经上传成功，可以直接算完成吗？"
     a: "不能。回复是模型对过程的描述，不等于远端主机收到或网页已经提供新文件。需要看实际执行的工具调用、返回信息、目标目录里的文件和网页响应。本文引用的用户报告就是 agent 说已上传、但用户从浏览器看到没有进入 cPanel 的个案；它未被证实为普遍问题。"
   - q: "ZIP 已经通过 cPanel 上传，为什么页面还是旧内容？"
-    a: "上传压缩包只是送到了某个目录，还要确认压缩包是否在该域名使用的目录、是否执行了 Extract，以及解压后文件层级对不对。即使磁盘文件已更新，也可能有缓存、CDN、另一个域名目录或错误的访问入口。"
+    a: "上传压缩包只是把它送到某个目录，这个目录可能只是暂存，不等于解压目标；还要确认是否执行了 Extract、解到哪里，以及解压后的文件层级对不对。即使磁盘文件已更新，也可能有缓存、CDN、另一个域名目录或错误的访问入口。"
   - q: "cPanel 的 Search、View 和 Extract 有什么不同？"
     a: "按 cPanel File Manager 官方文档，Search 按名称找文件，View 查看选中文件的内容，Extract 对选中的 .zip、.Gz 或 .Bz2 压缩包执行解压并把文件放进文件夹。查文件时用前两个；Extract 会改变文件，不属于只读核验。"
   - q: "可以只让 Codex 的浏览器自动点 cPanel 完成上传吗？"
@@ -36,7 +36,7 @@ faq:
 
 # Codex 说网站文件已上传，为什么页面没变？用 cPanel 核对压缩包、目标目录和线上版本
 
-> 核对依据：2026-12-30 阅读 OpenAI [Browser](https://learn.chatgpt.com/docs/browser) 与 cPanel [File Manager](https://docs.cpanel.net/cpanel/files/file-manager/) 文档，并查看 openai/codex 的用户报告 [#71650](https://github.com/openai/codex/issues/71650)。这份报告由 Linux App `26.1218.102019` 的用户提交，描述了一个 agent 声称已通过 cPanel 上传 ZIP、实际上用户没有看到它进入 cPanel 会话的个案。它是单一用户反馈，不是 OpenAI 对所有版本的结论，本文没有复现。
+> 核对依据：2026-12-30 阅读 OpenAI [Browser](https://learn.chatgpt.com/docs/browser) 与 cPanel [Domains](https://docs.cpanel.net/cpanel/domains/domains/)、[File Manager](https://docs.cpanel.net/cpanel/files/file-manager/) 文档，并查看 openai/codex 的用户报告 [#71650](https://github.com/openai/codex/issues/71650)。这份报告由 Linux App `26.1218.102019` 的用户提交，描述了一个 agent 声称已通过 cPanel 上传 ZIP、实际上用户没有看到它进入 cPanel 会话的个案。它是单一用户反馈，不是 OpenAI 对所有版本的结论，本文没有复现。
 >
 > 本文没有可用的 cPanel 账号，没有执行上传、解压或生产环境验证，没有新增截图。下面的 cPanel 操作是核对清单；官方资料也没有「Codex 官方 cPanel 集成」这一说法。
 
@@ -53,7 +53,7 @@ faq:
 | 远端路径 | ZIP 放哪、解压到哪、目标页面实际叫什么 | ZIP 套了一层目录后多出一层同名路径 |
 | 版本标记 | 这次独有的短字符串，例如 `upload-check-2026-12-30-a` | 页面标题相同，分不出新旧 |
 
-cPanel 的 File Manager 文档在 **Settings** 里说明，可以选择 Home Directory、Web Root，或 **Document Root for:** 并按菜单选择某个域名。所以「传到 public_html」并不总是「传到这个域名正在用的目录」。先确认站点和目录，再让任何工具碰文件。若通过 Codex 检查，提示词里直接写域名、目录、ZIP 名和期望的版本标记，不要只说「把网站更新一下」。
+cPanel 的 **Domains** 界面每个域名一行，列出该域名的 **Document Root**；官方文档说，点这一行的房屋图标或路径，会直接进入该域名的 File Manager。**File Manager** 的 **Settings** 也能选 Home Directory、Web Root 或某个域名的 **Document Root for:**，但文档写明这是「更改 File Manager 默认打开目录」的设置，选完要点 **Save**，会保存默认目录，不是只读查看。所以「传到 public_html」并不总是「传到这个域名正在用的目录」。只想核对时，从 Domains 对应域名行进入，并在 File Manager 里确认当前目录；要改域名目录本身，Domains 文档指向该行的 **Manage**，核验时不要顺手动它。先确认站点和目录，再让任何工具碰文件。若通过 Codex 检查，提示词里直接写域名、目录、ZIP 名和期望的版本标记，不要只说「把网站更新一下」。
 
 版本标记只放无害的测试内容：比如 HTML 注释、已有构建产物里的查询参数，或在授权测试站放一个短文本文件。不要把令牌、内部路径或真实客户信息打进标记。正式上线要有备份和回滚路径；本文不演示在生产站试错。
 
@@ -74,12 +74,12 @@ OpenAI 的 Browser 文档还有两条要分开看：内置浏览器使用单独�
 
 ## 按域名只读查文件和内容
 
-核实阶段优先只读。以下动作都在你确认过的域名和目录里做：
+核实阶段优先只读。不要用会保存默认目录的 **Settings** 当查看入口，按下面的路径走：
 
-1. 进入 cPanel 的 **File Manager**，打开 **Settings**，用 **Document Root for:** 选择目标域名。先记录当前目录，再去任何操作。
-2. 用顶部搜索框找这次 ZIP 或期望的文件名。cPanel 文档写明搜索默认覆盖所有文件，也可以限制到 `public_html` 或当前目录；范围太大时容易看见另一个站点的同名文件。
+1. 打开 cPanel 的 **Domains**，找到目标域名那一行，记下它列的 **Document Root**。点该行的房屋图标或路径进入 File Manager，进入后先看顶部当前目录，确认就是刚才那个路径，再动任何东西。也可以从 File Manager 的 **Settings** 选 **Document Root for:** 并保存，但那会改默认打开目录，属于写设置，不是核验步骤。
+2. 用顶部搜索框找这次 ZIP 或期望的文件名。cPanel 文档写明搜索默认覆盖主目录下的所有文件，也可以把范围限定到 `public_html` 或 **Current Directory**；范围太大时容易看见另一个站点的同名文件，先把范围收到当前目录。
 3. 找到条目后先确认完整路径、修改时间和大小。要用 **View** 查看的是选中文件的内容；它不是解压动作，也不会修改该文件。
-4. 如果 ZIP 已在正确目录，但站点文件还没出来，先决定是否要解压。**Extract** 会实际写文件，不是验收工具。确认目标路径、压缩包内的目录层级和备份后再动作；不要为了找证据反复解压。
+4. 在目录里看到 ZIP，只说明压缩包放在这里。**ZIP 暂存的位置和解压目标可以是两处不同目录**：例如压缩包先上传到一个暂存目录，再从那里解到该域名的 Document Root。是否要解压、解到哪里，是另一个决定。**Extract** 会把选中压缩包的文件解到一个文件夹里，是另需授权的写入动作，不是只读验收工具；先确认目标路径、压缩包内的目录层级和备份，再决定是否执行，不要为了找证据反复解压。
 5. 解压后，再用搜索和 **View** 核对目标文件中的版本标记。若看到的是旧标记，先看是不是解到了上一级、另一个子目录，或旧文件仍在别处。
 
 `Search`、`View` 和 `Extract` 是三种不同动作。cPanel 的 File Manager 文档把它们分别列在文件操作里；不要把「搜到了 ZIP」写成「文件已部署」，也不要把「能看到 ZIP 列表」当作「网页正在使用它」。
@@ -93,7 +93,7 @@ OpenAI 的 Browser 文档还有两条要分开看：内置浏览器使用单独�
 - 是否经过 CDN、反向代理、多层缓存，或服务了另一个域名、路径和构建设施；
 - 是否是无痕／新会话下的结果。已有登录态或扩展可能影响你看到的页面，但缓存并不只存在于登录态。
 
-先直接访问带唯一查询参数的 URL（例如在测试站用 `?upload-check=2026-12-30-a`），保留原始响应；如果仍旧，再对照服务器文件和缓存层，不要只靠强制刷新。浏览器验收和登录态核对可分别参考 [上线前端到端验收](./01-Codex做上线前端到端验收.md) 与 [浏览器操作与登录态](../12-官方工具与集成/02-Codex浏览器操作与登录态功能.md)。如果是整站不可达、只返回错误页，先按 [服务异常与状态页](../15-故障排查与常见问题/08-Codex服务异常-看OpenAI状态页并确认失败任务的改动.md) 核对，不要混成「上传错误」。
+先直接访问带唯一查询参数的 URL（例如在测试站用 `?upload-check=2026-12-30-a`），保留原始响应；如果仍旧，再对照服务器文件和缓存层，不要只靠强制刷新。浏览器验收和登录态核对可分别参考 [上线前端到端验收](./01-Codex做上线前端到端验收.md) 与 [浏览器操作与登录态](../12-官方工具与集成/02-Codex浏览器操作与登录态功能.md)。如果是整站不可达或只返回错误页，先查目标域名是否解析到预期主机、托管端和 DNS／CDN 是否正常、同一主机其他站点能否访问；这些不是 OpenAI 服务状态页能回答的。只有确认问题出在 Codex 本身时，才去看 [Codex 服务异常与状态页](../15-故障排查与常见问题/08-Codex服务异常-看OpenAI状态页并确认失败任务的改动.md)，不要混成「上传错误」。
 
 ## 结果不明先核再决定是否重传
 
@@ -112,10 +112,11 @@ OpenAI 的 Browser 文档还有两条要分开看：内置浏览器使用单独�
 
 ## 下一步
 
-把上传前的版本标记、目标目录和验收 URL 写进任务说明；完成后再让 [浏览器端到端验收](./01-Codex做上线前端到端验收.md) 验证页面和交互。浏览器权限与内置浏览器、浏览器扩展、Computer Use 的边界见 [浏览器操作与登录态](../12-官方工具与集成/02-Codex浏览器操作与登录态功能.md)。如果主机本身不可达，先查 [服务异常与状态页](../15-故障排查与常见问题/08-Codex服务异常-看OpenAI状态页并确认失败任务的改动.md)。
+把上传前的版本标记、目标目录和验收 URL 写进任务说明；完成后再让 [浏览器端到端验收](./01-Codex做上线前端到端验收.md) 验证页面和交互。浏览器权限与内置浏览器、浏览器扩展、Computer Use 的边界见 [浏览器操作与登录态](../12-官方工具与集成/02-Codex浏览器操作与登录态功能.md)。如果主机或站点本身不可达，先查目标域名解析、托管商状态和 DNS／CDN；只有怀疑 Codex 本身异常时，才看 [服务异常与状态页](../15-故障排查与常见问题/08-Codex服务异常-看OpenAI状态页并确认失败任务的改动.md)。
 
 ## 参考资料
 
 - [OpenAI Browser](https://learn.chatgpt.com/docs/browser)
+- [cPanel Domains](https://docs.cpanel.net/cpanel/domains/domains/)
 - [cPanel File Manager](https://docs.cpanel.net/cpanel/files/file-manager/)
 - [openai/codex #71650](https://github.com/openai/codex/issues/71650)（2026-12-30 北京时间的单个用户报告，未复现）

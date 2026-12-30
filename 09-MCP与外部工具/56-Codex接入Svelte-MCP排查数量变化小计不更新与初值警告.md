@@ -20,14 +20,14 @@ date_published: 2026-12-30
 date_modified: 2026-12-30
 verified_on: 2026-12-30
 official_ref: https://svelte.dev/docs/ai/codex-plugin
-keywords: [Codex Svelte MCP, Svelte 5, svelte-autofixer, $derived, state_referenced_locally, allow_implicit_invocation]
+keywords: [Codex Svelte MCP, Svelte 5, svelte-autofixer, $derived, state_referenced_locally]
 related: [mcp-getting-started, mcp-troubleshooting, codex-playwright-mcp-local-testing]
 howto: true
 faq:
   - q: "svelte-autofixer 已经说代码没问题，为什么页面上的小计还是不动？"
     a: "Svelte 官方工具页说 svelte-autofixer 使用静态分析给代码提供建议，不是浏览器运行结果。它可以提示 state_referenced_locally 和 $derived 的问题，但不能证明点击处理函数、浏览器和依赖都正常。还要编译、运行并在页面上点一下验证。"
-  - q: "在 Codex 里输入 codex plugin marketplace add sveltejs/ai-tools 就算装好了吗？"
-    a: "不算。Svelte 的 Codex 插件页还要求进入交互式 Codex CLI，运行 /plugins，选择 Svelte 市场里的 svelte 插件并安装。登记市场和插件可用、MCP 工具已加载、模型已经调用工具，是三件事，要逐层核对。"
+  - q: "在终端运行 codex plugin marketplace add sveltejs/ai-tools 就算装好了吗？"
+    a: "不算。这条终端命令只是登记 Svelte 市场。Svelte 的 Codex 插件页还要求进入交互式 Codex CLI，输入 /plugins，选择 Svelte 市场里的 svelte 插件并安装。登记市场和插件可用、MCP 工具已加载、模型已经调用工具，是三件事，要逐层核对。"
   - q: "本地 stdio MCP 是不是不联网也能查文档？"
     a: "不能这样推断。stdio 说的是本地进程和客户端之间的传输方式，不代表工具内部不访问网络。Svelte 工具页把 get-documentation 说成直接从 svelte.dev/docs 取最新文档，所以不要把它写成离线文档；是否能离线工作要看具体工具和版本。"
   - q: "能加一个 svelte-ignore 压下 state_referenced_locally 吗？"
@@ -80,11 +80,15 @@ This reference only captures the initial value of `quantity`. Did you mean to re
 
 ## 核对第三方安装和执行权限
 
-Svelte 官方文档把承载 MCP server 代码的仓库 `sveltejs/ai-tools` 也作为 Codex CLI 的插件市场。文档给出的安装路径是：
+Svelte 官方文档把承载 MCP server 代码的仓库 `sveltejs/ai-tools` 也作为 Codex CLI 的插件市场。文档给出的安装路径分两步。先在终端登记市场：
 
 ```bash
 codex plugin marketplace add sveltejs/ai-tools
-codex
+```
+
+再启动交互式 Codex CLI，在会话里输入：
+
+```text
 /plugins
 ```
 
@@ -124,7 +128,7 @@ Svelte 仓库的 issue #17669 是一个具体的设计讨论：有人用服务�
 </script>
 ```
 
-这份用于「初始快照」的写法，在 Svelte 5.63.1 上编译不再报该警告，但 `initialQuantity` 也不会变。不要把这种写法复制到小计上。
+`// svelte-ignore state_referenced_locally` 只让编译器不再对这一行报告警告，不会改变运行语义，也不会修复行为：`initialQuantity` 仍然只是初始快照，不会随 `quantity` 更新。选择它时要说清为什么这是一次性快照，例如「服务端给定的初值，挂载后不会再变」；需要响应变化的结果仍用 `$derived`。这份写法在 Svelte 5.63.1 上编译不再报该警告，但 `initialQuantity` 也不会变。不要把这种写法复制到小计上。
 
 ## 何时用 $derived、何时保留快照
 
