@@ -14,6 +14,7 @@
 
 ## 已收入文章
 
+- [Codex 接入 Svelte MCP：数量变了小计却没变，如何排查 state_referenced_locally 警告](./56-Codex接入Svelte-MCP排查数量变化小计不更新与初值警告.md)（Svelte 维护的第三方 Codex 插件与 MCP。2026-12-30 按 Svelte 的 Codex plugin、MCP tools 与编译器警告文档整理：先 `codex plugin marketplace add sveltejs/ai-tools`，再在交互式 `/plugins` 选 svelte；本地 stdio 不保证离线，svelte-autofixer 只是静态建议，playground 链接会把代码放进 URL。隔离项目用 Svelte 5.63.1 编译并在 headless Chrome 点两次：普通赋值的数量 1→3、小计 10→10，`$derived` 的数量 1→3、小计 10→30；未安装 Svelte 插件、未在 Codex 会话里调用 MCP，也没有新截图）
 - [Codex 接入 Astro Docs MCP：组件能显示却点不动，如何选 client:load、client:idle 和 client:visible](./55-Codex接入Astro-Docs-MCP排查组件水合与交互时机.md)（Astro 官方文档的第三方远程 MCP，Streamable HTTP，用 kapa.ai 索引官方文档；区分 Astro 文档 Codex CLI 页的 mcp-remote 桥接与 Codex 原生 Streamable HTTP 登记；2026-12-29 在隔离 CODEX_HOME 用 codex-cli 0.179.0 只核对 mcp add/get 登记（tested_cli_version 仅指这一步），并直接以 HTTP 探测 initialize、tools/list、一次 search_astro_docs 调用；GET 同地址返回 405 不算握手。另在临时 Astro 7.5.3 样本里用 headless Chrome 验证无指令、client:load、client:idle（点击生效）、client:visible（滚到后才观测到水合并点击）的加载与点击，样例自设 data-hydrated；未在已登录 Codex 会话内调用，没有新增截图）
 - [Codex 接入 Vercel MCP：项目级错误聚类找线索，按部署 ID 核对运行时日志，不重新部署](./54-Codex接入Vercel-MCP按部署ID查运行时错误与日志.md)（2026-12-26 按 Vercel MCP 工具页与 OpenAI MCP 文档整理；区分登记、OAuth、客户端过滤及错误聚类和部署日志。未登录 Vercel、未调用真实工具或查看日志，没有新增截图）
 - [Codex 接入 Cloudflare Docs MCP：按 Workers 兼容日期判断要不要加 nodejs_compat](./53-Codex接入Cloudflare-Docs-MCP按Workers兼容日期核对Node兼容标志.md)（Cloudflare 托管的第三方远程 MCP，仓库 Apache-2.0；本地 0.179.0 只核对 `mcp add/list/get` 登记，并匿名直连 `/mcp` 核对 initialize、tools/list 与一次搜索；未在已登录 Codex 会话里调用，未部署 Worker）

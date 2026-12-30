@@ -33,7 +33,7 @@
 | 14 | [Codex CLI 斜杠命令与快捷键：补上 0.171 的 /rc 与 /remote 配对码、输入框撤销重做和 MCP 状态栏，按用途分组速查](./14-斜杠命令与快捷键.md) | 已发布 |
 | 15 | [从 Claude Code 或 Cursor 迁移到 Codex：用 /import 导入配置，逐条核对 Claude Code Hooks](./15-从Claude-Code或Cursor迁移到Codex-用import导入配置与对话.md) | 已上线（2026-12-09 按 Import 与 Developer commands 改正 daemon／远程服务器读哪台机器；2026-12-25 按 Import 文档、issue #70460 与 rust-v0.180.0 的 hooks_cla.rs 补 Claude Code Hooks 导入核对。没有做端到端导入，没有新增图片） |
 | 16 | [Codex 多账号切换：手机端双账号与 CLI 的 CODEX_HOME](./16-Codex多账号切换-手机端双账号与CLI用CODEX_HOME分开登录.md) | 已收入 |
-| 17 | [Codex App Linux 版安装教程：Ubuntu、Debian、Fedora 和 Arch 的装法、更新与限制](./17-Linux安装Codex-App-Ubuntu-Debian-Fedora与Arch.md) | 已上线 |
+| 17 | [Linux 怎么安装 Codex 桌面端？选对发行版和架构，区分安装失败、Wayland 显示问题与功能限制](./17-Linux安装Codex-App-Ubuntu-Debian-Fedora与Arch.md) | 已上线（2026-12-30 按官方 Linux 文档重核 Ubuntu 24.04/26.04 LTS、Debian 13、Fedora 43/44、全更新 Arch 与 x64/ARM64，分开 XWayland、实验性原生 Wayland 和 Linux 功能限制；保留 2026-11-03 Ubuntu 24.04.5 安装到登录页的历史实测与截图。没有重装或登录，其他发行版、架构和 Wayland 未测） |
 | 18 | [Intel Mac 停止支持后还能用 Codex 吗？检查桌面端、CLI、IDE 和自动化任务](./18-Intel-Mac停止支持后检查Codex桌面端CLI与自动化任务.md) | 已收入（2026-12-25 按 OpenAI 的 Intel Mac 停止支持专页、macOS 下载页与 Release Notes 整理。2027-01-15 起结束支持，不是立即停用；没有 Intel Mac 实机，没有新增图片） |
 
 ## 按入口阅读
