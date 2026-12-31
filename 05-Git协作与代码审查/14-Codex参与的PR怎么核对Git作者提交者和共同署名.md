@@ -42,18 +42,32 @@ faq:
 
 先记完整 SHA，不要只记 PR 号、分支名或页面上的短哈希。分支会移动，页面可能还在显示旧运行；同一个短 SHA 也可能不唯一。`main` 今天的样子和审查时也不一定相同。
 
-要复跑本文的两条提交，可以在隔离目录建立下面这个不含真实项目的仓库。保存为独立的 Bash 脚本后用 `bash <脚本>` 运行，不要 `source` 到日常 shell。固定日期、作者、提交者和文件内容后，本机 Git 2.39.5 会得到同样的 SHA；脚本在 `git init` **之前**把全局和系统 Git 配置指向空文件，也忽略环境注入的临时配置，因此不会带入个人 `init.templateDir`：
+要复跑本文的两条提交，可以在隔离目录建立下面这个不含真实项目的仓库。整个离线练习由两个脚本组成：`build-attribution.sh` 负责建样并调用核验，`verify-attribution.sh` 负责核验。启动前先在一个新建私有目录保存这两个脚本，再用 `env -i` 只传入可信 `PATH`、临时 `HOME`／`TMPDIR` 和 locale 后运行建样脚本，不要 `source` 到日常 shell。脚本自身也会清掉仓库定向变量（如 `GIT_DIR`）和配置注入（如 `GIT_CONFIG_PARAMETERS`、`GIT_CONFIG_COUNT`），在 `git init` **之前**把全局和系统 Git 配置指向空文件并把模板目录设为新建空目录，临时目录先单独赋值、失败即退出，写入前还会核对 Git 根就是隔离目录。固定日期、作者、提交者和文件内容后，本机 Git 2.39.5 会得到同样的 SHA：
 
 ```bash
+#!/bin/bash
 set -euo pipefail
+script_dir="$(cd "$(dirname "$0")" && pwd -P)" || exit 1
+
+# 清理父进程可能带入的仓库定向与 Git 配置注入
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \
+  GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR GIT_NAMESPACE \
+  GIT_CONFIG GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT || true
 export GIT_CONFIG_NOSYSTEM=1
-export GIT_CONFIG_GLOBAL=/dev/null
 export GIT_CONFIG_SYSTEM=/dev/null
-unset GIT_CONFIG_COUNT || true
-export GIT_TEMPLATE_DIR="$(mktemp -d /tmp/git-empty-template.XXXXXX)"
-fixture="$(mktemp -d /tmp/codex-attribution.XXXXXX)"
-cd "$fixture"
+export GIT_CONFIG_GLOBAL=/dev/null
+export GIT_PAGER=cat PAGER=cat
+
+template_dir="$(mktemp -d "${TMPDIR:-/tmp}/codex-attribution-template.XXXXXX")" || exit 1
+fixture="$(mktemp -d "${TMPDIR:-/tmp}/codex-attribution.XXXXXX")" || exit 1
+export GIT_TEMPLATE_DIR="$template_dir"
+cd "$fixture" || exit 1
+root="$(pwd -P)"
 git init -q -b main
+if [ "$(git rev-parse --show-toplevel)" != "$root" ]; then
+  echo 'Git 根与隔离目录不一致，停止。' >&2
+  exit 1
+fi
 
 commit_as() {
   local author_name=$1 author_email=$2 committer_name=$3 committer_email=$4
@@ -84,17 +98,45 @@ commit_as 'Alice Author' 'alice@example.test' \
   'Alice Author' 'alice@example.test' '2026-12-31T00:02:00Z' \
   -q -m 'fix: second sample'
 head="$(git rev-parse HEAD)"
-printf 'base=%s\nhead=%s\n' "$base" "$head"
+
+verify_script="$script_dir/verify-attribution.sh"
+if [ ! -f "$verify_script" ]; then
+  echo "找不到同目录的 verify-attribution.sh：$verify_script" >&2
+  exit 1
+fi
+printf 'fixture=%s\nbase=%s\nhead=%s\n' "$root" "$base" "$head"
+/bin/bash "$verify_script" "$base" "$head"
 ```
 
-本例得到基线 `798e15128cbc36f9a5525c47ecd445db3524b473`、头提交 `e3c24cac115c947a78e96232e603fd6143f6d97d`，两点 diff 含两条新增行。真实 PR 审查时，下面的 `base` 和 `head` 要从平台记录完整 SHA，不是本地同名分支；只需在核验脚本里填这两个值，不必把真实仓混进虚构建样脚本。
-
-下面的“提交范围”“身份”“尾注”命令块共享 `base`、`head` 和 `merge_base` 变量，必须按顺序放进**同一个 Bash 脚本**，不要每块各开一个 shell。脚本先要求两个输入都是 40 位十六进制全长 SHA，再解析对象并核对解析结果与输入相同；任一端缺失、历史不完整或没有唯一共同基线，都应在读取身份和 diff 前停止，不能把后续空输出当成「没有改动」：
+核验脚本先要求两个输入都是 40 位小写十六进制全长 SHA，再解析对象并核对解析结果与输入相同；任一端缺失、历史不完整或没有唯一共同基线，都应在读取身份和 diff 前停止，不能把后续空输出当成「没有改动」。把它保存为 `verify-attribution.sh`，与建样脚本放在同一目录；真实 PR 审查时不要运行建样脚本，而是在已核对的真实仓库根单独运行这个核验脚本：
 
 ```bash
+#!/bin/bash
 set -euo pipefail
-base='<PR 基线提交的 40 位完整 SHA>'
-head='<PR 头提交的 40 位完整 SHA>'
+
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \
+  GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR GIT_NAMESPACE \
+  GIT_CONFIG GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT || true
+export GIT_CONFIG_NOSYSTEM=1
+export GIT_CONFIG_SYSTEM=/dev/null
+export GIT_CONFIG_GLOBAL=/dev/null
+export GIT_PAGER=cat PAGER=cat
+
+if [ "$#" -ne 2 ]; then
+  echo '用法：bash verify-attribution.sh <base-40位SHA> <head-40位SHA>' >&2
+  exit 1
+fi
+base=$1
+head=$2
+
+repo_root="$(git rev-parse --show-toplevel 2>/dev/null)" || {
+  echo '当前目录不在 Git 工作树内；先进入已核对的仓库根。' >&2
+  exit 1
+}
+if [ "$(pwd -P)" != "$repo_root" ]; then
+  echo "先 cd 到仓库根再运行：$repo_root" >&2
+  exit 1
+fi
 
 resolve_full_sha() {
   local value=$1 resolved
@@ -102,7 +144,10 @@ resolve_full_sha() {
     echo "不是 40 位小写完整 SHA：$value" >&2
     exit 1
   fi
-  resolved="$(git rev-parse --verify --quiet "${value}^{commit}")"
+  resolved="$(git rev-parse --verify --quiet "${value}^{commit}")" || {
+    echo "不是当前仓库可解析的提交：$value" >&2
+    exit 1
+  }
   if [[ $resolved != "$value" ]]; then
     echo "输入没有解析为同一个提交：$value → $resolved" >&2
     exit 1
@@ -117,8 +162,10 @@ if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
   exit 2
 fi
 
-# 无共同祖先时 merge-base 非零，set -e 会停止；多个候选也不能擅自取第一条。
-merge_bases="$(git merge-base --all "$base" "$head")"
+merge_bases="$(git merge-base --all "$base" "$head")" || {
+  echo '找不到共同祖先，无法确定比较基线；停止。' >&2
+  exit 1
+}
 merge_base_count="$(printf '%s\n' "$merge_bases" | sed '/^$/d' | wc -l | tr -d ' ')"
 if [ "$merge_base_count" -ne 1 ]; then
   printf '共同基线候选数为 %s，需按平台比较基准核对；停止。\n' "$merge_base_count" >&2
@@ -128,9 +175,51 @@ merge_base="$merge_bases"
 printf 'merge-base: %s\n' "$merge_base"
 git rev-list --reverse "$merge_base..$head"
 git diff --stat "$merge_base...$head"
+
+git log --reverse \
+  --format='%H%n  author:    %an%n  committer: %cn%n  subject:   %s' \
+  "$merge_base..$head"
+
+for sha in $(git rev-list --reverse "$merge_base..$head"); do
+  printf '%s\n' "--- $sha"
+  message="$(git log -1 --format=%B "$sha")"
+  printf '%s\n' '--- message' "$message"
+  printf '%s\n' '--- parsed'
+  printf '%s\n' "$message" | git interpret-trailers --parse
+done
 ```
 
-`merge-base` 是两条历史的共同祖先；用三点 diff 比较它和头提交，能排除基线分支后来新增、但不在这条 PR 历史里的改动。命令用 `--all` 而不直接取第一条，因为分叉再合并的历史可能有多个最近共同祖先。实际遇到多个时，先确认平台拿哪一个作比较基准；无法对应就不要生成一个看似确定的提交范围。本文只讨论 PR 自己的提交历史，不把手动合并产生的临时提交当成作者的新工作。
+在一个新建私有目录里保存这两个脚本，然后按下面方式运行。建样脚本会在末尾自动用刚生成的 `base`、`head` 调用同目录的核验脚本，不需要从一个 shell 复制随机路径或变量到另一个 shell：
+
+```bash
+work="$(mktemp -d /tmp/codex-attribution-work.XXXXXX)" || exit 1
+mkdir -p "$work/home" "$work/tmp" || exit 1
+# 把上面两段分别保存为 "$work/build-attribution.sh" 与 "$work/verify-attribution.sh"
+cd "$work" || exit 1
+env -i PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin \
+  HOME="$work/home" TMPDIR="$work/tmp" LC_ALL=C \
+  /bin/bash ./build-attribution.sh
+```
+
+本例会打印随机的 `fixture`、基线 `798e15128cbc36f9a5525c47ecd445db3524b473`、头提交 `e3c24cac115c947a78e96232e603fd6143f6d97d`，随后核验脚本输出 head 摘要、`merge-base`、提交列表和 diff 统计（`fixture` 的实际路径因系统而异）：
+
+```text
+fixture=/private/tmp/…/codex-attribution.XXXXXX
+base=798e15128cbc36f9a5525c47ecd445db3524b473
+head=e3c24cac115c947a78e96232e603fd6143f6d97d
+e3c24cac115c947a78e96232e603fd6143f6d97d
+parents: 98aaf555874f2d6aff1ed312a0f68508f4f5cfc1
+subject: fix: second sample
+merge-base: 798e15128cbc36f9a5525c47ecd445db3524b473
+98aaf555874f2d6aff1ed312a0f68508f4f5cfc1
+e3c24cac115c947a78e96232e603fd6143f6d97d
+ sample.txt | 2 ++
+ 1 file changed, 2 insertions(+)
+```
+
+真实 PR 审查时，`base` 和 `head` 要从平台记录完整 SHA，不是本地同名分支；先 `cd` 到已核对的真实仓库根，再单独运行同一个核验脚本并传入这两个值，不必把真实仓混进虚构建样脚本。
+
+`merge-base` 是两条历史的共同祖先；用三点 diff 比较它和头提交，能排除基线分支后来新增、但不在这条 PR 历史里的改动。核验脚本用 `--all` 而不直接取第一条，因为分叉再合并的历史可能有多个最近共同祖先。实际遇到多个时，先确认平台拿哪一个作比较基准；无法对应就不要生成一个看似确定的提交范围。本文只讨论 PR 自己的提交历史，不把手动合并产生的临时提交当成作者的新工作。
 
 把基线与头提交一起写进工单或审查记录。之后每次重看，都先确认 PR 的 base 与 head 是否还是这两个值。头部一变，身份、diff 和检查都要重新对应；旧的绿色勾不能自动继承。
 
@@ -142,17 +231,7 @@ Git 把同一次提交里的两个身份分开保存：
 - **提交者（committer）**：创建这次提交对象的身份；`%cn` 是提交者名，`%ce` 是提交者邮箱。
 - **提交本身**：`%H` 是完整对象 ID。它覆盖提交内容、父提交、两个身份、时间和提交说明；改了其中任何一项，通常会得到另一个 SHA。
 
-继续在同一个脚本中对这段 PR 历史逐条读：
-
-```bash
-git log --reverse \
-  --format='%H%n  author:    %an%n  committer: %cn%n  subject:   %s' \
-  "$merge_base..$head"
-```
-
-虚构对照仓库里有两种提交。第一组的作者名是 `Alice Author`，提交者名是 `Bot Committer`，提交说明最后有共同署名尾注。第二组没有尾注，作者与提交者都记为普通身份。逐条读取时，两组都能显示完整 SHA，区别只在这些字段和尾注里。这个实验证明怎样把字段分开读，不证明哪一条身份对应现实中的某个人或某个模型。
-
-上述命令在本例中的两条记录是：
+核验脚本用 `git log --reverse --format='%H%n  author:    %an%n  committer: %cn%n  subject:   %s' "$merge_base..$head"` 对这段 PR 历史逐条读取。虚构对照仓库里有两种提交。第一组的作者名是 `Alice Author`，提交者名是 `Bot Committer`，提交说明最后有共同署名尾注。第二组没有尾注，作者与提交者都记为普通身份。逐条读取时，两组都能显示完整 SHA，区别只在这些字段和尾注里。本例两条身份记录是：
 
 ```text
 98aaf555874f2d6aff1ed312a0f68508f4f5cfc1
@@ -165,23 +244,11 @@ e3c24cac115c947a78e96232e603fd6143f6d97d
   subject:   fix: second sample
 ```
 
-作者与提交者不同本身不是警报。例如，rebase 会重写提交并把提交者换成执行重写的身份，作者字段可以保留原值；cherry-pick 也保留原作者。补丁经邮件、代码托管平台或机器人重放，同样可能出现两个身份。反过来，名字和邮箱只是提交者或工具写入的文本：Codex 参与不等于必须出现某个保留名字，出现这个名字也不等于每次改行都由它完成。身份字段需要与其他证据交叉核对，不能当成经过认证的账号操作记录。
+这个实验证明怎样把字段分开读，不证明哪一条身份对应现实中的某个人或某个模型。作者与提交者不同本身不是警报。例如，rebase 会重写提交并把提交者换成执行重写的身份，作者字段可以保留原值；cherry-pick 也保留原作者。补丁经邮件、代码托管平台或机器人重放，同样可能出现两个身份。反过来，名字和邮箱只是提交者或工具写入的文本：Codex 参与不等于必须出现某个保留名字，出现这个名字也不等于每次改行都由它完成。身份字段需要与其他证据交叉核对，不能当成经过认证的账号操作记录。
 
 ## 用 `%B` 和 `git interpret-trailers --parse` 读尾注
 
-`Co-authored-by`、`Signed-off-by` 等是提交说明里的 trailer（尾注），不是与 `%an`、`%cn` 同一类的 Git 身份字段。对**提交范围里的每一个 SHA** 先读完整说明，再让 Git 按尾注格式解析；只解析 `head` 会漏掉前面的提交。以下同样沿用同一脚本里的 `merge_base` 和 `head`：
-
-```bash
-for sha in $(git rev-list --reverse "$merge_base..$head"); do
-  printf '%s\n' "--- $sha"
-  message="$(git log -1 --format=%B "$sha")"
-  printf '%s\n' '--- message' "$message"
-  printf '%s\n' '--- parsed'
-  printf '%s\n' "$message" | git interpret-trailers --parse
-done
-```
-
-本次虚构仓库的输出保留了两个提交的原文和解析边界：
+`Co-authored-by`、`Signed-off-by` 等是提交说明里的 trailer（尾注），不是与 `%an`、`%cn` 同一类的 Git 身份字段。对**提交范围里的每一个 SHA** 先读完整说明，再让 Git 按尾注格式解析；只解析 `head` 会漏掉前面的提交。核验脚本的尾注段同样沿用同一脚本里的 `merge_base` 和 `head`，本例输出保留了两个提交的原文和解析边界：
 
 ```text
 --- 98aaf555874f2d6aff1ed312a0f68508f4f5cfc1
@@ -197,11 +264,7 @@ fix: second sample
 --- parsed
 ```
 
-第一条有共同署名，第二条解析为空。若只对头提交执行这条命令，就会把第二条的「无尾注」误写成整个 PR 没有共同署名。完整 SHA 与身份标签也一起列入取证记录，邮箱可省略；只想筛选共同署名的值时，可以对每个 SHA 分别用：
-
-```bash
-git log -1 --format='%(trailers:key=Co-authored-by,valueonly)' "$sha"
-```
+第一条有共同署名，第二条解析为空。若只对头提交执行这条命令，就会把第二条的「无尾注」误写成整个 PR 没有共同署名。完整 SHA 与身份标签也一起列入取证记录，邮箱可省略；只想筛选共同署名的值时，可以对每个已记下的 SHA 分别运行 `git log -1 --format='%(trailers:key=Co-authored-by,valueonly)' <完整SHA>`。
 
 `git interpret-trailers --parse` 只解析符合格式的尾注，不校验名字、邮箱或贡献程度。写提交的人可以加、删或改这几行；它没有远程签名、会话转录或操作日志作支撑时，只能称为声明。多个共同署名也不能据此计算贡献比例。PR 正文里的「由 Codex 生成」「人工重写」同理，是作者对过程的自述。
 

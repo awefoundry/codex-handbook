@@ -25,7 +25,7 @@ keywords: [Codex MCP 排障, startup_readiness, catalog, http_headers_helper, in
 related: [mcp-getting-started, codex-app-server-mcp-status-connection-reuse]
 faq:
   - q: "Codex 能看到 MCP 工具，调用却说连接失败，是目录坏了吗？"
-    a: "不一定。缓存目录和活连接是两件事。startup_readiness = \"catalog\" 允许有效缓存满足启动就绪条件，但调用工具仍必须有活连接。日常排查先看当前服务器和连接状态，再做一次无副作用的只读调用；但如果要取证冷启动，已有有效目录且符合延迟启动条件时，具名状态查询本身也可能先拉起还没启动的 stdio 进程，应另起一组记录。"
+    a: "不一定。缓存目录和活连接是两件事。startup_readiness = \"catalog\" 允许有效缓存满足启动就绪条件，但调用工具仍必须有活连接。日常排查先看当前服务器和连接状态，再做一次无副作用的只读调用；但如果要取证冷启动，查询状态本身也可能影响计数：本次 codex-cli 0.179.0 的另组观察里，暖连接线程上先查一次具名 mcpServerStatus/list 后，启动日志多了 1 行。App Server 文档只明确具名发现与连接复用，不把固定启动次数写成协议承诺，所以状态查询应另起一组记录。"
   - q: "服务器返回 401 或 403，Codex 会反复提交同一个请求吗？"
     a: "本地 HTTP MCP 使用 http_headers_helper 时，同源 POST 得到 401 或 403 会运行 helper 一次来刷新；只有请求头值发生变化才重试原请求，值不变就停止。OAuth 报告 insufficient_scope 的 403 不触发这条 helper 刷新，应在合法授权流程里补齐所需的最小 scope。"
   - q: "OAuth 登录成功了，当前会话还报 invalid_grant，怎么办？"
@@ -38,7 +38,7 @@ faq:
 
 > 本文在线版：[codexguide.io/guides/codex-mcp-troubleshooting](https://codexguide.io/guides/codex-mcp-troubleshooting)
 >
-> 核对依据：OpenAI Codex 的 [Extend Codex with MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)、[Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)、[Changelog](https://learn.chatgpt.com/docs/changelog) 与 [Troubleshooting](https://learn.chatgpt.com/docs/reference/troubleshooting)。2026-12-31 的本地实验使用 codex-cli 0.179.0、隔离的 `HOME`／`CODEX_HOME`、无凭据的假 stdio／HTTP 服务和只读工具。对 `catalog` 与 `connection` **各新起一个独立的 app-server 进程**，每个进程内按同一顺序开四个线程，记录每个阶段新增的启动次数；假 HTTP 服务每个用例重新建立、重新计数，逐 RPC 记录 401／403 结果。没有真实 OAuth 服务、没有跨模式复用同一进程、没有完整重启后的稳定缓存命中、没有有模型的后续轮次，也没有重放写操作或新增截图。日志只保留阶段、状态码、次数和是否变化，不展示请求头值。
+> 核对依据：OpenAI Codex 的 [Extend Codex with MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)、[Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)、[Changelog](https://learn.chatgpt.com/docs/changelog) 与 [Troubleshooting](https://learn.chatgpt.com/docs/reference/troubleshooting)。2026-12-31 的本地实验使用 codex-cli 0.179.0、隔离的 `HOME`／`CODEX_HOME`、只用虚构数据的假 stdio／HTTP 服务和只读工具；驱动以最小环境白名单启动自身和 app-server 子进程，不复制父进程的其他环境变量，但这不是操作系统级断网。对 `catalog` 与 `connection` **各新起一个独立的 app-server 进程**，每个进程内按同一顺序开四个线程，记录每个阶段新增的启动次数；假 HTTP 服务每个用例重新建立、重新计数，逐 RPC 记录 401／403 结果。没有真实 OAuth 服务、没有跨模式复用同一进程、没有完整重启后的稳定缓存命中、没有有模型的后续轮次，也没有重放写操作或新增截图。日志只保留阶段、状态码、次数和是否变化，不展示请求头值。
 
 这篇接在 [Codex MCP 入门](https://codexguide.io/guides/codex-mcp-getting-started)之后。入门讲怎么登记和限制工具，这篇处理三类常见故障：连不上、服务器在却没有工具、OAuth 或工具调用失败。它们可能互相掩盖，所以不要一上来就改超时或全部放开权限。
 
@@ -91,7 +91,7 @@ codex mcp get playwright
 
 求助前清理日志里的 token、Authorization、Cookie、个人路径、内部 URL 和业务数据，只留最小时间窗。
 
-`codex mcp get` 和 `/mcp` 能证明配置与当前目录，但「现在能不能调」仍要一次活连接证据。`required = true` 只决定启动失败是否拖累线程或会话；它不是工具授权，也不能让断开的连接凭空可用。查状态本身也可能影响结果：官方说明具名 `mcpServerStatus/list` 等查询在**已有有效目录、且服务器符合延迟启动条件**时，也可能先把进程拉起来。「没有可用目录」与「有目录但尚未连上」要分开；做冷离线或「首次调用才启动」的实验时，不要在调用前先查具名状态，应把状态查询另起一组单独记录。
+`codex mcp get` 和 `/mcp` 能证明配置与当前目录，但「现在能不能调」仍要一次活连接证据。`required = true` 只决定启动失败是否拖累线程或会话；它不是工具授权，也不能让断开的连接凭空可用。查状态本身也可能影响结果：App Server 文档说明了具名发现与连接复用，但没有承诺固定的启动次数；本次 0.179.0 的另组本地观察中，在已经预热的线程上先发一次具名 `mcpServerStatus/list`，启动日志新增 1 行，随后同一线程的只读调用没有新增启动。这说明「没有可用目录」与「有目录但尚未连上」要分开，也说明做冷离线或「首次调用才启动」的计数时，不要在调用前先查具名状态，应把状态查询另起一组单独记录；别把本次 +1 的影响外推到其他版本。
 
 ## 缓存命中和符合条件的 stdio 首次启动
 
@@ -157,22 +157,26 @@ readline.createInterface({ input: process.stdin }).on("line", (line) => {
 });
 ```
 
-可复跑的最小驱动如下。把上面的 `mock_stdio_catalog.mjs` 和下面的 `stdio_matrix.py` 保存到同一个新建的私有目录再运行；驱动会自己建隔离的 `HOME`／`CODEX_HOME` 并写入配置，不读你现有的 `~/.codex`，不联网、不带凭据：
+可复跑的最小驱动如下。`mock_stdio_catalog.mjs` 只是本机假 stdio 服务，不访问外网服务，也没有真实凭据。先在当前终端新建私有目录并进入：
 
 ```bash
-d="$(mktemp -d /tmp/mcp-stdio-matrix.XXXXXX)"
-# 把 mock_stdio_catalog.mjs 与 stdio_matrix.py 都存进 "$d"
-cd "$d" && python3 stdio_matrix.py
+work="$(mktemp -d /tmp/mcp-stdio-run.XXXXXX)" || exit 1
+mkdir -p "$work/tmp" || exit 1
+cd "$work" || exit 1
 ```
+
+把上面的 `mock_stdio_catalog.mjs` 和下面的 `stdio_matrix.py` 保存到当前目录。启动时用 `env -i` 只传入可信 `PATH`、临时 `HOME`／`TMPDIR` 和 locale。`PATH` 开头的目录来自你用 `command -v codex` 查到并确认归属的安装目录，不含当前目录或未核对目录；驱动不读取你现有的 `~/.codex`，并只为 app-server 子进程传入白名单里的 `PATH`、私有 `HOME`／`CODEX_HOME`／`TMPDIR` 和 `LANG`／`LC_ALL`，不复制父进程的其他环境变量。这个实验只访问本地假服务，但没有实施操作系统级断网，不能把它说成完全隔离网络：
 
 ```python
 # stdio_matrix.py
 import json, os, pathlib, queue, subprocess, tempfile, threading, time
 
-base = pathlib.Path(tempfile.mkdtemp(prefix="mcp-stdio-matrix-"))
+base = pathlib.Path(tempfile.mkdtemp(prefix="mcp-stdio-matrix-")).resolve()
 home = base / "home"
 codex_home = home / ".codex"
 codex_home.mkdir(parents=True)
+tmp = base / "tmp"
+tmp.mkdir()
 mock = pathlib.Path(__file__).resolve().parent / "mock_stdio_catalog.mjs"
 active = base / "active"
 launch_log = base / "launches.jsonl"
@@ -195,9 +199,15 @@ ACTIVE_FILE = "{active}"
 LAUNCH_LOG = "{launch_log}"
 ''')
 
+def child_env():
+    return {
+        "PATH": os.environ["PATH"], "HOME": str(home), "CODEX_HOME": str(codex_home),
+        "TMPDIR": str(tmp), "LANG": "C", "LC_ALL": "C",
+    }
+
 class AppServer:
     def __init__(self):
-        env = dict(os.environ, HOME=str(home), CODEX_HOME=str(codex_home))
+        env = child_env()
         self.p = subprocess.Popen(["codex", "app-server", "--stdio"], stdin=subprocess.PIPE,
             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True, bufsize=1,
             env=env, cwd=base)
@@ -272,6 +282,17 @@ for mode in ("catalog", "connection"):
     run(mode)
 ```
 
+保存好两个文件后运行：
+
+```bash
+codex_bin="$(command -v codex)" || exit 1
+case "$codex_bin" in /*) [ -x "$codex_bin" ] || exit 1 ;; *) exit 1 ;; esac
+codex_dir="$(dirname "$codex_bin")"
+env -i PATH="$codex_dir:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+  HOME="$work" TMPDIR="$work/tmp" LANG=C LC_ALL=C \
+  python3 stdio_matrix.py
+```
+
 驱动对每个模式各新起一个 `codex app-server --stdio`，每个进程只 `initialize` 一次，再顺序做四步、每步新开一个线程：冷离线（没有 `active` 文件）→ 写入 `active` → 在线状态再开一个线程 → 删除 `active` 后新线程。每一步打印该阶段启动日志新增的行数（`thread_launch`／`call_launch`），**调用前不先查具名 server 状态**；检查的是线程响应、只读调用结果和启动日志，不是读取缓存内部文件。2026-12-31 用 codex-cli 0.179.0 在隔离环境实际运行，脱敏输出如下（临时目录与 PID 省略）：
 
 ```text
@@ -296,7 +317,7 @@ after_unlink thread_ok=False thread_launch=+2
 | 在线状态再开新线程 | 线程 +0；首次只读调用 +1 且成功 | 新线程再 +1 启动；只读调用 +0 且成功 |
 | 删除标记后新线程 | 线程 +0 且建立成功；首次只读调用 +2 且失败 | 线程阶段 +2 启动，线程启动失败 |
 
-解读这三件事：第一，`catalog` 的有效目录在这个仍存活的进程里能令新线程建立，但第一次工具调用仍要活连接，所以删除标记后的新线程会在调用阶段尝试拉起假服务再失败——它不是在宣称离线调用成功。第二，默认 `connection` 的就绪条件是活连接，同一个 `required = true` 会在线程阶段暴露失败。第三，假服务只在**启动时**检查一次标记，删除 `active` 并不会结束已经在运行的假进程：手里仍握着它的连接或线程继续调用仍能成功。上表只测「删除标记后新开线程」的计数，不要把删标记写成「令假服务退出」或「断开既有连接」；要验证已有线程是否仍可调用，需要另开一列并重新记起点。
+解读这三件事：第一，`catalog` 的有效目录在这个仍存活的进程里能令新线程建立，但第一次工具调用仍要活连接，所以删除标记后的新线程会在调用阶段尝试拉起假服务再失败——它不是在宣称离线调用成功。第二，默认 `connection` 的就绪条件是活连接，同一个 `required = true` 会在线程阶段暴露失败。第三，假服务只在**启动时**检查一次标记，删除 `active` 并不会结束已经在运行的假进程。本次另开一组同进程探针复核：`catalog` 的在线线程先成功完成一次只读调用，删除 `active` 后在同一线程再调用仍成功且启动日志没有新增（+0）；此时新开线程的首次调用才出现 +2 并失败。这组探针不计入上表。上表只测「删除标记后新开线程」的计数，不要把删标记写成「令假服务退出」或「断开既有连接」；要验证已有线程是否仍可调用，应像这组一样先在线调用，再删标记，在同一线程复调并重新记起点。
 
 官方文档还规定，符合以下条件的 stdio 可以在有可用目录时延迟到第一次工具调用再启动：默认的可选服务器已有可用目录；或设置 `startup_readiness = "catalog"` 的必需服务器已有可用目录。没有有效目录时，线程启动仍会尝试启动它。`features.mcp_lazy_stdio_startup = false` 可关闭符合条件的延迟启动，让服务器随线程启动，便于先拿真实连接状态。上面的离线失败来自假服务在启动阶段主动退出，不代表延迟启动功能失效；判断延迟是否生效，要同时看线程阶段有没有新启动、第一次调用有没有新启动，以及调用是否真的成功。
 
@@ -344,7 +365,7 @@ tool_timeout_sec = 45
 3. 只有请求头值发生变化，才重试原来的请求。
 4. 值不变就停止，不循环运行 helper。
 
-隔离实验用同一个只读 `read_status` 工具、假同源 HTTP 服务和带计数的本地 helper 逐 RPC 记录。日志没有写请求头值，只记录 `initialize` 或工具调用、状态码、helper 调用数和是否变化：
+隔离实验用同一个只读 `read_status` 工具、假同源 HTTP 服务和带计数的本地 helper 逐 RPC 记录。helper 把虚构的 `X-Demo-Auth` 值打印给调用它的 Codex，假服务读取并比较该值来决定响应；事件日志只记录 `initialize` 或工具调用、状态码、helper 调用数和是否变化，不写入请求头值：
 
 | 服务行为 | helper 调用 | 失败的初始 POST | 头值与重试 | 最终结果 |
 | --- | ---: | --- | --- | --- |
@@ -358,15 +379,15 @@ tool_timeout_sec = 45
 
 「helper 调用 2 次」也不等于「两个失败 POST」。同值分支要刷新一次才发现值没变，所以只发出一个失败请求；只有换值分支才发生一次失败、一次成功的条件重试。把这两列分开写，才能避免把诊断侧的 helper 次数误记成服务端重试次数。
 
-下面给出可完整复跑的输入，不携带凭据，也不打印请求头值。把 `helper.py` 和 `http_helper_cases.py` 保存进同一个新建的私有目录，再在该目录运行：
+下面给出可完整复跑的输入，只使用虚构的 `v1`／`v2` 头值和本地回环假服务，不请求真实凭据或写操作；驱动与假服务的日志不展示请求头值。先新建私有目录并进入：
 
 ```bash
-d="$(mktemp -d /tmp/mcp-http-cases.XXXXXX)"
-# 把本节的 helper.py 与 http_helper_cases.py 都存进 "$d"
-cd "$d" && python3 http_helper_cases.py
+work="$(mktemp -d /tmp/mcp-http-run.XXXXXX)" || exit 1
+mkdir -p "$work/tmp" || exit 1
+cd "$work" || exit 1
 ```
 
-`helper.py` 只做两件事：递增计数文件里的数字，并打印一个虚构的自定义请求头 `X-Demo-Auth`——第一次给 `v1`，只在“换头”组第二次给 `v2`。假服务只看这个自定义头来模拟「头值变了没有」，不使用 `Authorization`，所以这组实验测的是 helper 刷新与条件重试，不涉及 OAuth／Bearer 的优先级：
+`helper.py` 只做两件事：递增计数文件里的数字，并向调用它的 Codex 打印一个虚构的自定义请求头 `X-Demo-Auth`——第一次给 `v1`，只在“换头”组第二次给 `v2`。它不把这行写进日志；假服务读取、比较这个自定义头来模拟「头值变了没有」，不使用 `Authorization`，所以这组实验测的是 helper 刷新与条件重试，不涉及 OAuth／Bearer 的优先级：
 
 ```python
 # helper.py；调用时传计数文件路径和 change 或 same
@@ -380,7 +401,7 @@ value = "v2" if case == "change" and n >= 2 else "v1"
 print(json.dumps({"X-Demo-Auth": value}))
 ```
 
-驱动用 Python 标准库起一个只监听 `127.0.0.1` 的假 Streamable HTTP 服务，顺序跑五组：`initialize` 先 401／403 再换头、先 401／403 但值不变、以及带 `insufficient_scope` 的 403；**每组**都新建临时 `HOME`／`CODEX_HOME`、配置、计数文件、假服务和 `codex app-server --stdio` 进程，计数互不累计。驱动为每个进程只调用一次 `initialize`，再发 `initialized` 通知、用 `thread/start` 取线程 ID，最后用 `mcpServer/tool/call` 的 `threadId/server/tool/arguments` 调只读工具 `read_status`。事件表只记 RPC 名和状态码，不读也不打印请求头值：
+驱动用 Python 标准库起一个只监听 `127.0.0.1` 的假 Streamable HTTP 服务，顺序跑五组：`initialize` 先 401／403 再换头、先 401／403 但值不变、以及带 `insufficient_scope` 的 403；**每组**都新建临时 `HOME`／`CODEX_HOME`／`TMPDIR`、配置、计数文件、假服务和 `codex app-server --stdio` 进程，计数互不累计。驱动只为 app-server 传入白名单里的 `PATH`、私有 `HOME`／`CODEX_HOME`／`TMPDIR` 和 `LANG`／`LC_ALL`，不复制父进程的其他环境变量。驱动为每个进程只调用一次 `initialize`，再发 `initialized` 通知、用 `thread/start` 取线程 ID，最后用 `mcpServer/tool/call` 的 `threadId/server/tool/arguments` 调只读工具 `read_status`。假服务会读取并比较 `X-Demo-Auth` 的虚构值来决定响应；事件表只记 RPC 名和状态码，不把请求头值写进日志或打印：
 
 ```python
 # http_helper_cases.py
@@ -389,6 +410,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 ROOT = pathlib.Path(__file__).resolve().parent
 HELPER = ROOT / "helper.py"
+
+def child_env(base):
+    tmp = base / "tmp"
+    tmp.mkdir()
+    return {
+        "PATH": os.environ["PATH"], "HOME": str(base / "home"),
+        "CODEX_HOME": str(base / "home" / ".codex"),
+        "TMPDIR": str(tmp), "LANG": "C", "LC_ALL": "C",
+    }
+
 CASES = [
     ("401-change", 401, "change", "invalid_token"),
     ("403-change", 403, "change", "invalid_token"),
@@ -519,7 +550,7 @@ startup_timeout_sec = 4
 http_headers_helper = "python3 {HELPER} {count} {mode}"
 ''')
 
-    env = dict(os.environ, HOME=str(home), CODEX_HOME=str(codex_home))
+    env = child_env(base)
     c = Client(env, base)
     c.call("initialize", {"clientInfo": {"name": "probe", "version": "0"}})
     c.notify("initialized")
@@ -539,6 +570,17 @@ http_headers_helper = "python3 {HELPER} {count} {mode}"
 
 for case in CASES:
     run_case(*case)
+```
+
+把 `helper.py` 与 `http_helper_cases.py` 保存到 `$work` 后，用干净环境运行（`PATH` 的取法同上节）：
+
+```bash
+codex_bin="$(command -v codex)" || exit 1
+case "$codex_bin" in /*) [ -x "$codex_bin" ] || exit 1 ;; *) exit 1 ;; esac
+codex_dir="$(dirname "$codex_bin")"
+env -i PATH="$codex_dir:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+  HOME="$work" TMPDIR="$work/tmp" LANG=C LC_ALL=C \
+  python3 http_helper_cases.py
 ```
 
 本次脱敏输出（临时目录、PID、端口省略；每组一行）：

@@ -90,15 +90,45 @@ faq:
 
 ### 精确输入与可复跑检查
 
-每个源文件都按精确 UTF-8 字节数构造：ASCII 填充，`ROOT-START`／`ROOT-END` 或 `SUB-START`／`SUB-END` 标记本身也计入指定长度，源文件末尾不额外加换行。临时 Git 仓库只包含根和 `sub/`；`HOME`、`CODEX_HOME` 都指向本次临时目录，配置写在隔离的 `$CODEX_HOME/config.toml`，或由 `-c` 临时覆盖。每次都从 `repo/sub` 作为新进程重开：
+每个源文件都按精确 UTF-8 字节数构造：ASCII 填充，`ROOT-START`／`ROOT-END` 或 `SUB-START`／`SUB-END` 标记本身也计入指定长度，源文件末尾不额外加换行。临时 Git 仓库只包含根和 `sub/`；每次从 `repo/sub` 作为新进程重开。先在当前终端新建私有工作目录并进入，`HOME`、`CODEX_HOME` 和 `TMPDIR` 都放在这个目录下：
+
+```bash
+work="$(mktemp -d /tmp/codex-agents-work.XXXXXX)" || exit 1
+mkdir -p "$work/home/.codex" "$work/tmp" || exit 1
+cd "$work" || exit 1
+```
+
+把下面的探测脚本保存为当前目录的 `agents_bytes_probe.py`。脚本给 `git` 和 `codex` 子进程分别构造最小环境，不复制整个 `os.environ`；Git 子进程在 `git init` 前把系统／全局配置指向空文件、模板目录设为本次新建的空目录，并清除可能的仓库定向和配置注入，初始化后再核对 Git 根就是本次临时目录：
 
 ```python
 import json, os, pathlib, re, subprocess, tempfile
 
-base = pathlib.Path(tempfile.mkdtemp(prefix="agents-bytes-"))
+PATH_VALUE = os.environ["PATH"]
+TMPDIR_VALUE = os.environ["TMPDIR"]
+base = pathlib.Path(tempfile.mkdtemp(prefix="agents-bytes-", dir=TMPDIR_VALUE)).resolve()
 home = base / "home"
 codex_home = home / ".codex"
 codex_home.mkdir(parents=True)
+template_dir = base / "git-template"
+template_dir.mkdir()
+tmp_dir = base / "tmp"
+tmp_dir.mkdir()
+
+def git_env():
+    return {
+        "PATH": PATH_VALUE, "HOME": str(home), "TMPDIR": str(tmp_dir),
+        "LANG": "C", "LC_ALL": "C",
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
+        "GIT_CONFIG_SYSTEM": "/dev/null", "GIT_TEMPLATE_DIR": str(template_dir),
+        "GIT_PAGER": "cat", "PAGER": "cat",
+    }
+
+def codex_env():
+    return {
+        "PATH": PATH_VALUE, "HOME": str(home), "CODEX_HOME": str(codex_home),
+        "TMPDIR": str(tmp_dir), "LANG": "C", "LC_ALL": "C",
+    }
+
 marks = [b"ROOT-START", b"ROOT-END", b"SUB-START", b"SUB-END",
          b"GLOBAL-START", b"GLOBAL-END", b"OVR-START", b"OVR-END",
          b"FALLBACK-START", b"FALLBACK-END"]
@@ -122,7 +152,13 @@ def probe(name, root_size=None, sub_size=None, extra=(), files=None,
         path = repo / rel
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_bytes(data)
-    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    subprocess.run(["git", "init", "-q"], cwd=repo, env=git_env(), check=True)
+    top = subprocess.run(
+        ["git", "rev-parse", "--show-toplevel"], cwd=repo, env=git_env(),
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    if pathlib.Path(top).resolve() != repo.resolve():
+        raise RuntimeError(f"Git 根不符：{top} != {repo}")
     cfg = codex_home / "config.toml"
     if config is None:
         cfg.unlink(missing_ok=True)
@@ -133,10 +169,9 @@ def probe(name, root_size=None, sub_size=None, extra=(), files=None,
         global_path.unlink(missing_ok=True)
     else:
         global_path.write_bytes(global_file)
-    env = os.environ | {"HOME": str(home), "CODEX_HOME": str(codex_home)}
     cp = subprocess.run(
         ["codex", "debug", "prompt-input", *extra, "probe"],
-        cwd=repo / "sub", env=env, capture_output=True,
+        cwd=repo / "sub", env=codex_env(), capture_output=True,
         text=True, check=True,
     )
     items = json.loads(cp.stdout)
@@ -187,6 +222,18 @@ probe("H-remove-agents", files={
 }, config='project_doc_fallback_filenames = ["TEAM_GUIDE.md"]\n')
 print("BASE", base)
 ```
+
+然后用 `env -i` 只传入可信 `PATH`、临时 `HOME`／`CODEX_HOME`／`TMPDIR` 和 locale 启动 Python。`PATH` 开头的目录来自你用 `command -v codex` 查到并确认归属的安装目录，不含当前目录或未核对目录；配置写在隔离的 `$CODEX_HOME/config.toml`，或由 `-c` 临时覆盖：
+
+```bash
+codex_bin="$(command -v codex)" || exit 1
+case "$codex_bin" in /*) [ -x "$codex_bin" ] || exit 1 ;; *) exit 1 ;; esac
+codex_dir="$(dirname "$codex_bin")"
+env -i PATH="$codex_dir:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin" \
+  HOME="$work/home" CODEX_HOME="$work/home/.codex" TMPDIR="$work/tmp" \
+  LANG=C LC_ALL=C python3 agents_bytes_probe.py
+```
+
 
 脚本只截取 `<INSTRUCTIONS>` 标签之间、去掉紧邻包裹换行的正文，再按 UTF-8 计数；不把 JSON 编码或系统外壳算入文件长度。脚本的 `src=` 只列每组实际存在的源文件与字节数，C 组只有根文件；最后一行 `BASE` 打印这次的随机临时根路径。需要复核时可把它和组名拼起来，例如 `LC_ALL=C wc -c "$BASE/A/AGENTS.md" "$BASE/A/sub/AGENTS.md"`，C 组则只量实际存在的 `$BASE/C/AGENTS.md`。本次源文件是：A 和 F 都是 `20480` 与 `20480`，B 是 `6144` 与 `6144`，C 只有 `32769`，D 是 `33792` 与 `1024`。`F-file` 不传 `-c`，只读取隔离 `codex_home/config.toml` 里的 `project_doc_max_bytes = 40960`；`G` 同时放入 1,024 字节全局文件和 32,768 字节项目根。`E-*` 先保留标准子文件再分别放入非空 override、空 override，最后移除 override；`H-*` 配置 `TEAM_GUIDE.md` fallback，先后保留空 `sub/AGENTS.md` 与移除它。
 
@@ -247,49 +294,117 @@ BASE /var/folders/…/T/agents-bytes-xxxx
 - 删除、部署、数据库结构变更、改 CI 或新增生产依赖前先问人。
 ```
 
-下面的最小练习只在临时目录操作，不登录、不调用真实的私有项目。建样和自查不需要模型；让 Codex 执行那一次单文件修改才需要已配置的模型环境。本文没有请求模型跑它，也没有模型成功执行的记录：
+下面的隔离练习只用虚构内容，不登录，也不调用真实的私有项目或模型。把下面整段保存为 `whitespace_exercise.sh`，再用干净环境启动：脚本会自己新建临时 Git 仓库，以显式虚构身份提交基线，模拟一条已暂存且行尾多一个空格的无害改动，分别记录三项检查并核对预期退出码；随后去掉行尾空格、重新暂存并再跑三项检查。临时目录创建失败、Git 根不符、或某项退出码不是预期值，都会非零停止，不会接着往当前目录写：
 
 ```bash
-probe="$(mktemp -d /tmp/codex-agents-probe.XXXXXX)"
-cd "$probe"
+#!/bin/bash
+set -euo pipefail
+
+unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY \
+  GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_COMMON_DIR GIT_NAMESPACE \
+  GIT_CONFIG GIT_CONFIG_PARAMETERS GIT_CONFIG_COUNT || true
+export GIT_CONFIG_NOSYSTEM=1
+export GIT_CONFIG_SYSTEM=/dev/null
+export GIT_CONFIG_GLOBAL=/dev/null
+export GIT_PAGER=cat PAGER=cat
+
+template_dir="$(mktemp -d "${TMPDIR:-/tmp}/codex-agents-template.XXXXXX")" || exit 1
+probe_dir="$(mktemp -d "${TMPDIR:-/tmp}/codex-agents-exercise.XXXXXX")" || exit 1
+export GIT_TEMPLATE_DIR="$template_dir"
+cd "$probe_dir" || exit 1
+root="$(pwd -P)"
+git init -q -b main
+if [ "$(git rev-parse --show-toplevel)" != "$root" ]; then
+  echo 'Git 根与隔离目录不一致，停止。' >&2
+  exit 1
+fi
+
+git_author() {
+  env GIT_AUTHOR_NAME='Example Author' GIT_AUTHOR_EMAIL='author@example.test' \
+    GIT_COMMITTER_NAME='Example Author' GIT_COMMITTER_EMAIL='author@example.test' \
+    GIT_AUTHOR_DATE='2026-12-31T00:00:00Z' GIT_COMMITTER_DATE='2026-12-31T00:00:00Z' \
+    git "$@"
+}
+
 printf '<!doctype html><h1>修改前</h1>\n' > index.html
 cat > AGENTS.md <<'RULES'
 - 只允许修改 index.html；不要创建或删除其他文件。
 - 完成后实际运行 git diff --check。
 - 没有测试脚本，不要运行或声称运行 npm test。
 RULES
-git init -q -b main
-git add .
-git -c user.name='Example Author' -c user.email='author@example.test' commit -qm 'AGENTS.md 练习基线'
-```
+git add index.html AGENTS.md
+git_author commit -qm 'AGENTS.md 练习基线'
+printf 'fixture=%s\n' "$root"
 
-提交用显式的虚构身份，不读取你的个人 Git 配置。
-
-在隔离环境中让 Codex 把 `index.html` 的标题改成指定文字，只改这个文件。完成后先由你检查，而不是只听总结：
-
-```bash
-git status --short
-git diff
-git diff --cached
-git diff --check; echo "unstaged=$?"
-git diff --cached --check; echo "cached=$?"
-git diff HEAD --check; echo "head=$?"
-```
-
-预期差异只在 `index.html`，新标题是要求的内容，三项检查都退出 0 且没有空白错误提示，回复没有声称跑过不存在的测试。`git status --short` 用来发现未跟踪文件；实际改了什么要看 `git diff` 和 `git diff --cached` 的内容，只列文件名不够。`git diff --check` 只查工作区里还没暂存的改动：改动已经被暂存时它会返回 0，要再看 `git diff --cached --check`，或用覆盖两者的 `git diff HEAD --check`。
-
-这个漏检可以单独验证。在练习仓库里追加一行带行尾空格的改动并暂存，然后跑三项检查：
-
-```bash
+# 模拟一条已暂存、行尾多一个空格的无害改动；这不是模型修改结果
 printf 'trailing space \n' >> index.html
 git add index.html
+printf '%s\n' '--- status (staged trailing space)'
+git status --short
+printf '%s\n' '--- git diff --cached'
 git diff --cached
-git diff --check; echo "unstaged=$?"
-git diff --cached --check; echo "cached=$?"
-git diff HEAD --check; echo "head=$?"
+set +e
+git diff --check
+unstaged=$?
+git diff --cached --check
+cached=$?
+git diff HEAD --check
+head_check=$?
+set -e
+printf 'unstaged=%s cached=%s head=%s\n' "$unstaged" "$cached" "$head_check"
+if [ "$unstaged" -ne 0 ] || [ "$cached" -ne 2 ] || [ "$head_check" -ne 2 ]; then
+  echo '预期 0/2/2 未出现，停止。' >&2
+  exit 1
+fi
+
+# 去掉行尾空格并重新暂存
+git reset -q HEAD -- index.html
+printf '<!doctype html><h1>修改前</h1>\n' > index.html
+printf 'trailing space\n' >> index.html
+git add index.html
+printf '%s\n' '--- status (fixed)'
+git status --short
+printf '%s\n' '--- git diff --cached'
+git diff --cached
+set +e
+git diff --check
+unstaged=$?
+git diff --cached --check
+cached=$?
+git diff HEAD --check
+head_check=$?
+set -e
+printf 'unstaged=%s cached=%s head=%s\n' "$unstaged" "$cached" "$head_check"
+if [ "$unstaged" -ne 0 ] || [ "$cached" -ne 0 ] || [ "$head_check" -ne 0 ]; then
+  echo '修正后预期 0/0/0 未出现，停止。' >&2
+  exit 1
+fi
 ```
 
-本次隔离复跑的结果是 `unstaged=0`，`cached=2` 和 `head=2`，并给出 `index.html:2: trailing whitespace.`；`git diff --cached` 能看到 `+trailing space` 那一行。把这一行删掉、重新 `git add index.html` 再跑，三项都回到 0。这就是只看 `git diff --check` 的 0 会漏掉暂存区空白错误的原因。
+在保存脚本的目录执行下面命令。`HOME` 和 `TMPDIR` 指向本轮新建的私有目录，`PATH` 只列系统与包管理器的标准目录；脚本自身虽只做本地操作，但入口已不继承日常 shell 的 Git 配置和身份变量：
+
+```bash
+work="$(mktemp -d /tmp/codex-agents-exercise-work.XXXXXX)" || exit 1
+mkdir -p "$work/home" "$work/tmp" || exit 1
+env -i PATH=/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin \
+  HOME="$work/home" TMPDIR="$work/tmp" LANG=C LC_ALL=C \
+  /bin/bash ./whitespace_exercise.sh
+```
+
+本次隔离复跑的结果：`git status --short` 在暂存后显示 `M  index.html`，`git diff --cached` 能看到新增的一行 `trailing space`（这行末尾有一个空格，普通终端不容易看出）；`git diff --check` 为 `unstaged=0`，`git diff --cached --check` 与 `git diff HEAD --check` 均为 2，并各自提示 `index.html:2: trailing whitespace.`。去掉行尾空格、重新 `git add index.html` 后，diff 的新增行变成没有尾随空格的 `trailing space`，三项都回到 0。关键退出码摘要如下（省略 diff 原文）：
+
+```text
+--- status (staged trailing space)
+M  index.html
+index.html:2: trailing whitespace.
+unstaged=0 cached=2 head=2
+--- status (fixed)
+M  index.html
+unstaged=0 cached=0 head=0
+```
+
+实际让 Codex 执行时，才需要已配置的模型环境：在隔离基线里把任务写成「只把 `index.html` 的标题改成指定文字，不改其他文件」，完成后由你先看 `git status --short`、`git diff` 和 `git diff --cached` 的实际内容，再跑同一组三项检查，而不是只听总结。预期差异只在 `index.html`，新标题是要求的内容，三项检查都退出 0 且没有空白错误提示，回复没有声称跑过不存在的测试。`git status --short` 用来发现未跟踪文件；实际改了什么要看 `git diff` 和 `git diff --cached` 的内容，只列文件名不够。`git diff --check` 只查工作区里还没暂存的改动：改动已经被暂存时它会返回 0，要再看 `git diff --cached --check`，或用覆盖两者的 `git diff HEAD --check`。本文没有请求模型跑它，也没有模型成功执行的记录。
+
 
 改了子目录规则后再从目标目录新开会话检查，别把旧会话的上下文当作新加载结果。实际测试有脚本时记录命令、退出码和输出摘要，不存在的检查不能编造。
 
