@@ -42,18 +42,22 @@ faq:
 
 先记完整 SHA，不要只记 PR 号、分支名或页面上的短哈希。分支会移动，页面可能还在显示旧运行；同一个短 SHA 也可能不唯一。`main` 今天的样子和审查时也不一定相同。
 
-要复跑本文的两条提交，可以在隔离目录建立下面这个不含真实项目的仓库。固定日期、作者、提交者和文件内容后，本机 Git 2.39.5 会得到同样的 SHA；`GIT_CONFIG_GLOBAL=/dev/null` 与 `GIT_CONFIG_NOSYSTEM=1` 会避开个人 Git 配置：
+要复跑本文的两条提交，可以在隔离目录建立下面这个不含真实项目的仓库。保存为独立的 Bash 脚本后用 `bash <脚本>` 运行，不要 `source` 到日常 shell。固定日期、作者、提交者和文件内容后，本机 Git 2.39.5 会得到同样的 SHA；脚本在 `git init` **之前**把全局和系统 Git 配置指向空文件，也忽略环境注入的临时配置，因此不会带入个人 `init.templateDir`：
 
 ```bash
+set -euo pipefail
+export GIT_CONFIG_NOSYSTEM=1
+export GIT_CONFIG_GLOBAL=/dev/null
+export GIT_CONFIG_SYSTEM=/dev/null
+unset GIT_CONFIG_COUNT || true
+export GIT_TEMPLATE_DIR="$(mktemp -d /tmp/git-empty-template.XXXXXX)"
 fixture="$(mktemp -d /tmp/codex-attribution.XXXXXX)"
 cd "$fixture"
 git init -q -b main
-export GIT_CONFIG_NOSYSTEM=1
-export GIT_CONFIG_GLOBAL=/dev/null
 
 commit_as() {
-  author_name=$1 author_email=$2 committer_name=$3 committer_email=$4
-  commit_date=$5
+  local author_name=$1 author_email=$2 committer_name=$3 committer_email=$4
+  local commit_date=$5
   shift 5
   env GIT_AUTHOR_NAME="$author_name" GIT_AUTHOR_EMAIL="$author_email" \
     GIT_COMMITTER_NAME="$committer_name" GIT_COMMITTER_EMAIL="$committer_email" \
@@ -80,19 +84,32 @@ commit_as 'Alice Author' 'alice@example.test' \
   'Alice Author' 'alice@example.test' '2026-12-31T00:02:00Z' \
   -q -m 'fix: second sample'
 head="$(git rev-parse HEAD)"
+printf 'base=%s\nhead=%s\n' "$base" "$head"
 ```
 
-本例得到基线 `798e15128cbc36f9a5525c47ecd445db3524b473`、头提交 `e3c24cac115c947a78e96232e603fd6143f6d97d`，两点 diff 含两条新增行。真实 PR 审查时，下面的 `base` 和 `head` 要从平台记录完整 SHA，不是本地同名分支；虚构仓可把上面的两个值代入。
+本例得到基线 `798e15128cbc36f9a5525c47ecd445db3524b473`、头提交 `e3c24cac115c947a78e96232e603fd6143f6d97d`，两点 diff 含两条新增行。真实 PR 审查时，下面的 `base` 和 `head` 要从平台记录完整 SHA，不是本地同名分支；只需在核验脚本里填这两个值，不必把真实仓混进虚构建样脚本。
 
-把两个完整 SHA 保存成脚本并用 `set -eu` 运行：任一端缺失、历史不完整或没有唯一共同基线，都应在读取身份和 diff 前停止，不能把后续空输出当成「没有改动」。
+下面的“提交范围”“身份”“尾注”命令块共享 `base`、`head` 和 `merge_base` 变量，必须按顺序放进**同一个 Bash 脚本**，不要每块各开一个 shell。脚本先要求两个输入都是 40 位十六进制全长 SHA，再解析对象并核对解析结果与输入相同；任一端缺失、历史不完整或没有唯一共同基线，都应在读取身份和 diff 前停止，不能把后续空输出当成「没有改动」：
 
 ```bash
-set -eu
-base='<PR 基线提交的完整 SHA>'
-head='<PR 头提交的完整 SHA>'
+set -euo pipefail
+base='<PR 基线提交的 40 位完整 SHA>'
+head='<PR 头提交的 40 位完整 SHA>'
 
-git rev-parse --verify --quiet "$base^{commit}" >/dev/null
-git rev-parse --verify --quiet "$head^{commit}" >/dev/null
+resolve_full_sha() {
+  local value=$1 resolved
+  if [[ ! $value =~ ^[0-9a-f]{40}$ ]]; then
+    echo "不是 40 位小写完整 SHA：$value" >&2
+    exit 1
+  fi
+  resolved="$(git rev-parse --verify --quiet "${value}^{commit}")"
+  if [[ $resolved != "$value" ]]; then
+    echo "输入没有解析为同一个提交：$value → $resolved" >&2
+    exit 1
+  fi
+}
+resolve_full_sha "$base"
+resolve_full_sha "$head"
 git show -s --format='%H%nparents: %P%nsubject: %s' "$head"
 
 if [ "$(git rev-parse --is-shallow-repository)" = true ]; then
@@ -125,7 +142,7 @@ Git 把同一次提交里的两个身份分开保存：
 - **提交者（committer）**：创建这次提交对象的身份；`%cn` 是提交者名，`%ce` 是提交者邮箱。
 - **提交本身**：`%H` 是完整对象 ID。它覆盖提交内容、父提交、两个身份、时间和提交说明；改了其中任何一项，通常会得到另一个 SHA。
 
-对这段 PR 历史逐条读：
+继续在同一个脚本中对这段 PR 历史逐条读：
 
 ```bash
 git log --reverse \
@@ -152,21 +169,32 @@ e3c24cac115c947a78e96232e603fd6143f6d97d
 
 ## 用 `%B` 和 `git interpret-trailers --parse` 读尾注
 
-`Co-authored-by`、`Signed-off-by` 等是提交说明里的 trailer（尾注），不是与 `%an`、`%cn` 同一类的 Git 身份字段。对**提交范围里的每一个 SHA** 先读完整说明，再让 Git 按尾注格式解析；只解析 `head` 会漏掉前面的提交：
+`Co-authored-by`、`Signed-off-by` 等是提交说明里的 trailer（尾注），不是与 `%an`、`%cn` 同一类的 Git 身份字段。对**提交范围里的每一个 SHA** 先读完整说明，再让 Git 按尾注格式解析；只解析 `head` 会漏掉前面的提交。以下同样沿用同一脚本里的 `merge_base` 和 `head`：
 
 ```bash
 for sha in $(git rev-list --reverse "$merge_base..$head"); do
   printf '%s\n' "--- $sha"
-  git log -1 --format=%B "$sha" | git interpret-trailers --parse
+  message="$(git log -1 --format=%B "$sha")"
+  printf '%s\n' '--- message' "$message"
+  printf '%s\n' '--- parsed'
+  printf '%s\n' "$message" | git interpret-trailers --parse
 done
 ```
 
-本次虚构仓库的输出保留了两次解析边界：
+本次虚构仓库的输出保留了两个提交的原文和解析边界：
 
 ```text
 --- 98aaf555874f2d6aff1ed312a0f68508f4f5cfc1
+--- message
+feat: first sample
+
+Co-authored-by: Codex <codex@example.test>
+--- parsed
 Co-authored-by: Codex <codex@example.test>
 --- e3c24cac115c947a78e96232e603fd6143f6d97d
+--- message
+fix: second sample
+--- parsed
 ```
 
 第一条有共同署名，第二条解析为空。若只对头提交执行这条命令，就会把第二条的「无尾注」误写成整个 PR 没有共同署名。完整 SHA 与身份标签也一起列入取证记录，邮箱可省略；只想筛选共同署名的值时，可以对每个 SHA 分别用：
@@ -185,7 +213,7 @@ Git 字段和尾注回答「这次提交被写成了什么」，测试回答「�
 
 1. **核对检查实际检出的对象**。PR 最新 `head` 是一个 SHA，检查运行还可能有自己的 `head_sha`、事件 ref 和检出后的 `HEAD`。GitHub Actions 的某些事件检出的是临时合并结果；run 或 check 关联到 PR head，不等于测试进程检出的就是那个 SHA。写下工作流名、run/job 链接、运行时 `git rev-parse HEAD`、`GITHUB_SHA` / `GITHUB_REF` 和是否由平台生成合并提交；确为临时合并对象时，同时记录它的两个父提交并注明对应哪个 PR head。没有这层对应，只能说「某次关联检查通过」，不能写成「这个头提交通过」。
 2. **核对检查实际覆盖什么**。单元测试通过不证明没有安全回归；文案修改的拼写检查也不证明实现了功能。只改文档的 PR 可以说测试不适用，但要说明跑了哪项文档检查，不能只写「CI 绿了」。
-3. **区分自动检查、Codex 审查和人工批准**。Codex 在对话里审阅 findings、起草评论或总结风险，不会代替批准。OpenAI 的 Code review 文档还说明：在桌面或 Web 的审查表面提交 review 时，由人选择 Comment、Approve 或 Request changes。平台的分支保护和必需审查决定哪些结论能阻止合并。
+3. **区分自动检查、Codex 审查和人工批准**。Codex 在对话里审阅 findings、起草评论或总结风险，不会代替批准。OpenAI 的 Code review 文档还说明：在桌面或 Web 的审查界面提交 review 时，由人选择 Comment、Approve 或 Request changes。平台的分支保护和必需审查决定哪些结论能阻止合并。
 4. **头部更新后重看责任**。追加提交、强推、改 base 或改了目标分支，都可能让旧 diff、旧测试和旧批准不再对应当前内容。应查看平台是否因新提交使批准失效，并重新检查必须由人承担的决定。
 
 PR 可以明确写成：「`Co-authored-by: Codex` 是本团队对协作方式的记录；受控日志另见……；当前 head 的单元测试和人工批准见……」如果拿不到受控证据，就写「据参与者自述」，不要把它改写成已证实的身份或贡献比例。
@@ -200,7 +228,7 @@ PR 可以明确写成：「`Co-authored-by: Codex` 是本团队对协作方式�
 
 ## 取证缺口与维护者截图清单
 
-本次证据是隔离仓库的终端文本和完整 SHA，不是界面上已经测过真实 PR。维护者若要补真实图，可在虚构仓库执行上文的建样、逐提交尾注与检查对象步骤，拍下：① 两个提交的作者／提交者与 SHA；② 第一条有共同署名、第二条无尾注的两次解析；③ 测试运行实际 checkout 的 SHA／ref 与 PR head 的对应。保存到 `图片素材/05-Git协作与代码审查/14-Codex参与的PR怎么核对Git作者提交者和共同署名/`，隐去真实邮箱、账号和内部仓库信息；没有真实团队 PR 时不要用模拟页面代替。
+本次证据是隔离仓库的终端文本和完整 SHA，不是界面上已经测过真实 PR。维护者可在虚构仓库补拍同屏证据：① 基线、diff、两条完整 SHA 及作者／提交者；② 第一条有共同署名、第二条无尾注的原文和解析；③ 把基线改错或留空后脚本在身份与 diff 前停止，以及改正后恢复的对照。若另拍 PR 检查对应关系，只能在获准测试仓亲拍实际 checkout 的 SHA／ref 与 head，离线示例不能代替真实运行。图片保存到 `图片素材/05-Git协作与代码审查/14-Codex参与的PR怎么核对Git作者提交者和共同署名/`，隐去真实邮箱、账号和内部仓库信息。
 
 ## 相关阅读
 

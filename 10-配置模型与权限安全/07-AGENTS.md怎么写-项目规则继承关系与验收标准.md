@@ -68,13 +68,13 @@ faq:
 
 从全局到当前目录，候选顺序是：
 
-1. 在 Codex home（默认 `~/.codex`，可由 `CODEX_HOME` 指定）找全局文件：先 `AGENTS.override.md`，再 `AGENTS.md`，还要考虑配置的 fallback 文件名。
+1. 在 Codex home（默认 `~/.codex`，可由 `CODEX_HOME` 指定）找全局文件：先 `AGENTS.override.md`，再 `AGENTS.md`。`project_doc_fallback_filenames` 只作用于项目层，不参与全局查找。
 2. 从项目根开始，沿父目录走到当前工作目录。项目根通常是 Git 根；找不到项目根时只检查当前目录。
 3. 项目每一层按 `AGENTS.override.md`、`AGENTS.md`、`project_doc_fallback_filenames` 的顺序找候选；同层不是把几个文件合并。
-4. 已采用的文件从全局、外层到内层拼接，越靠近当前目录的文字通常越靠后。它仍是同一份指令上下文，不等于程序会执行后层 SQL，也不能解决冲突需求。
+4. 已采用的文件从全局、外层到内层拼接，越靠近当前目录的文字通常越靠后。靠近工作目录的规则可以覆盖上层与它冲突的指令，但各行仍在同一份指令上下文里，不是彼此隔离的强制层。
 5. 只在当前目录的祖先路径上发现文件。从仓库根启动不会预先加载仓库里所有子目录；在 `sub/` 启动才会沿根到 `sub/` 读取。
 
-官方文档把每层描述为取第一个非空文件，但本次 0.179.0 直接检查了空文件的边界。非空 `sub/AGENTS.override.md` 存在时，提示只含根文件和 override，不含同层 `AGENTS.md`。把 override 换成空文件后，提示退回为只有根文件，没有继续读取非空 `sub/AGENTS.md`；移除空 override 后，标准 `sub/AGENTS.md` 才出现。另一个对照里，空的 `sub/AGENTS.md` 挡住了配置好的 `TEAM_GUIDE.md`，移除空文件后 fallback 才进入提示。这些是当前版本的观察，不替所有版本下结论；排障时应看实际文件和加载记录，不只看「空文件会跳过」这句概述。
+官方文档把全局描述为取第一个非空文件，项目每层最多取一份。本次 0.179.0 另外直接检查了空文件的边界：非空 `sub/AGENTS.override.md` 存在时，提示只含根文件和 override，不含同层 `AGENTS.md`。把 override 换成空文件后，提示退回为只有根文件，没有继续读取非空 `sub/AGENTS.md`；移除空 override 后，标准 `sub/AGENTS.md` 才出现。把 override 换成只含空格与换行的内容，同样没有读到同层 `sub/AGENTS.md`。另一个对照里，空的 `sub/AGENTS.md` 挡住了配置好的 `TEAM_GUIDE.md`，移除空文件后 fallback 才进入提示；同一配置下把 `TEAM_GUIDE.md` 放进 `$CODEX_HOME` 也不会被当作全局 fallback 读取。这些是当前版本的观察，不替所有版本下结论；排障时应看实际文件和加载记录，不只看「空文件会跳过」这句概述。
 
 `codex debug prompt-input` 会给出当前 cwd 和拼接后的输入，不会把每一段都标成一条独立文件路径。实验为此给全局、根、子、override 和 fallback 使用互不重复的 `START`／`END` 标记；若还要知道官方解码器选中了哪个路径，应在隔离环境定向输出日志并脱敏，不能凭文本位置猜文件来源。
 
@@ -150,7 +150,10 @@ def probe(name, root_size=None, sub_size=None, extra=(), files=None,
         r"<INSTRUCTIONS>\n(.*?)\n</INSTRUCTIONS>", text, re.S
     ).group(1)
     data = body.encode()
-    print(name, len(data), [m.decode() for m in marks if m in data])
+    sizes = ",".join(f"{rel}:{len(blob)}" for rel, blob in files.items())
+    if global_file is not None:
+        sizes += f",$CODEX_HOME/AGENTS.md:{len(global_file)}"
+    print(name, len(data), [m.decode() for m in marks if m in data], "src=" + sizes)
 
 probe("A", 20480, 20480)
 probe("B", 6144, 6144)
@@ -182,9 +185,10 @@ probe("H-remove-agents", files={
     "AGENTS.md": text_bytes("ROOT", 1024),
     "sub/TEAM_GUIDE.md": text_bytes("FALLBACK", 1024),
 }, config='project_doc_fallback_filenames = ["TEAM_GUIDE.md"]\n')
+print("BASE", base)
 ```
 
-脚本只截取 `<INSTRUCTIONS>` 标签之间、去掉紧邻包裹换行的正文，再按 UTF-8 计数；不把 JSON 编码或系统外壳算入文件长度。每个实验目录可再运行 `LC_ALL=C wc -c AGENTS.md sub/AGENTS.md`：A 和 F 都是 `20480` 与 `20480`，B 是 `6144` 与 `6144`，C 是 `32769`，D 是 `33792` 与 `1024`。`F-file` 不传 `-c`，只读取隔离 `codex_home/config.toml` 里的 `project_doc_max_bytes = 40960`；`G` 同时放入 1,024 字节全局文件和 32,768 字节项目根。`E-*` 先保留标准子文件再分别放入非空 override、空 override，最后移除 override；`H-*` 配置 `TEAM_GUIDE.md` fallback，先后保留空 `sub/AGENTS.md` 与移除它。
+脚本只截取 `<INSTRUCTIONS>` 标签之间、去掉紧邻包裹换行的正文，再按 UTF-8 计数；不把 JSON 编码或系统外壳算入文件长度。脚本的 `src=` 只列每组实际存在的源文件与字节数，C 组只有根文件；最后一行 `BASE` 打印这次的随机临时根路径。需要复核时可把它和组名拼起来，例如 `LC_ALL=C wc -c "$BASE/A/AGENTS.md" "$BASE/A/sub/AGENTS.md"`，C 组则只量实际存在的 `$BASE/C/AGENTS.md`。本次源文件是：A 和 F 都是 `20480` 与 `20480`，B 是 `6144` 与 `6144`，C 只有 `32769`，D 是 `33792` 与 `1024`。`F-file` 不传 `-c`，只读取隔离 `codex_home/config.toml` 里的 `project_doc_max_bytes = 40960`；`G` 同时放入 1,024 字节全局文件和 32,768 字节项目根。`E-*` 先保留标准子文件再分别放入非空 override、空 override，最后移除 override；`H-*` 配置 `TEAM_GUIDE.md` fallback，先后保留空 `sub/AGENTS.md` 与移除它。
 
 | 实验输入 | 提取出的指令正文 | 首尾标记观察 |
 | --- | ---: | --- |
@@ -195,24 +199,25 @@ probe("H-remove-agents", files={
 | F：A 的输入，`-c` 设预算 40,960 | 40,962 字节 | 根、子首尾全部完整 |
 | F：A 的输入，隔离 `config.toml` 设 40,960 | 40,962 字节 | 根、子首尾同样完整 |
 
-实际终端的摘要例如：
+实际终端的摘要例如（`src=` 是脚本自己按实际存在的源文件算的字节数，最后的 `BASE` 因系统而异）：
 
 ```text
-A 32770 ['ROOT-START', 'ROOT-END', 'SUB-START']
-B 12290 ['ROOT-START', 'ROOT-END', 'SUB-START', 'SUB-END']
-C 32768 ['ROOT-START']
-D 32768 ['ROOT-START']
-F-c 40962 ['ROOT-START', 'ROOT-END', 'SUB-START', 'SUB-END']
-F-file 40962 ['ROOT-START', 'ROOT-END', 'SUB-START', 'SUB-END']
-G 33815 ['ROOT-START', 'ROOT-END', 'GLOBAL-START', 'GLOBAL-END']
-E-override 2050 ['ROOT-START', 'ROOT-END', 'OVR-START', 'OVR-END']
-E-empty-ovr 1024 ['ROOT-START', 'ROOT-END']
-E-remove-ovr 2050 ['ROOT-START', 'ROOT-END', 'SUB-START', 'SUB-END']
-H-empty-agents 1024 ['ROOT-START', 'ROOT-END']
-H-remove-agents 2050 ['ROOT-START', 'ROOT-END', 'FALLBACK-START', 'FALLBACK-END']
+A 32770 ['ROOT-START', 'ROOT-END', 'SUB-START'] src=AGENTS.md:20480,sub/AGENTS.md:20480
+B 12290 ['ROOT-START', 'ROOT-END', 'SUB-START', 'SUB-END'] src=AGENTS.md:6144,sub/AGENTS.md:6144
+C 32768 ['ROOT-START'] src=AGENTS.md:32769
+D 32768 ['ROOT-START'] src=AGENTS.md:33792,sub/AGENTS.md:1024
+F-c 40962 ['ROOT-START', 'ROOT-END', 'SUB-START', 'SUB-END'] src=AGENTS.md:20480,sub/AGENTS.md:20480
+F-file 40962 ['ROOT-START', 'ROOT-END', 'SUB-START', 'SUB-END'] src=AGENTS.md:20480,sub/AGENTS.md:20480
+G 33815 ['ROOT-START', 'ROOT-END', 'GLOBAL-START', 'GLOBAL-END'] src=AGENTS.md:32768,$CODEX_HOME/AGENTS.md:1024
+E-override 2050 ['ROOT-START', 'ROOT-END', 'OVR-START', 'OVR-END'] src=AGENTS.md:1024,sub/AGENTS.md:1024,sub/AGENTS.override.md:1024
+E-empty-ovr 1024 ['ROOT-START', 'ROOT-END'] src=AGENTS.md:1024,sub/AGENTS.md:1024,sub/AGENTS.override.md:0
+E-remove-ovr 2050 ['ROOT-START', 'ROOT-END', 'SUB-START', 'SUB-END'] src=AGENTS.md:1024,sub/AGENTS.md:1024
+H-empty-agents 1024 ['ROOT-START', 'ROOT-END'] src=AGENTS.md:1024,sub/AGENTS.md:0,sub/TEAM_GUIDE.md:1024
+H-remove-agents 2050 ['ROOT-START', 'ROOT-END', 'FALLBACK-START', 'FALLBACK-END'] src=AGENTS.md:1024,sub/TEAM_GUIDE.md:1024
+BASE /var/folders/…/T/agents-bytes-xxxx
 ```
 
-这里最容易读反的是 F 行：把预算调到 40,960 后，两个 20,480 字节源文件的末尾都在，**不是仍然截断**。编译后的指令正文为 40,962 字节，比文件预算多出的两个字节来自本次版本在两段之间生成的拼接换行；它们是输出形态的一部分，没有占用 0.179.0 对这两个源文件的 40,960 字节读取预算。A 和 B 也都比源文件合计多两字节，所以表中的总字节不能未经说明就当成「每个源文件大小」。截断边界仍按字节而不是字符数，中文和 ASCII 的 UTF-8 长度不同。
+这里最容易读反的是 F 行：把预算调到 40,960 后，两个 20,480 字节源文件的末尾都在，**不是仍然截断**。编译后的指令正文为 40,962 字节，比源文件合计的 40,960 字节多出的两个字节来自本次版本在两段之间生成的拼接换行；这是输出形态的一部分，没有占用 0.179.0 的 40,960 字节读取预算。A 的源文件合计 40,960 字节，但本轮实际只读入 32,768 字节（根 20,480 加子文件前 12,288），再加这 2 字节换行才是 32,770；B 实际读入 12,288 字节，加 2 得 12,290；F 实际读入 40,960 字节，加 2 得 40,962。也就是说，表中的总字节是「实际读入的字节 + 拼接换行」，不能把没读入的源字节也算进去。截断边界按字节而不是字符数，中文和 ASCII 的 UTF-8 长度不同。
 
 全局文件要单独看。另一个隔离组在 `$CODEX_HOME/AGENTS.md` 放 1,024 字节全局规则，并在项目根放精确 32,768 字节规则；提取正文为 33,815 字节，`GLOBAL-START`、`GLOBAL-END`、`ROOT-START`、`ROOT-END` 全部存在。至少在这个版本和这组输入中，加入全局文件没有吃掉项目根的 32 KiB 读取预算，不能把全局内容直接算进 `project_doc_max_bytes` 的同一份额度。
 
@@ -242,7 +247,7 @@ H-remove-agents 2050 ['ROOT-START', 'ROOT-END', 'FALLBACK-START', 'FALLBACK-END'
 - 删除、部署、数据库结构变更、改 CI 或新增生产依赖前先问人。
 ```
 
-然后用一个不需要外部服务的小任务验收。下面这个练习只在临时目录操作，不登录、不调用真实的私有项目；本文没有重新请求模型跑它：
+下面的最小练习只在临时目录操作，不登录、不调用真实的私有项目。建样和自查不需要模型；让 Codex 执行那一次单文件修改才需要已配置的模型环境。本文没有请求模型跑它，也没有模型成功执行的记录：
 
 ```bash
 probe="$(mktemp -d /tmp/codex-agents-probe.XXXXXX)"
@@ -253,19 +258,40 @@ cat > AGENTS.md <<'RULES'
 - 完成后实际运行 git diff --check。
 - 没有测试脚本，不要运行或声称运行 npm test。
 RULES
-git init -q && git add . && git commit -qm 'AGENTS.md 练习基线'
+git init -q -b main
+git add .
+git -c user.name='Example Author' -c user.email='author@example.test' commit -qm 'AGENTS.md 练习基线'
 ```
+
+提交用显式的虚构身份，不读取你的个人 Git 配置。
 
 在隔离环境中让 Codex 把 `index.html` 的标题改成指定文字，只改这个文件。完成后先由你检查，而不是只听总结：
 
 ```bash
 git status --short
-git diff --name-only
-git diff --cached --name-only
-git diff --check
+git diff
+git diff --cached
+git diff --check; echo "unstaged=$?"
+git diff --cached --check; echo "cached=$?"
+git diff HEAD --check; echo "head=$?"
 ```
 
-预期差异只在 `index.html`，新标题是要求的内容，`git diff --check` 退出 0 且没有空白错误提示，回复没有声称跑过不存在的测试。`git status` 用来发现未跟踪文件；`git diff --name-only` 只看工作区未暂存差异，`git diff --cached --name-only` 只看已暂存差异，不能漏掉前者中的一项。改了子目录规则后再从目标目录新开会话检查，别把旧会话的上下文当作新加载结果。实际测试有脚本时记录命令、退出码和输出摘要，不存在的检查不能编造。
+预期差异只在 `index.html`，新标题是要求的内容，三项检查都退出 0 且没有空白错误提示，回复没有声称跑过不存在的测试。`git status --short` 用来发现未跟踪文件；实际改了什么要看 `git diff` 和 `git diff --cached` 的内容，只列文件名不够。`git diff --check` 只查工作区里还没暂存的改动：改动已经被暂存时它会返回 0，要再看 `git diff --cached --check`，或用覆盖两者的 `git diff HEAD --check`。
+
+这个漏检可以单独验证。在练习仓库里追加一行带行尾空格的改动并暂存，然后跑三项检查：
+
+```bash
+printf 'trailing space \n' >> index.html
+git add index.html
+git diff --cached
+git diff --check; echo "unstaged=$?"
+git diff --cached --check; echo "cached=$?"
+git diff HEAD --check; echo "head=$?"
+```
+
+本次隔离复跑的结果是 `unstaged=0`，`cached=2` 和 `head=2`，并给出 `index.html:2: trailing whitespace.`；`git diff --cached` 能看到 `+trailing space` 那一行。把这一行删掉、重新 `git add index.html` 再跑，三项都回到 0。这就是只看 `git diff --check` 的 0 会漏掉暂存区空白错误的原因。
+
+改了子目录规则后再从目标目录新开会话检查，别把旧会话的上下文当作新加载结果。实际测试有脚本时记录命令、退出码和输出摘要，不存在的检查不能编造。
 
 最后区分三种失败：**没发现**文件（启动目录不对、同名 override、空文件挡住后一名或文件名不在 fallback 列表）；**没加载全**（合并预算用尽、后层缺席或末尾被截断）；**已加载但没执行**（模型判断、工具调用或验收失败）。对应修复分别是改发现路径或移除同层空文件、缩短文字或把长流程移出预算、改任务拆分或权限／验收，而不是一律把文件写得更长。
 
@@ -279,7 +305,7 @@ git diff --check
 
 ### 取证缺口与维护者截图清单
 
-本次存有隔离环境的可复跑脚本、原始摘要、字节数与标记结果，但没有新增真实终端截图。维护者可在一台无敏感项目的隔离账户补拍：① `codex --version`、`pwd`、`wc -c` 与隔离配置路径；② A、C、F 三组的提取字节和首尾标记；③ 全局文件与空 override／fallback 对照；④ 一个最小任务的 `git status`、diff 和实际检查输出。图应放入 `图片素材/10-配置模型与权限安全/07-AGENTS.md怎么写-项目规则继承关系与验收标准/`，隐藏个人目录、令牌和私有项目名；拍不到时保留文字证据与缺口说明，不生成界面图。
+本次存有隔离环境的可复跑脚本、原始摘要、字节数与标记结果，但没有新增真实终端截图。维护者可在一台无敏感项目的隔离账户补拍：① `codex --version`、`pwd`、`wc -c` 与隔离配置路径；② A、B、C、D、F 五组的提取字节和首尾标记；③ G 的全局加项目字节，以及 E／H 空文件前后（非空 override、空 override、移除 override；空标准文件、移除标准文件）的对照；④ 最小练习的建样、`git status`、`git diff`／`git diff --cached` 实际内容，以及 `git diff --check`、`git diff --cached --check`、`git diff HEAD --check` 在暂存行尾空白时 0／2／2、修正后都回 0 的退出码。图应放入 `图片素材/10-配置模型与权限安全/07-AGENTS.md怎么写-项目规则继承关系与验收标准/`，隐藏个人目录、令牌和私有项目名；拍不到时保留文字证据与缺口说明，不生成界面图。本文未调用模型，图里也不应把检查说成模型成功执行。
 
 ## 相关阅读
 

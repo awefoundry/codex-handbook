@@ -70,7 +70,7 @@ Codex 的沙箱是另外一层。OpenAI 的 Sandbox 文档说明：沙箱限制�
 
 两层的关系可以这样记：
 
-- **macOS 系统授权**：这个应用能不能碰这个目录（Files & Folders 等）。拒绝了，Codex 再「自由度」也读不到。
+- **macOS 系统授权**：这个应用能不能碰这个目录（Files & Folders 等）。在同一申请应用、同一目标且没有其他授权路径时，拒绝了，Codex 权限模式再宽也读不到。
 - **Codex 沙箱与审批**：在一个已经能访问的范围里，Codex 能自己做什么、什么时候要问你。它是「更窄」的那层边界。
 
 ## 拒绝无关访问、缩小项目范围
@@ -93,19 +93,20 @@ printf '只用于只读复测的一行文字\n' > "$practice/note.txt"
 mkdir -p "$isolated_home/.codex"
 cd "$practice"
 
+version="$(codex --version)"
 before="$(shasum -a 256 "$practice/note.txt" | awk '{print $1}')"
 out="$(HOME="$isolated_home" CODEX_HOME="$isolated_home/.codex" \
   codex sandbox -- /bin/cat "$practice/note.txt")"
-status=$?
+rc=$?
 after="$(shasum -a 256 "$practice/note.txt" | awk '{print $1}')"
-printf 'exit=%s\nbefore=%s\nafter=%s\noutput=%s\n' \
-  "$status" "$before" "$after" "$out"
+printf 'version=%s\nexit=%s\nbefore=%s\nafter=%s\noutput=%s\n' \
+  "$version" "$rc" "$before" "$after" "$out"
 ```
 
-在系统临时目录用同一的无敏感文本读前后哈希，可以用来确认命令没有修改文件。本次 2026-12-31 用上述无敏感文本得到：
+在系统临时目录用同一份无敏感文本读前后哈希，可以用来确认命令没有修改文件。本次 2026-12-31 在 macOS 默认 zsh 与 Bash 中都按上述顺序运行，得到相同结果：
 
 ```text
-codex-cli 0.179.0
+version=codex-cli 0.179.0
 exit=0
 before=0c9e15e29875a8c529de8618cf819f13d10e7b7bd0c77dcd7dd0e4cf598edd87
 after=0c9e15e29875a8c529de8618cf819f13d10e7b7bd0c77dcd7dd0e4cf598edd87
@@ -127,7 +128,7 @@ output=只用于只读复测的一行文字
 
 ### 取证缺口与维护者截图清单
 
-目前只有上面的临时目录只读输出，没有系统授权 UI 的真图。维护者可在隔离账户补拍：① 弹窗中的申请应用和目标位置；② 对应系统设置开关；③ 拒绝、允许、撤回后同一路径的读取输出及退出码。图片应放进 `图片素材/10-配置模型与权限安全/38-Codex在Mac请求文件夹访问-核对系统授权与沙箱/`，隐藏账户名、个人目录和其他文件；拍不到或无法安全隔离就保持文字缺口说明，不用生成图替代。
+目前只有上面的普通临时目录只读输出，没有系统授权 UI 的真图。维护者可先补拍已实测的普通样本：`codex --version`、实际命令、退出码、原文输出及前后哈希；只有具备空白系统账户时，再拍弹窗中的申请应用和目标位置、对应系统设置开关，以及拒绝／允许／撤回后同一受保护路径的读取输出及退出码。图片应放进 `图片素材/10-配置模型与权限安全/38-Codex在Mac请求文件夹访问-核对系统授权与沙箱/`，隐藏账户名、个人目录和其他文件；普通副本不能充当撤权证据，拍不到或无法安全隔离就保持文字缺口说明。
 
 ## 常见误区
 

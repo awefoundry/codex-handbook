@@ -130,20 +130,22 @@ export default defineNuxtConfig({
 <template><NuxtPage /></template>
 ```
 
-假上游只监听 `127.0.0.1`，每次收到请求递增 `seq`，分别写处理器与上游日志。它不接收账号、Cookie 或代码：
+假上游只监听 `127.0.0.1`，每次收到请求递增 `seq`。它把日志写进本轮 `LOG_DIR` 指定的私有目录，不写死固定路径；不接收账号、Cookie 或代码：
 
 ```js
 // upstream.mjs
 import http from 'node:http'
 import { appendFileSync } from 'node:fs'
+import { join } from 'node:path'
 
-const log = '/tmp/nuxt-probe-upstream.jsonl'
+const dir = process.env.LOG_DIR
+if (!dir) throw new Error('LOG_DIR is required')
 let seq = 0
 http.createServer((req, res) => {
   const url = new URL(req.url ?? '/', 'http://127.0.0.1')
   const q = url.searchParams.get('q')
   seq += 1
-  appendFileSync(log, JSON.stringify({ at: 'upstream', q, seq }) + '\n')
+  appendFileSync(join(dir, 'upstream.jsonl'), JSON.stringify({ at: 'upstream', q, seq }) + '\n')
   res.writeHead(200, { 'content-type': 'application/json' })
   res.end(JSON.stringify({ q, seq }))
 }).listen(41888, '127.0.0.1')
@@ -154,25 +156,16 @@ http.createServer((req, res) => {
 ```ts
 // server/api/tools.get.ts
 import { appendFileSync } from 'node:fs'
-
-const log = '/tmp/nuxt-probe-handler.jsonl'
+import { join } from 'node:path'
 
 export default defineEventHandler(async (event) => {
+  const dir = process.env.LOG_DIR
+  if (!dir) throw createError({ statusCode: 500, statusMessage: 'LOG_DIR is required' })
   const q = String(getQuery(event).q ?? '')
-  appendFileSync(log, JSON.stringify({ at: 'handler', q }) + '\n')
+  appendFileSync(join(dir, 'handler.jsonl'), JSON.stringify({ at: 'handler', q }) + '\n')
   return await $fetch('http://127.0.0.1:41888/tools', { query: { q } })
 })
 ```
-
-从隔离目录安装并做生产构建，然后开两个终端。终端一运行 `node upstream.mjs`；终端二运行：
-
-```bash
-npm install
-npm run build
-PORT=4173 npm run start
-```
-
-从 `http://127.0.0.1:4173` 打开以下页面。每次要重做一轮时，先停掉测试服务并删除两份 `/tmp/nuxt-probe-*.jsonl`；如果连续观察，则记清起点，避免把上一轮残留算进当前导航。浏览器 Developer Tools 的 Network 也只筛 `/api/tools`，不要把页面导航、静态资源或上游请求混在一起。
 
 首页重复请求的常见写法，是让裸 `$fetch` 直接出现在组件 setup：
 
@@ -185,19 +178,7 @@ const data = await $fetch('/api/tools', { query: { q: 'bare' } })
 <template><pre id="out">{{ data.q }}|{{ data.seq }}</pre></template>
 ```
 
-在日志为空时冷开 `/bare`。本次生产构建中，浏览器 Network 只有 1 次 `/api/tools`，但**处理器进入 2 次、假上游收到 2 次**：一次是 SSR，一次是浏览器水合重新执行 setup。页面显示的 `seq` 从 1 增到 2，说明不是同一结果被渲染两次：
-
-```bash
-wc -l /tmp/nuxt-probe-handler.jsonl /tmp/nuxt-probe-upstream.jsonl
-# 2  /tmp/nuxt-probe-handler.jsonl
-# 2  /tmp/nuxt-probe-upstream.jsonl
-```
-
-时间对得上仍要排除旧记录：每次核对日志起点与导航窗口，并确认没有另一个标签页在请求同一服务。如果 Codex 向 Nuxt MCP 查文档也产生多个 RPC，应回到工具调用轨迹看分页、补充读取或重试，不能靠页面 `/api/tools` 的日志判断 MCP。
-
-## 换 `useFetch` 冷刷新再变参复测
-
-保留同一处理器和假上游，把 `/usefetch` 的初始请求改成下面这样。`q` 是组件内的响应式状态，按钮在水合以后修改它；不要在闭包外的控制台里假装能改这个局部变量：
+第二个页面把初始请求换成 `useFetch`。`q` 是组件内的响应式状态，按钮在水合以后修改它；不要在闭包外的控制台里假装能改这个局部变量：
 
 ```vue
 <!-- pages/usefetch.vue -->
@@ -214,9 +195,33 @@ const { data, error, status } = await useFetch('/api/tools', { query: { q } })
 </template>
 ```
 
+两个页面都写完后再安装依赖、做生产构建并启动。用同一个本轮新建的 `LOG_DIR` 让上游与处理器都写进这个私有目录；`NITRO_HOST` 与 `NITRO_PORT` 让生产服务只监听回环地址，只写 `PORT` 不能保证它不对外监听：
+
+```bash
+logdir="$(mktemp -d /tmp/nuxt-probe-logs.XXXXXX)"
+npm install
+npm run build
+LOG_DIR="$logdir" node upstream.mjs > "$logdir/upstream.out" 2>&1 &
+LOG_DIR="$logdir" NITRO_HOST=127.0.0.1 NITRO_PORT=4173 npm run start > "$logdir/server.out" 2>&1 &
+```
+
+要重做一轮时先停掉这两个进程，再另建一个新的日志目录；连续观察则记清起点，只比较本轮动作前后的新增行数。不要用通配符删除其他日志，也不要把私有目录路径贴进公开记录。从 `http://127.0.0.1:4173/bare` 冷开 `/bare`。浏览器 Developer Tools 的 Network 只筛 `/api/tools`，不要把页面导航、静态资源或上游请求混在一起。
+
+本次生产构建中，冷开 `/bare` 时浏览器 Network 只有 1 次 `/api/tools`，但**处理器进入 2 次、假上游收到 2 次**：一次是 SSR，一次是浏览器水合重新执行 setup。页面显示的 `seq` 从 1 增到 2，说明不是同一结果被渲染两次。按新增行数读两份日志（下面省略了私有目录前缀）：
+
+```bash
+wc -l "$logdir/handler.jsonl" "$logdir/upstream.jsonl"
+# 2 handler.jsonl
+# 2 upstream.jsonl
+```
+
+时间对得上仍要排除旧记录：每次核对日志起点与导航窗口，并确认没有另一个标签页在请求同一服务。如果 Codex 向 Nuxt MCP 查文档也产生多个 RPC，应回到工具调用轨迹看分页、补充读取或重试，不能靠页面 `/api/tools` 的日志判断 MCP。
+
+## 换 `useFetch` 冷刷新再变参复测
+
 Nuxt 的 Data fetching 说明，`$fetch` 只负责发请求；`useFetch` 通过 `useAsyncData` 把服务端取得的初始数据放进 Nuxt payload，浏览器水合时复用同一结果。这个复用不等于阻止以后所有请求：`q` 的请求键一变，仍应取新数据。
 
-继续沿用前面已累计 2 次处理器、2 次上游的日志，不清空，直接地址栏进入 `/usefetch`。下表“本次动作”只算该动作新增，浏览器列只数 `/api/tools`：
+继续沿用前面已累计 2 次处理器、2 次上游的同一份日志，不清空，直接从地址栏进入 `/usefetch`。下表“本次动作”只算该动作新增，浏览器列只数 `/api/tools`：
 
 | 动作 | 处理器进入 | 假上游 | 浏览器 `/api/tools` |
 | --- | ---: | ---: | ---: |
@@ -225,13 +230,13 @@ Nuxt 的 Data fetching 说明，`$fetch` 只负责发请求；`useFetch` 通过 
 | 在水合后点击按钮，把 `q` 改成 `b` | 1 | 1 | 1 |
 | 整页重新加载回 `q=a` | 1 | 1 | 0 |
 
-冷开 `/usefetch` 时，服务端生成的 HTML 中 Nuxt payload 含对应 `seq` 和 `q=a`，浏览器水合没有再次调用 `/api/tools`。点击后页面正文显示新的 `q=b` 与递增序号，说明参数变化确实产生了新获取；整页再加载时，服务端又取一次而水合仍复用。累计到重新加载，处理器与假上游各记录 5 次，并没有一个全局“只准请求一次”的缓存。`useFetch` 消除的是同一初始键在 SSR 后水合再次执行的重复调用。
+冷开 `/usefetch` 时，服务端生成的 HTML 中 Nuxt payload 含对应 `seq` 和 `q=a`，浏览器水合没有再次调用 `/api/tools`。点击后页面正文显示新的 `q=b` 与递增序号，说明参数变化确实产生了新获取；整页再加载时，服务端又取一次而水合仍复用。累计到重新加载，处理器与假上游各记录 5 次，浏览器 `/api/tools` 共 2 次（冷开 `/bare` 1 次、水合后点按钮 1 次）；并没有一个全局“只准请求一次”的缓存。`useFetch` 消除的是同一初始键在 SSR 后水合再次执行的重复调用。
 
-本文边界是本地假 GET、生产构建和无登录浏览器；没有在 Codex 会话中调用 Nuxt MCP，也没有测 CDN、认证、异常重试和并发失效。若日志与页面正文不一致，先确认浏览器是否访问了同一个端口、构建是否已更新、日志路径是否清空，再判断水合行为。
+本文边界是本地假 GET、生产构建和无登录的无头浏览器；没有在 Codex 会话中调用 Nuxt MCP，也没有测 CDN、认证、异常重试和并发失效。若日志与页面正文不一致，先确认浏览器是否访问了同一个端口、构建是否已更新、日志记录起点是否一致，再判断水合行为。
 
 ## 取证缺口与维护者截图清单
 
-目前保留的是可复跑的假服务、结构化计数和浏览器自动化输出，未把审阅者或他人截图充作自测。维护者补图时应在隔离样例拍：① Nuxt 与 `@nuxt/cli` 各自版本；② `X-MCP-Tools` 缺省／指定两项／空值／未知值的工具目录或错误；③ 裸 `$fetch` 的处理器、上游、浏览器 2／2／1 计数；④ `useFetch` 冷开 1／1／0、在水合后点按钮变 `b` 的 1／1／1 和更新后的响应。文件放 `图片素材/09-MCP与外部工具/57-Codex接入Nuxt-MCP排查首屏重复请求与useFetch水合复用/`，隐去账号、Cookie 和真实代码；无法在隔离环境拍齐就保持这些文字证据缺口。
+目前保留的是可复跑的假服务、结构化计数和浏览器自动化输出，未把审阅者或其他人的截图充作自测。维护者补图时应在隔离样例拍：① Nuxt 与 `@nuxt/cli` 各自版本；② `X-MCP-Tools` 缺省／指定两项／空值／未知值的工具目录或错误；③ 裸 `$fetch` 的处理器、上游、浏览器 2／2／1 计数，并同屏展示页面正文 `bare|2` 和 Nuxt 水合时的控制台提示；④ `useFetch` 冷开 1／1／0、点按钮前正文 `a|…` 与点按钮后变成 `b|…` 的 1／1／1、整页重新加载回到 `a` 的 1／1／0，以及冷开时的 Nuxt payload；⑤ 浏览器 Network 面板明确只筛 `/api/tools`。文件放 `图片素材/09-MCP与外部工具/57-Codex接入Nuxt-MCP排查首屏重复请求与useFetch水合复用/`，隐去账号、Cookie 和真实代码；无法在隔离环境拍齐就保持这些文字证据缺口。
 
 ## 常见误区
 
