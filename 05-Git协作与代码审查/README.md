@@ -59,5 +59,5 @@
 
 ## 待上线文章
 
-- [PR 写着 Codex 参与，谁提交了代码？对照 Git 作者、提交者和共同署名，另查测试证据](./14-Codex参与的PR怎么核对Git作者提交者和共同署名.md)（2026-12-31 按 Git 官方 log、interpret-trailers 与 Codex Code review 文档整理。在 macOS／Git 2.39.5 的虚构临时仓库验证了作者与提交者不同并带 `Co-authored-by`、两者相同且无尾注两组，固定完整 SHA 后者分别读 `%an`、`%cn`、`%B` 和尾注；身份与尾注都不证明真实操作者或贡献比例，测试也不能证明署名。没有打开真实 PR，没有新增截图）
+- [PR 写着 Codex 参与，谁提交了代码？对照 Git 作者、提交者和共同署名，另查测试证据](./14-Codex参与的PR怎么核对Git作者提交者和共同署名.md)（2026-12-31 按 Git 官方 log、interpret-trailers、merge-base 与 Codex Code review 文档整理。macOS／Git 2.39.5 的虚构临时仓库先校验基线和头对象、拒绝浅历史与多个共同基线，对范围里的每个 SHA 分别读 `%an`、`%cn`、`%B` 和尾注，得到首条有 `Co-authored-by`、末条为空；另说明检查关联 PR head 与实际检出 SHA／ref 是两回事。身份与尾注不能证明真实操作者或贡献比例，测试不能证明署名；未打开真实 PR，没有新增截图）
 - [用 Codex 和 git range-diff 复审变基后的 PR：找出改写、遗漏和新增的补丁](./13-Codex用git-range-diff复审变基后的PR.md)（2026-12-28 按 Git 官方 range-diff、diff 手册和 Code review 文档整理；首审记 oldBase／oldTip，复审再补 newBase／newTip，并把 rev-parse 输出保存为完整 SHA。`=` 是配对后比较作者、说明和补丁无差异，不是阈值近似，启发式只用于配对；newBase 是祖先时两点与三点 diff 相同，换成已分叉的 mainTip 才会混入主线变化。Git 2.39.5 临时仓库验证了等号、改写、整条增删、一拆二、默认忽略合并提交、两种 diff 端点，以及 range-diff --remerge-diff 报 unknown option；没有打开真实 PR 或运行 Codex 会话，没有新增截图）

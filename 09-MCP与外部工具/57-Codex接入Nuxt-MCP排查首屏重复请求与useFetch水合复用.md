@@ -2,8 +2,8 @@
 id: codex-nuxt-mcp-double-fetch
 title: "Codex 接入 Nuxt MCP：首屏接口为何请求两次？查清 SSR 和水合，再用 useFetch 验证"
 seo_title: "Nuxt MCP 首屏接口请求两次：SSR、水合与 useFetch"
-description: "Codex 接入 Nuxt MCP 后，页面接口在首屏请求两次，通常要把 MCP 文档查询与 Nuxt 页面数据请求分开排查。本文核对 Nuxt 4.x 的 X-MCP-Tools、setup 中的裸 $fetch 和 useFetch，并用服务端计数、浏览器网络与响应数据做冷刷新和变参复测。"
-lede: "先分清是 Codex 向 MCP 查了两遍文档，还是页面在 SSR 与水合阶段各请求了一次 API。固定同一批数据，分别计数，再看 useFetch 是否把服务端结果交给浏览器复用。"
+description: "Codex 接入 Nuxt MCP 后，页面接口在首屏请求两次，通常要把 MCP 文档查询与 Nuxt 页面数据请求分开排查。本文核对 Nuxt 4.x 的 X-MCP-Tools、setup 中的裸 $fetch 和 useFetch，并用处理器、假上游、浏览器网络与响应数据做冷刷新和变参复测。"
+lede: "先分清是 Codex 向 MCP 查文档，还是页面在 SSR 与水合阶段各执行了一次获取。分别记录 Nitro 处理器、外部上游和浏览器请求，再看 useFetch 是否把服务端结果交给水合复用。"
 url: /guides/codex-nuxt-mcp-double-fetch
 status: published
 section: guides
@@ -19,13 +19,12 @@ contributors: [CodexGuide]
 date_published: 2026-12-31
 date_modified: 2026-12-31
 verified_on: 2026-12-31
-tested_cli_version: 0.179.0
 official_ref: https://nuxt.com/docs/4.x/guide/ai/mcp
 keywords: [Nuxt MCP, $fetch 两次, useFetch, SSR hydration, X-MCP-Tools]
 related: [mcp-getting-started, codex-context7-mcp, codex-playwright-mcp-local-testing]
 howto: true
 faq:
-  - q: "Nuxt 页面在 setup 里调一次 $fetch，为什么网络里会出现两次？"
+  - q: "Nuxt 页面在 setup 里调一次 $fetch，为什么会出现两次获取？"
     a: "在通用渲染下，setup 可能先在服务端执行一次来生成 HTML，再在水合时于浏览器执行一次。裸 $fetch 没有把服务端返回结果自动交给浏览器复用的机制。用 useFetch 或 useAsyncData 把请求和 Nuxt 的数据载荷绑定后，同一次冷加载可以复用服务端结果。"
   - q: "X-MCP-Tools 不传，是不是表示没有工具？"
     a: "不是。Nuxt 的 MCP 文档写明：不传暴露全部工具，传空值才不暴露工具，传入未知工具名会报配置错误。2026-12-31 对公开端点实测时，无此头列出 17 个工具；加上只含两项的头后只剩指定的两项。"
@@ -35,22 +34,27 @@ faq:
 
 # Codex 接入 Nuxt MCP：首屏接口为何请求两次？查清 SSR 和水合，再用 useFetch 验证
 
-> 本文在线版：[codexguide.io/guides/codex-nuxt-mcp-double-fetch](https://codexguide.io/guides/codex-nuxt-mcp-double-fetch)
+> 核对依据是 Nuxt 的 [MCP Server](https://nuxt.com/docs/4.x/guide/ai/mcp)、[useFetch](https://nuxt.com/docs/4.x/api/composables/use-fetch)、[Data fetching](https://nuxt.com/docs/4.x/getting-started/data-fetching) 和 [$fetch](https://nuxt.com/docs/4.x/api/utils/dollarfetch)，以及 OpenAI Codex 的 [MCP 扩展说明](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)。2026-12-31 在 Node.js 24.21.0、Nuxt 4.7.1、Playwright Chromium 141.0.7390.37 中做了本机假 GET 复测，并匿名探测了 Nuxt 公开 MCP 端点；没有在已登录的 Codex 会话中实际调用 Nuxt MCP，没有发送私有代码，也没有新增截图。下面的计数来自终端日志、浏览器网络记录和响应正文。
 
-> 核对依据是 Nuxt 的 [MCP Server](https://nuxt.com/docs/4.x/guide/ai/mcp)、[useFetch](https://nuxt.com/docs/4.x/api/composables/use-fetch) 和 [Data fetching](https://nuxt.com/docs/4.x/getting-started/data-fetching)，以及 OpenAI Codex 的 [MCP 扩展说明](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)。2026-12-31 用 Node.js 24.21.0、Nuxt 4.7.1 做了本机假接口复测，并在未登录、无凭据的状态下探测了 Nuxt 公开 MCP 端点；没有让已登录的 Codex 会话实际连接或调用 Nuxt MCP，没有发送私有代码，也没有新增截图。下面的计数来自终端日志、浏览器网络记录与响应正文。
-
-这里有两个都像「请求两次」的问题：Codex 查 MCP 文档时，一次问题可能引出多个工具调用；Nuxt 首屏页面请求自己的 `/api/...` 时，也可能是 SSR 与水合各跑了一遍 setup。先按 URL、进程和时间分清它们，再改代码。
+这里有两个都像「请求两次」的问题：Codex 查 MCP 文档时，一次问题可能引出多个工具调用；Nuxt 首屏页面请求自己的 `/api/...` 时，也可能是 SSR 与水合各跑了一遍组件 setup。先按调用方、URL 和阶段分清它们，再改页面代码。
 
 ## 核对 Nuxt 4.x、端点与工具范围
 
-本文讨论 Nuxt 4.x 的通用渲染。先在项目里记录真正安装的版本，而不是把文档网址里的 `4.x` 当作安装版本：
+`4.x` 是文档与兼容性范围，不是安装版本。`nuxi` 是独立 CLI，`nuxi --version` 报的也是 CLI 版本，不能拿来证明 Nuxt 框架版本。2026-12-31 的隔离样本中：
 
-```bash
-npx nuxi --version
-node --version
+```text
+$ npm ls nuxt @nuxt/cli --depth=0
+bu3-probe@ /private/tmp/bu3-app
+└── nuxt@4.7.1
+
+$ node -p "require('./package-lock.json').packages['node_modules/nuxt'].version"
+4.7.1
+
+$ node -p "require('./package-lock.json').packages['node_modules/@nuxt/cli'].version"
+4.2.0
 ```
 
-Nuxt 官方公开端点是 `https://nuxt.com/mcp`。官方把 `X-MCP-Tools` 定义为可选 HTTP 请求头，值是逗号分隔的精确工具名。只保留「列文档页」和「取文档页」两个工具，可以在 Codex 的 `config.toml` 里写成：
+Nuxt 官方公开端点是 `https://nuxt.com/mcp`，第三方服务由 Nuxt 维护。官方把 `X-MCP-Tools` 定义为逗号分隔的工具名请求头。只保留列文档页与取文档页，可以在 Codex 的 `config.toml` 里写：
 
 ```toml
 [mcp_servers.nuxt]
@@ -60,91 +64,182 @@ url = "https://nuxt.com/mcp"
 "X-MCP-Tools" = "list-documentation-pages,get-documentation-page"
 ```
 
-这是给 Nuxt 的第三方服务设置工具范围，不是把 Nuxt MCP 的服务端装进本机。改完配置要新开 Codex 会话，再用 MCP 状态页或工具列表确认 Codex 实际加载的目录。
+这是给 Nuxt 的第三方远程服务限定工具范围，不是把服务装进本机。改完配置后开新 Codex 会话，再核对本次会话实际加载的服务器和工具目录；只看到配置文件不能证明会话已经完成握手。
 
-2026-12-31 的无认证原始 MCP 探测得到：`initialize` 返回服务器 `Nuxt`、版本 `0.3.11`、协议 `2025-06-18`；不带 `X-MCP-Tools` 的 `tools/list` 有 17 项，带上面两个名字时恰好保留两项，空值返回空列表，未知名字使配置被拒绝。因此，对这次探测到的服务不能用「本来只有两个工具」解释过滤结果。文档给出的语义是：不传暴露全部，空值暴露零项，未知名字报错；版本变化后仍应重新以实际目录为准。
+本次匿名探测得到 `initialize` 200，服务器为 `Nuxt` 0.3.11、协议 `2025-06-18`；工具头缺省时 `tools/list` 有 17 项，传上述两项时只返回两项，显式空字符串返回空列表，未知工具名的原始响应是 HTTP 400。由此可确认，这次看不到全部工具是请求头筛选的结果，不是服务只有两项，也不能说「不传」等于「空值」。版本变化后应重新读取实际目录。
 
-工具范围与页面数据是两层。`X-MCP-Tools` 限制 Codex 能从 Nuxt 文档服务看见哪些工具，不会接管你的 Vue setup，也不会把页面对 `/api/tools` 的请求自动去重。
+工具范围与页面数据是两层。`X-MCP-Tools` 限制 Codex 能从文档服务看见哪些工具，不会接管 Vue 的 setup，也不会把页面对 `/api/tools` 的请求自动去重。
 
 ## 查两页文档并回源
 
-可以先让 Codex 查两个具体路径，例如：
+可先让 Codex 查两个具体路径：
 
-> 请使用 Nuxt MCP 的 `get-documentation-page` 分别读取 `/docs/4.x/guide/ai/mcp` 和 `/docs/4.x/api/composables/use-fetch`。先列出实际调用和返回错误；不要把摘要当成全文，再到 nuxt.com 的对应原页核对关键段落。
+> 请使用 Nuxt MCP 的 `get-documentation-page` 读取 `/docs/4.x/guide/ai/mcp` 和 `/docs/4.x/api/composables/use-fetch`。列出实际工具名、参数和错误，再到 nuxt.com 对应原页核对关键段落。
 
-路径要带前导 `/`。本次探测中，带前导斜线的两个 4.x 路径都能返回正文，去掉前导斜线的一次请求报 `404 Documentation page not found`。`list-documentation-pages` 能帮模型定位页面，但最终仍要看清工具名、参数和返回值。
+路径要带前导 `/`。本次匿名调用对这两个 4.x 路径都取得了正文；不带前导斜线的请求报工具级 `404 Documentation page not found`。`list-documentation-pages` 可以帮模型找页面，但要保留模型实际调用的工具名、参数和结果，不能把搜索命中当文档正文。
 
-MCP 返回的是抓取到的说明，可能比原站发布新内容更晚。核对时回到两个原页：MCP 页确认 `X-MCP-Tools` 的三种情况；相关数据获取页确认「setup 中的 `$fetch` 可能在服务端和水合时各执行一次」以及 `useFetch` 把服务端结果放进 payload。若 MCP 与网页不一致，以原页的更新时间、正文和所对应 Nuxt 版本为准，并记录差异。
+MCP 返回的是已抓取内容，可能相对原站有延迟。回到 MCP 原页确认 `X-MCP-Tools` 的缺省、空值、未知值语义；再读 Nuxt 的 Data fetching 原页确认 setup 裸 `$fetch` 可能执行两次，以及 [useFetch 原页](https://nuxt.com/docs/4.x/api/composables/use-fetch)对 `$fetch`、服务端获取、payload 和参数的反应式更新说明。若两者不同，记录抓取日期与相关版本，以当前原页为核对依据。
 
-还要从 Codex 侧核对登记和加载。`codex mcp list` 只能说明配置在列；会话里的 MCP 状态和工具目录才说明当前会话使用哪一项。两者之间隔着配置作用域、会话重启、启动时间和工具筛选，不能只看配置文件就宣称调用成功。
+这里的“已访问 Nuxt MCP”仅指匿名 HTTP/JSON-RPC 探测；没有在已登录 Codex 会话中通过工具调用它，也没有验证真实问答效果。
 
 ## 服务端计数与浏览器请求对时
 
-用一个不含真实数据的本地接口复现。页面请求同源的 `/api/tools?q=a`，服务端接口再请求本机假上游 `/probe?q=a`，假上游只返回递增序号。这样三个计数不会混：服务端日志记录 HTTP 层收到几次 `/api/tools`，浏览器网络记录客户端真的发出几次，假上游记录实际生成了几次响应。
+用不含真实数据的小项目复现页面请求。关键计量点不是含糊的“access log”：浏览器发起的请求和 Nitro 内部的同源 `$fetch` 是不同路径，后者可能直接进入处理器而不经过能让 HTTP 访问日志记一笔的网络层。因此直接在 `/api/tools` 处理器入口计数，再把外部假上游和浏览器 Network 各列一列。
 
-浏览器端会走错配的一个常见写法是在页面 `setup` 中直接写：
+下面是一套最小可运行样例和环境记录。2026-12-31 的实测环境是 Node.js 24.21.0，锁文件中的 Nuxt 为 4.7.1，`@nuxt/cli` 为 4.2.0；问题不需要登录或真实 MCP 服务。
 
-```vue
-<script setup lang="ts">
-await $fetch('/api/tools', { query: { q: 'a' } })
-</script>
+```text
+nuxt-probe/
+├── package.json
+├── nuxt.config.ts
+├── app.vue
+├── upstream.mjs
+├── server/api/tools.get.ts
+└── pages/
+    ├── bare.vue
+    └── usefetch.vue
 ```
 
-在测试的 Nuxt 4.7.1 通用渲染里，冷打开页面时，服务端先请求一次。HTML 发到浏览器，水合又执行这段 setup，浏览器再请求一次。浏览器记录到 1 次客户端 `/api/tools` 请求；服务端和假上游各累计 2 次，两个响应序号也不同。这不是用了 `$fetch` 就必然双请求，而是这次裸调用发生在服务端与浏览器都会执行的初始组件数据路径上。
+先固定包版本和页面外壳。`package.json` 使用精确的 Nuxt 版本，安装后还要以锁文件核对；`nuxt.config.ts` 只关闭开发工具，避免开发层影响计数：
 
-先对齐时间再下结论：
+```json
+{
+  "name": "nuxt-probe",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "nuxt build",
+    "start": "node .output/server/index.mjs"
+  },
+  "dependencies": {
+    "nuxt": "4.7.1"
+  }
+}
+```
 
-1. 记服务端和假上游的启动时间，只统计本次冷加载窗口。
-2. 在浏览器网络面板或自动化浏览器中核对 URL、发起方和作为发起方的文档；区分导航请求、服务端内部转发与浏览器 XHR。
-3. 比较返回正文，不只比较路径。假上游的递增序号能证明这是两次真实获取，不只是显示层把同一结果渲染了两次。
-4. 再打开一个完全不同的页面或停止测试服务，确认没有旧请求落进窗口。
+```ts
+// nuxt.config.ts
+export default defineNuxtConfig({
+  compatibilityDate: '2026-12-31',
+  devtools: { enabled: false },
+})
+```
 
-这篇测的是页面接口。若 Codex 向 Nuxt MCP 查一页文档也发出多个请求，应先检查工具调用轨迹：分页、补取另一页、失败重试或你要求它核对多个来源，都会自然地产生更多调用。
+```vue
+<!-- app.vue -->
+<template><NuxtPage /></template>
+```
+
+假上游只监听 `127.0.0.1`，每次收到请求递增 `seq`，分别写处理器与上游日志。它不接收账号、Cookie 或代码：
+
+```js
+// upstream.mjs
+import http from 'node:http'
+import { appendFileSync } from 'node:fs'
+
+const log = '/tmp/nuxt-probe-upstream.jsonl'
+let seq = 0
+http.createServer((req, res) => {
+  const url = new URL(req.url ?? '/', 'http://127.0.0.1')
+  const q = url.searchParams.get('q')
+  seq += 1
+  appendFileSync(log, JSON.stringify({ at: 'upstream', q, seq }) + '\n')
+  res.writeHead(200, { 'content-type': 'application/json' })
+  res.end(JSON.stringify({ q, seq }))
+}).listen(41888, '127.0.0.1')
+```
+
+`server/api/tools.get.ts` 一进入就记一笔处理器事件，再调用上述假上游。这里不靠 `Referer` 猜 SSR 或浏览器；两端的次数分别看：
+
+```ts
+// server/api/tools.get.ts
+import { appendFileSync } from 'node:fs'
+
+const log = '/tmp/nuxt-probe-handler.jsonl'
+
+export default defineEventHandler(async (event) => {
+  const q = String(getQuery(event).q ?? '')
+  appendFileSync(log, JSON.stringify({ at: 'handler', q }) + '\n')
+  return await $fetch('http://127.0.0.1:41888/tools', { query: { q } })
+})
+```
+
+从隔离目录安装并做生产构建，然后开两个终端。终端一运行 `node upstream.mjs`；终端二运行：
+
+```bash
+npm install
+npm run build
+PORT=4173 npm run start
+```
+
+从 `http://127.0.0.1:4173` 打开以下页面。每次要重做一轮时，先停掉测试服务并删除两份 `/tmp/nuxt-probe-*.jsonl`；如果连续观察，则记清起点，避免把上一轮残留算进当前导航。浏览器 Developer Tools 的 Network 也只筛 `/api/tools`，不要把页面导航、静态资源或上游请求混在一起。
+
+首页重复请求的常见写法，是让裸 `$fetch` 直接出现在组件 setup：
+
+```vue
+<!-- pages/bare.vue -->
+<script setup lang="ts">
+const data = await $fetch('/api/tools', { query: { q: 'bare' } })
+</script>
+
+<template><pre id="out">{{ data.q }}|{{ data.seq }}</pre></template>
+```
+
+在日志为空时冷开 `/bare`。本次生产构建中，浏览器 Network 只有 1 次 `/api/tools`，但**处理器进入 2 次、假上游收到 2 次**：一次是 SSR，一次是浏览器水合重新执行 setup。页面显示的 `seq` 从 1 增到 2，说明不是同一结果被渲染两次：
+
+```bash
+wc -l /tmp/nuxt-probe-handler.jsonl /tmp/nuxt-probe-upstream.jsonl
+# 2  /tmp/nuxt-probe-handler.jsonl
+# 2  /tmp/nuxt-probe-upstream.jsonl
+```
+
+时间对得上仍要排除旧记录：每次核对日志起点与导航窗口，并确认没有另一个标签页在请求同一服务。如果 Codex 向 Nuxt MCP 查文档也产生多个 RPC，应回到工具调用轨迹看分页、补充读取或重试，不能靠页面 `/api/tools` 的日志判断 MCP。
 
 ## 换 `useFetch` 冷刷新再变参复测
 
-把初始数据请求交给 `useFetch`，把参数保留为可追踪的响应式值：
+保留同一处理器和假上游，把 `/usefetch` 的初始请求改成下面这样。`q` 是组件内的响应式状态，按钮在水合以后修改它；不要在闭包外的控制台里假装能改这个局部变量：
 
 ```vue
+<!-- pages/usefetch.vue -->
 <script setup lang="ts">
 const q = ref('a')
-const { data, error, status } = await useFetch('/api/tools', {
-  query: { q },
-})
+const { data, error, status } = await useFetch('/api/tools', { query: { q } })
 </script>
 
 <template>
   <p v-if="error">{{ error.message }}</p>
   <p v-else-if="status === 'pending'">加载中</p>
-  <p v-else>{{ data }}</p>
+  <p v-else id="out">{{ data?.q }}|{{ data?.seq }}|{{ status }}</p>
+  <button id="next" @click="q = q === 'a' ? 'b' : 'a'">change q</button>
 </template>
 ```
 
-官方的数据获取说明指出，`$fetch` 只负责发请求；`useFetch` 通过 `useAsyncData` 和 `$fetch` 把服务端取得的初始数据转交浏览器，水合时复用同一次结果。`/api/tools` 仍由你自己的服务端接口处理，它在 SSR 时再调用假上游；Nuxt 负责的是让这个接口的结果跨服务端与客户端传递，不是替业务接口免掉第一次服务端请求。
+Nuxt 的 Data fetching 说明，`$fetch` 只负责发请求；`useFetch` 通过 `useAsyncData` 把服务端取得的初始数据放进 Nuxt payload，浏览器水合时复用同一结果。这个复用不等于阻止以后所有请求：`q` 的请求键一变，仍应取新数据。
 
-用同一个冷加载窗口再测，结果为：
+继续沿用前面已累计 2 次处理器、2 次上游的日志，不清空，直接地址栏进入 `/usefetch`。下表“本次动作”只算该动作新增，浏览器列只数 `/api/tools`：
 
-- 服务端收到 1 次 `/api/tools`，假上游生成 1 次响应；
-- 浏览器网络没有在水合后再次请求同一个 `/api/tools?q=a`；
-- 页面显示与 SSR 返回的正文一致，HTML 的 Nuxt payload 能定位到该请求键及返回数据；
-- 完整重新加载页面后，仍只有一次服务端获取，没有水合重复请求。
+| 动作 | 处理器进入 | 假上游 | 浏览器 `/api/tools` |
+| --- | ---: | ---: | ---: |
+| 冷开裸 `$fetch` 页 | 2 | 2 | 1 |
+| 冷开 `useFetch` 页，`q=a` | 1 | 1 | 0 |
+| 在水合后点击按钮，把 `q` 改成 `b` | 1 | 1 | 1 |
+| 整页重新加载回 `q=a` | 1 | 1 | 0 |
 
-然后只改变参数，不再重载页面：
+冷开 `/usefetch` 时，服务端生成的 HTML 中 Nuxt payload 含对应 `seq` 和 `q=a`，浏览器水合没有再次调用 `/api/tools`。点击后页面正文显示新的 `q=b` 与递增序号，说明参数变化确实产生了新获取；整页再加载时，服务端又取一次而水合仍复用。累计到重新加载，处理器与假上游各记录 5 次，并没有一个全局“只准请求一次”的缓存。`useFetch` 消除的是同一初始键在 SSR 后水合再次执行的重复调用。
 
-```ts
-q.value = 'b'
-```
+本文边界是本地假 GET、生产构建和无登录浏览器；没有在 Codex 会话中调用 Nuxt MCP，也没有测 CDN、认证、异常重试和并发失效。若日志与页面正文不一致，先确认浏览器是否访问了同一个端口、构建是否已更新、日志路径是否清空，再判断水合行为。
 
-此时参数键从 `a` 变为 `b`，浏览器新增一次 `/api/tools?q=b` 请求，假上游也生成一个新的递增序号，页面显示新值。若把所有实验窗口连起来看，累计服务端与上游计数都从 1 增长到 5，说明后续请求没有被全局「只准请求一次」的开关吞掉。新的参数需要新的数据，这是预期行为，不是 `useFetch` 失效。
+## 取证缺口与维护者截图清单
 
-这篇文章的边界是本地假 GET：没有认证、Cookie、私有文档、写操作或真实 Nuxt MCP。公开 MCP 目录探测和本机 Nuxt 页面实验是分开的，不能互相充当调用成功证据。也未测服务端缓存、CDN、并发失效、浏览器插件和异常重试。需要这些结论时，应保留自己的版本、网络记录和服务端日志再验。
+目前保留的是可复跑的假服务、结构化计数和浏览器自动化输出，未把审阅者或他人截图充作自测。维护者补图时应在隔离样例拍：① Nuxt 与 `@nuxt/cli` 各自版本；② `X-MCP-Tools` 缺省／指定两项／空值／未知值的工具目录或错误；③ 裸 `$fetch` 的处理器、上游、浏览器 2／2／1 计数；④ `useFetch` 冷开 1／1／0、在水合后点按钮变 `b` 的 1／1／1 和更新后的响应。文件放 `图片素材/09-MCP与外部工具/57-Codex接入Nuxt-MCP排查首屏重复请求与useFetch水合复用/`，隐去账号、Cookie 和真实代码；无法在隔离环境拍齐就保持这些文字证据缺口。
 
 ## 常见误区
 
-- **把 MCP 请求和页面 API 混成同一个计数**：看目标主机、调用方和协议，MCP JSON-RPC 与浏览器 XHR 不能只按「两条日志」合并。
-- **说 `X-MCP-Tools` 不传等于没有工具**：官方定义刚好相反；空值与不传是不同输入。
-- **说 `useFetch` 让接口只请求一次**：它复用首屏服务端数据；新参数、主动刷新和独立页面仍可产生新的实际请求。
-- **只看 DOM 文本判断请求次数**：缓存或局部重绘可能显示相同文字，应以服务端、上游和浏览器三层记录交叉核对。
+- **把 MCP 请求和页面 API 混成同一个计数**：看目标主机、调用方和协议，MCP JSON-RPC 与浏览器 XHR 不能只按“两条日志”合并。
+- **把 `nuxi --version` 当 Nuxt 版本**：它属于 `@nuxt/cli`；用锁文件的真实包版本和构建环境交叉核对。
+- **把同源内部调用当外部 HTTP**：直接数 Nitro 处理器入口，再分别数假上游和浏览器；访问日志不保证包含 SSR 的内部调用。
+- **说 `X-MCP-Tools` 不传等于空**：官方定义与本次探测都区分这两个输入。
+- **说 `useFetch` 让接口只请求一次**：它复用首屏同一请求键的服务端数据；新参数和主动刷新仍可取新值。
 
 ## 相关阅读
 
@@ -157,4 +252,5 @@ q.value = 'b'
 - Nuxt：[MCP Server](https://nuxt.com/docs/4.x/guide/ai/mcp)
 - Nuxt：[useFetch](https://nuxt.com/docs/4.x/api/composables/use-fetch)
 - Nuxt：[Data fetching](https://nuxt.com/docs/4.x/getting-started/data-fetching)
+- Nuxt：[$fetch](https://nuxt.com/docs/4.x/api/utils/dollarfetch)
 - OpenAI Codex：[Extend Codex with MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)

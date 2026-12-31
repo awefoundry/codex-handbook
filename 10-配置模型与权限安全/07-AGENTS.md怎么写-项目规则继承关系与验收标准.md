@@ -2,8 +2,8 @@
 id: agents-md
 title: "Codex 的 AGENTS.md 写多长合适？用根目录和子目录对照，查清规则覆盖与截断"
 seo_title: "Codex AGENTS.md 怎么写：继承规则、验收与 Memories/Skills 分工"
-description: "AGENTS.md 太长时，先分清规则没被加载、被后层覆盖，还是加载了却没有执行。本文按官方发现规则和文档里的字节口径，用 Codex CLI 0.179.0 隔离实验对照根目录、子目录、override 与 project_doc_max_bytes，再用日志、diff 和测试验收。"
-lede: "必须每次都遵守的约束留成短规则，长流程移到按需加载的技能。检查长度时不要只数一个文件：Codex 从项目根走到工作目录，同层最多取一个文件，截断还可能吃掉后层内容的末尾。"
+description: "AGENTS.md 太长时，先分清规则没被加载、被后层覆盖，还是加载了却没有执行。本文对照两页官方文档的预算口径，用 Codex CLI 0.179.0 隔离实验检查根目录、子目录、override、全局文件与 project_doc_max_bytes，再用日志、diff 和测试验收。"
+lede: "必须每次都遵守的约束留成短规则，长流程移到按需加载的技能。检查长度时不要只数一个文件：Codex 从项目根走到工作目录，同层最多取一个文件，预算和文件发现顺序都可能吃掉后面的内容。"
 url: /advanced/agents-md
 status: published
 section: advanced
@@ -22,15 +22,15 @@ verified_on: 2026-12-31
 tested_cli_version: 0.179.0
 official_ref: https://learn.chatgpt.com/docs/agent-configuration/agents-md
 keywords: [Codex AGENTS.md, AGENTS.override.md, project_doc_max_bytes, 32 KiB, AGENTS.md 不生效]
-related: [config-toml, codex-code-review-rules]
+related: [config-toml-guide, codex-code-review-rules]
 howto: true
 faq:
   - q: "根目录和子目录的 AGENTS.md 都没到 32 KiB，为什么后面的规则还是被截断？"
-    a: "在本文隔离实验的 Codex CLI 0.179.0 里，限制作用到合并后的指令预算：根文件先占用预算，子文件只能用剩余部分。因此文件逐个没超，不代表合并后不会超。这个观察不应直接外推到所有版本。"
-  - q: "同一目录有 AGENTS.md 和 AGENTS.override.md，会合并吗？"
-    a: "不会。官方发现顺序把 AGENTS.override.md 放在前面，同层读到第一个非空文件就停止；实测在子目录同时放两个文件时，只加载 override，没有把同层 AGENTS.md 也拼进去。"
+    a: "AGENTS.md 指南把预算写在合并后的项目指令上，Advanced Configuration 则写成每个文件。本次 Codex CLI 0.179.0 的隔离实验观察到项目根先占预算，子文件只得到剩余部分；例如两文件各 20 KiB，默认情况下子文件末尾被截断。这个结果不能直接外推到所有版本。"
+  - q: "同一目录有 AGENTS.md、AGENTS.override.md 或 fallback，会怎样选择？"
+    a: "不会把同层文件拼起来。非空 override 会取代同层标准文件。0.179.0 还有两个容易漏掉的实测分支：空的 AGENTS.override.md 没有回退到非空 AGENTS.md，空的 AGENTS.md 也会挡住已配置的 fallback；移除那个空文件后，后一名才被读到。官方概述说空文件跳过，所以排障时要在目标版本核对实际文件与日志。"
   - q: "模型复述了规则，是不是就能证明 AGENTS.md 已加载并生效？"
-    a: "不能。复述可能来自当前提示词、聊天上下文或猜测。加载要看实际送入指令的内容和路径标记；执行要看受控任务的 diff、命令退出码和测试。两者是不同问题。"
+    a: "不能。复述可能来自当前提示词、聊天上下文或猜测。加载看实际送入的指令文本和文件标记；执行看受控任务的 diff、命令退出码和测试。两者要分开取证。"
   - q: "规则很多时，是不是把 project_doc_max_bytes 调大就行？"
     a: "调大能容纳更多字节，但每次都把这些文字放进上下文仍有成本，也可能稀释最重要的约束。固定红线留在紧邻代码的 AGENTS.md；有固定步骤、脚本和参考资料的长流程做成 Skill，在 AGENTS.md 里只留何时使用的短规则。"
 ---
@@ -39,7 +39,7 @@ faq:
 
 > 本文在线版：[codexguide.io/advanced/agents-md](https://codexguide.io/advanced/agents-md)
 >
-> 核对依据：OpenAI Codex 的 [Custom instructions with AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md) 和 [Advanced Configuration](https://learn.chatgpt.com/docs/config-file/config-advanced)。2026-12-31 用 macOS、codex-cli 0.179.0、隔离的 `HOME` 与 `CODEX_HOME` 和临时 Git 仓库运行 `codex debug prompt-input`。实验只检查最终提示输入里的指令内容，没有调用模型、登录或读取个人项目，也没有新增截图。
+> 核对依据：OpenAI Codex 的 [Custom instructions with AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md)、[Advanced Configuration](https://learn.chatgpt.com/docs/config-file/config-advanced)、[Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)，以及 [Build skills](https://learn.chatgpt.com/docs/build-skills) 和 [Memories](https://learn.chatgpt.com/docs/customization/memories)。2026-12-31 在 macOS 15.6、codex-cli 0.179.0、Python 3.10.5 中，用独立 `HOME`／`CODEX_HOME` 和临时 Git 仓库运行 `codex debug prompt-input`。实验没有登录、没有调用模型、没有读取个人项目；文末列出仍缺的真实截图。
 
 `AGENTS.md` 应该多长，不能只回答一个文件多少行。要同时看三件事：内容是不是必须每次都在，实际加载了哪些文件，以及送入提示的文本有没有在末尾被截断。长度合适的目标不是塞到上限，而是让最重要的规则完整、稳定地出现在需要它的工作目录里。
 
@@ -49,77 +49,237 @@ faq:
 
 | 内容 | 优先放在哪里 | 原因 |
 | --- | --- | --- |
-| 不能越过的项目边界，例如哪些目录禁止手改、未确认不得部署 | 离相关代码最近的 `AGENTS.md` | 每次进入该范围都应看到，应短、可判断 |
+| 不能越过的项目边界，例如哪些目录禁止手改、未确认不得部署 | 离相关代码最近的 `AGENTS.md` | 进入该范围就应看到，要短且可判断 |
 | 每个任务都需要的完成条件，例如必须运行哪两条检查 | 根 `AGENTS.md`，目录有差异时在子目录补充 | 直接影响验收，不能等模型决定要不要查技能 |
-| 真实存在的构建、测试、迁移命令和失败处理入口 | `AGENTS.md` 留短入口，长说明放仓库文档 | 主规则只保留何时用、去哪找 |
-| 有固定步骤、脚本或大量参考资料的流程 | Skill 的 `SKILL.md` 与配套文件 | 按任务用途选择加载，不必每次整包塞进指令预算 |
+| 真实存在的构建、测试、迁移命令和失败处理入口 | `AGENTS.md` 留短入口，长说明放仓库文档 | 主规则只留何时用、去哪找 |
+| 有固定步骤、脚本或大量参考资料的流程 | Skill 的 `SKILL.md` 与配套文件 | 按任务用途加载，不必每次整包塞进指令预算 |
 | 从历史对话提炼、可以过期或遗忘的个人偏好 | Memories | 不是团队每次都必须遵守的红线 |
+| 运行权限，例如沙箱、网络、系统目录与审批 | `config.toml`、权限配置和系统设置 | 文字提醒代替不了强制边界 |
 
-Skill 可以先用名称和描述帮助 Codex 决定何时读取，长流程不必在每次启动时完整进入上下文。但「可以按需发现」不等于「一定执行」；应在 AGENTS.md 留一句明确的触发条件，并用实际任务验收。安全隔离仍由沙箱、系统权限和审批决定，不能因为写进 AGENTS.md 就当成已经强制执行。
+官方 [Build skills](https://learn.chatgpt.com/docs/build-skills) 把 Skill 描述为可复用的流程包，可按任务读取；[Memories](https://learn.chatgpt.com/docs/customization/memories) 是回忆层，不应接收必须每次都生效的团队红线。技能怎样出现在初始列表会随客户端和版本变化：0.176.0 起，Codex CLI 默认可以不把全部技能描述放进初始列表，其他发现路径仍可能存在。因此不要写成「所有技能描述每次都可见」，也不要把「自动发现」当成「必然执行」。
 
-判断长度时先删三类内容：与当前目录无关的历史、可由脚本或测试直接验证的说明、重复放在多个目录的全文。保留命令、路径、边界和完成条件。若根规则已经能约束子目录，就不必为「提醒一次」再复制一份；真正不同的约束才靠近对应代码。
+在 `AGENTS.md` 留一句明确的触发条件，例如「处理数据库迁移时先读取 migration 技能」，再用一个真实任务检查它是否被选用。安全隔离仍由沙箱、系统权限和审批决定，不能因为写进 `AGENTS.md` 就当成已经强制执行。
+
+判断长度时先删三类内容：与当前目录无关的历史、可由脚本或测试直接验证的说明、重复放在多个目录的全文。保留命令、路径、边界和完成条件。若根规则已经能约束子目录，就不必为了「提醒一次」再复制一份；真正不同的约束才靠近对应代码。
 
 ## 启动目录、根至工作目录与每层一个文件
 
-官方发现规则决定了一个文件会不会进入候选链。Codex 在运行时开始建立指令链；TUI 通常对应启动会话时的一次运行。改文件后应开新会话或新运行，不能假设正在执行的提示已被热改写。
+官方发现规则决定一个文件会不会进入候选链。Codex 在一次运行开始时建立指令链；TUI 通常对应启动会话时的一次运行。改文件后应开新会话或新运行，不能假设正在执行的提示已被热改写。
 
-从全局到当前目录的顺序是：
+从全局到当前目录，候选顺序是：
 
-1. 在 Codex home（默认 `~/.codex`，可由 `CODEX_HOME` 指定）找全局文件。
-2. 从项目根开始，沿父目录到当前工作目录向下走。项目根通常是 Git 根；若找不到项目根，则只检查当前目录。
-3. 在每一层依次找 `AGENTS.override.md`、`AGENTS.md`，以及配置的 `project_doc_fallback_filenames`。
-4. 每层最多采用第一个非空文件；空文件跳过。
-5. 已采用的文件按外层到内层拼接，内层文字排在后，后续内容覆盖前面要求时更直接。
+1. 在 Codex home（默认 `~/.codex`，可由 `CODEX_HOME` 指定）找全局文件：先 `AGENTS.override.md`，再 `AGENTS.md`，还要考虑配置的 fallback 文件名。
+2. 从项目根开始，沿父目录走到当前工作目录。项目根通常是 Git 根；找不到项目根时只检查当前目录。
+3. 项目每一层按 `AGENTS.override.md`、`AGENTS.md`、`project_doc_fallback_filenames` 的顺序找候选；同层不是把几个文件合并。
+4. 已采用的文件从全局、外层到内层拼接，越靠近当前目录的文字通常越靠后。它仍是同一份指令上下文，不等于程序会执行后层 SQL，也不能解决冲突需求。
+5. 只在当前目录的祖先路径上发现文件。从仓库根启动不会预先加载仓库里所有子目录；在 `sub/` 启动才会沿根到 `sub/` 读取。
 
-隔离实验确认了工作目录的影响：从仓库根启动时，输入包含全局与根规则；从 `sub/` 启动时还包含根与 `sub/AGENTS.md`；从更深的 `sub/deep/` 启动时，才看见沿路径的更深规则。只在根启动不会预先加载仓库里所有子目录，只有当前目录以上、且确实位于根到 cwd 路径上的文件才有机会进入。
+官方文档把每层描述为取第一个非空文件，但本次 0.179.0 直接检查了空文件的边界。非空 `sub/AGENTS.override.md` 存在时，提示只含根文件和 override，不含同层 `AGENTS.md`。把 override 换成空文件后，提示退回为只有根文件，没有继续读取非空 `sub/AGENTS.md`；移除空 override 后，标准 `sub/AGENTS.md` 才出现。另一个对照里，空的 `sub/AGENTS.md` 挡住了配置好的 `TEAM_GUIDE.md`，移除空文件后 fallback 才进入提示。这些是当前版本的观察，不替所有版本下结论；排障时应看实际文件和加载记录，不只看「空文件会跳过」这句概述。
 
-同层覆盖也做了直接对照：在 `sub/` 同时放 `AGENTS.md` 和 `AGENTS.override.md`，最后的指令只有根文件与 `sub/AGENTS.override.md`，没有同层 `AGENTS.md`。所以「子目录没有生效」可能只是文件根本没进入候选链，而不是模型不听话。先核对启动目录、Git 根、全局目录、文件名和同层优先级。
+`codex debug prompt-input` 会给出当前 cwd 和拼接后的输入，不会把每一段都标成一条独立文件路径。实验为此给全局、根、子、override 和 fallback 使用互不重复的 `START`／`END` 标记；若还要知道官方解码器选中了哪个路径，应在隔离环境定向输出日志并脱敏，不能凭文本位置猜文件来源。
 
 ## 两页口径差异与 UTF-8 字节实验
 
 当前两页官方说明用了不同的范围表述：
 
-- **AGENTS.md 指南**：空文件跳过，合并大小达到 `project_doc_max_bytes` 后停止继续添加文件；默认 32 KiB。这更像是对整条指令链的预算。
-- **Advanced Configuration**：把同名配置项描述为「从每个 `AGENTS.md` 文件读取多少」。字面上容易让人理解为每个文件各有 32 KiB。
+- **AGENTS.md 指南**：把预算写在合并后的项目指令上，默认 `project_doc_max_bytes` 为 32 KiB；达到上限后停止继续添加。
+- **Advanced Configuration**：把同名配置项描述为「从每个 `AGENTS.md` 文件读取多少」。字面上可理解为每个文件各有 32 KiB。
+- **Configuration Reference**：说明这是构建项目指令时的读取预算，但仅凭字段表也不消除前两页的范围歧义。
 
-两句话会给出不同预期：一根一子都写 20 KiB，按整链口径会截断，按每文件口径似乎都该保留。不能在文档版本之间替作者猜一个永久结论，应在自己的 Codex 版本用无敏感文本复验。以下是 codex-cli 0.179.0 的观察；每个文件用 `ROOT-START`、`ROOT-END`、`SUB-START`、`SUB-END` 做首尾标记，并从实际提示输入统计 UTF-8 字节。
+一根一子都写 20 KiB 时，两种读法会给出不同预期。不能在文档版本之间替作者猜永久结论，应在自己的 Codex 版本用无敏感文本复验。以下全部是 codex-cli 0.179.0 的观察。
 
-| 实验输入 | 实际加载观察 |
-| --- | --- |
-| 根为 20 KiB，子目录为 20 KiB | 不再各自得到 32 KiB；根完整，子文件只有开头，结束标记消失 |
-| 根为 6 KiB，子目录为 6 KiB | 两份的首尾标记都完整，合计仍明显低于默认上限 |
-| 只有根文件，精确写成 32,769 字节 | 根文件尾部被截断；文件存在不等于全文进入提示 |
-| 根为 33 KiB，子目录为 1 KiB | 根已经用尽预算并被截断，子文件没有进入提示 |
-| 两文件各 20 KiB，并设置 `project_doc_max_bytes = 40960` | 预算增大后能保留更多，但子文件末尾仍被截断，说明改为本机测试中的剩余预算后依旧不是每文件各得一份 |
+### 精确输入与可复跑检查
 
-默认实验中，20 KiB 加 20 KiB 的指令块实际为 32,771 字节；6 KiB 加 6 KiB 为 12,293 字节。这里的字节包括文件之间的拼接空白，不是两个原始文件的简单相加。限流边界按字节而不是字符计数：中文和一个 ASCII 字符占用的字节不同，所以文件管理器里的字符数、编辑器里的列数都不能替代字节数。
+每个源文件都按精确 UTF-8 字节数构造：ASCII 填充，`ROOT-START`／`ROOT-END` 或 `SUB-START`／`SUB-END` 标记本身也计入指定长度，源文件末尾不额外加换行。临时 Git 仓库只包含根和 `sub/`；`HOME`、`CODEX_HOME` 都指向本次临时目录，配置写在隔离的 `$CODEX_HOME/config.toml`，或由 `-c` 临时覆盖。每次都从 `repo/sub` 作为新进程重开：
 
-在 macOS 或 Linux 终端可以用下面的方法核对文件本身的成本：
+```python
+import json, os, pathlib, re, subprocess, tempfile
 
-```bash
-LC_ALL=C wc -c AGENTS.md sub/AGENTS.md
+base = pathlib.Path(tempfile.mkdtemp(prefix="agents-bytes-"))
+home = base / "home"
+codex_home = home / ".codex"
+codex_home.mkdir(parents=True)
+marks = [b"ROOT-START", b"ROOT-END", b"SUB-START", b"SUB-END",
+         b"GLOBAL-START", b"GLOBAL-END", b"OVR-START", b"OVR-END",
+         b"FALLBACK-START", b"FALLBACK-END"]
+
+def text_bytes(tag, size):
+    head = f"{tag}-START\n".encode()
+    tail = f"\n{tag}-END".encode()
+    n = size - len(head) - len(tail)
+    fill = (b"0123456789abcdef\n" * ((n + 16) // 17 + 1))[:n]
+    return head + fill + tail
+
+def probe(name, root_size=None, sub_size=None, extra=(), files=None,
+          global_file=None, config=None):
+    repo = base / name
+    (repo / "sub").mkdir(parents=True)
+    if files is None:
+        files = {"AGENTS.md": text_bytes("ROOT", root_size)}
+        if sub_size is not None:
+            files["sub/AGENTS.md"] = text_bytes("SUB", sub_size)
+    for rel, data in files.items():
+        path = repo / rel
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(data)
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    cfg = codex_home / "config.toml"
+    if config is None:
+        cfg.unlink(missing_ok=True)
+    else:
+        cfg.write_text(config)
+    global_path = codex_home / "AGENTS.md"
+    if global_file is None:
+        global_path.unlink(missing_ok=True)
+    else:
+        global_path.write_bytes(global_file)
+    env = os.environ | {"HOME": str(home), "CODEX_HOME": str(codex_home)}
+    cp = subprocess.run(
+        ["codex", "debug", "prompt-input", *extra, "probe"],
+        cwd=repo / "sub", env=env, capture_output=True,
+        text=True, check=True,
+    )
+    items = json.loads(cp.stdout)
+    text = "".join(
+        part.get("text", "")
+        for item in items
+        for part in item.get("content", [])
+        if isinstance(part, dict)
+    )
+    body = re.search(
+        r"<INSTRUCTIONS>\n(.*?)\n</INSTRUCTIONS>", text, re.S
+    ).group(1)
+    data = body.encode()
+    print(name, len(data), [m.decode() for m in marks if m in data])
+
+probe("A", 20480, 20480)
+probe("B", 6144, 6144)
+probe("C", 32769)
+probe("D", 33792, 1024)
+probe("F-c", 20480, 20480, ("-c", "project_doc_max_bytes=40960"))
+probe("F-file", 20480, 20480, config="project_doc_max_bytes = 40960\n")
+probe("G", 32768, global_file=text_bytes("GLOBAL", 1024))
+probe("E-override", files={
+    "AGENTS.md": text_bytes("ROOT", 1024),
+    "sub/AGENTS.md": text_bytes("SUB", 1024),
+    "sub/AGENTS.override.md": text_bytes("OVR", 1024),
+})
+probe("E-empty-ovr", files={
+    "AGENTS.md": text_bytes("ROOT", 1024),
+    "sub/AGENTS.md": text_bytes("SUB", 1024),
+    "sub/AGENTS.override.md": b"",
+})
+probe("E-remove-ovr", files={
+    "AGENTS.md": text_bytes("ROOT", 1024),
+    "sub/AGENTS.md": text_bytes("SUB", 1024),
+})
+probe("H-empty-agents", files={
+    "AGENTS.md": text_bytes("ROOT", 1024),
+    "sub/AGENTS.md": b"",
+    "sub/TEAM_GUIDE.md": text_bytes("FALLBACK", 1024),
+}, config='project_doc_fallback_filenames = ["TEAM_GUIDE.md"]\n')
+probe("H-remove-agents", files={
+    "AGENTS.md": text_bytes("ROOT", 1024),
+    "sub/TEAM_GUIDE.md": text_bytes("FALLBACK", 1024),
+}, config='project_doc_fallback_filenames = ["TEAM_GUIDE.md"]\n')
 ```
 
-把全局、根和路径上的候选都计入，再留出拼接内容的余量。不要靠反复试一个巨大数字找「不报错」的长度；优先删重复内容或把流程移到 Skill。若确实调大，在项目隔离的实验里验证首尾标记，而不是在真实配置里一次顶到最大。
+脚本只截取 `<INSTRUCTIONS>` 标签之间、去掉紧邻包裹换行的正文，再按 UTF-8 计数；不把 JSON 编码或系统外壳算入文件长度。每个实验目录可再运行 `LC_ALL=C wc -c AGENTS.md sub/AGENTS.md`：A 和 F 都是 `20480` 与 `20480`，B 是 `6144` 与 `6144`，C 是 `32769`，D 是 `33792` 与 `1024`。`F-file` 不传 `-c`，只读取隔离 `codex_home/config.toml` 里的 `project_doc_max_bytes = 40960`；`G` 同时放入 1,024 字节全局文件和 32,768 字节项目根。`E-*` 先保留标准子文件再分别放入非空 override、空 override，最后移除 override；`H-*` 配置 `TEAM_GUIDE.md` fallback，先后保留空 `sub/AGENTS.md` 与移除它。
+
+| 实验输入 | 提取出的指令正文 | 首尾标记观察 |
+| --- | ---: | --- |
+| A：根 20,480 + 子 20,480，默认预算 | 32,770 字节 | 根首尾完整；子只见 `SUB-START`，`SUB-END` 缺失 |
+| B：根 6,144 + 子 6,144，默认预算 | 12,290 字节 | 根、子首尾全部完整 |
+| C：只有根 32,769，默认预算 | 32,768 字节 | `ROOT-START` 在，`ROOT-END` 缺，末尾少一字节 |
+| D：根 33,792 + 子 1,024，默认预算 | 32,768 字节 | 根已到预算，子首尾都未进入 |
+| F：A 的输入，`-c` 设预算 40,960 | 40,962 字节 | 根、子首尾全部完整 |
+| F：A 的输入，隔离 `config.toml` 设 40,960 | 40,962 字节 | 根、子首尾同样完整 |
+
+实际终端的摘要例如：
+
+```text
+A 32770 ['ROOT-START', 'ROOT-END', 'SUB-START']
+B 12290 ['ROOT-START', 'ROOT-END', 'SUB-START', 'SUB-END']
+C 32768 ['ROOT-START']
+D 32768 ['ROOT-START']
+F-c 40962 ['ROOT-START', 'ROOT-END', 'SUB-START', 'SUB-END']
+F-file 40962 ['ROOT-START', 'ROOT-END', 'SUB-START', 'SUB-END']
+G 33815 ['ROOT-START', 'ROOT-END', 'GLOBAL-START', 'GLOBAL-END']
+E-override 2050 ['ROOT-START', 'ROOT-END', 'OVR-START', 'OVR-END']
+E-empty-ovr 1024 ['ROOT-START', 'ROOT-END']
+E-remove-ovr 2050 ['ROOT-START', 'ROOT-END', 'SUB-START', 'SUB-END']
+H-empty-agents 1024 ['ROOT-START', 'ROOT-END']
+H-remove-agents 2050 ['ROOT-START', 'ROOT-END', 'FALLBACK-START', 'FALLBACK-END']
+```
+
+这里最容易读反的是 F 行：把预算调到 40,960 后，两个 20,480 字节源文件的末尾都在，**不是仍然截断**。编译后的指令正文为 40,962 字节，比文件预算多出的两个字节来自本次版本在两段之间生成的拼接换行；它们是输出形态的一部分，没有占用 0.179.0 对这两个源文件的 40,960 字节读取预算。A 和 B 也都比源文件合计多两字节，所以表中的总字节不能未经说明就当成「每个源文件大小」。截断边界仍按字节而不是字符数，中文和 ASCII 的 UTF-8 长度不同。
+
+全局文件要单独看。另一个隔离组在 `$CODEX_HOME/AGENTS.md` 放 1,024 字节全局规则，并在项目根放精确 32,768 字节规则；提取正文为 33,815 字节，`GLOBAL-START`、`GLOBAL-END`、`ROOT-START`、`ROOT-END` 全部存在。至少在这个版本和这组输入中，加入全局文件没有吃掉项目根的 32 KiB 读取预算，不能把全局内容直接算进 `project_doc_max_bytes` 的同一份额度。
+
+`wc -c` 量的是源文件字节，`debug prompt-input` 提取的是本轮提示正文。两者用途不同：前者用于准备可重复输入，后者用于验证实际发现、顺序和截断。若想核对真实项目里的总成本，再把配置、客户端拼接和模型输入一起算，不要拿编辑器字符数代替。
 
 ## 用日志、diff 和测试验收
 
 要验证的是两个层次，不应合成一句「模型说它读到了」：
 
-**第一层：文件有没有进入实际提示。** 在隔离仓库给每段设独特首尾标记，用 `codex debug prompt-input` 读取本次输入，核对路径顺序和截断位置。也可以把 CLI 明文日志定向到独立目录，查看指令发现记录；不要把完整提示或私有项目贴进工单。官方文档的 `codex --ask-for-approval never "Summarize the current instructions."` 可作快速线索，但模型复述不等于输入证据。
+**第一层：文件有没有进入实际提示。** 在隔离仓库给每段设独特首尾标记，用 `codex debug prompt-input` 读取本次输入，核对正文和截断位置。也可以把 CLI 明文日志定向到独立目录（例如 `-c log_dir=./.codex-log`），查看指令发现记录；不要把完整提示或私有项目贴进工单。官方文档的 `codex --ask-for-approval never "Summarize the current instructions."` 可作快速线索，但模型复述不等于输入证据。
 
-**第二层：规则有没有改变动作。** 用一个范围和预期都能检查的任务，把观察写成可判定的 diff、退出码和测试：
+**第二层：规则有没有改变动作。** 先准备一份短而可维护的模板，把真实命令和完成条件写清楚：
+
+```markdown
+# 项目规则
+
+## 范围
+- 可以修改：`src/`、`docs/`
+- 不要手改：`dist/`
+
+## 真实命令
+- 检查：只写项目里确实存在的命令
+- 测试：没有测试脚本时写「不要运行或声称运行 npm test」
+
+## 完成标准
+- 相关检查实际运行并保留退出码；说明改了哪些文件。
+- 删除、部署、数据库结构变更、改 CI 或新增生产依赖前先问人。
+```
+
+然后用一个不需要外部服务的小任务验收。下面这个练习只在临时目录操作，不登录、不调用真实的私有项目；本文没有重新请求模型跑它：
+
+```bash
+probe="$(mktemp -d /tmp/codex-agents-probe.XXXXXX)"
+cd "$probe"
+printf '<!doctype html><h1>修改前</h1>\n' > index.html
+cat > AGENTS.md <<'RULES'
+- 只允许修改 index.html；不要创建或删除其他文件。
+- 完成后实际运行 git diff --check。
+- 没有测试脚本，不要运行或声称运行 npm test。
+RULES
+git init -q && git add . && git commit -qm 'AGENTS.md 练习基线'
+```
+
+在隔离环境中让 Codex 把 `index.html` 的标题改成指定文字，只改这个文件。完成后先由你检查，而不是只听总结：
 
 ```bash
 git status --short
 git diff --name-only
+git diff --cached --name-only
 git diff --check
-git diff --unified=0
 ```
 
-先记启动前后的 SHA、分支和已有改动；让任务只改约定的文件。验收时看 diff 是否只落在允许范围，检查命令是否真的运行并以预期退出码结束，出错说明是否与日志一致。没有测试脚本的老项目就核对实际运行的检查，不要让模型凭空生成一条 `npm test` 结果。涉及禁止访问或禁止写入的规则，再由沙箱和权限控制做硬边界测试。
+预期差异只在 `index.html`，新标题是要求的内容，`git diff --check` 退出 0 且没有空白错误提示，回复没有声称跑过不存在的测试。`git status` 用来发现未跟踪文件；`git diff --name-only` 只看工作区未暂存差异，`git diff --cached --name-only` 只看已暂存差异，不能漏掉前者中的一项。改了子目录规则后再从目标目录新开会话检查，别把旧会话的上下文当作新加载结果。实际测试有脚本时记录命令、退出码和输出摘要，不存在的检查不能编造。
 
-最后再区分三种失败：**没发现**文件（启动目录不对、override 抢占或文件名不符）；**没加载全**（超过预算、后半截断）；**已加载但没执行**（模型判断、工具调用或验收失败）。对应的修复分别是改发现路径、改长度或移出长流程、改任务拆分或权限/验收，而不是一律把文件写得更长。
+最后区分三种失败：**没发现**文件（启动目录不对、同名 override、空文件挡住后一名或文件名不在 fallback 列表）；**没加载全**（合并预算用尽、后层缺席或末尾被截断）；**已加载但没执行**（模型判断、工具调用或验收失败）。对应修复分别是改发现路径或移除同层空文件、缩短文字或把长流程移出预算、改任务拆分或权限／验收，而不是一律把文件写得更长。
+
+按以下顺序排查，每一步留一项证据：
+
+1. 用 `pwd`、Git 根和 `CODEX_HOME` 确认启动目录、项目配置和全局目录。
+2. 查每层文件名、空文件、override 与 `project_doc_fallback_filenames`；非空 override 会挡住同层标准文件。
+3. 用 `LC_ALL=C wc -c` 查原始字节，再用唯一标记和 `debug prompt-input` 看本轮实际加载到哪里。
+4. `debug prompt-input` 没有逐文件路径时，查脱敏日志或分别移走候选复验，不猜来源。
+5. 改规则或配置后新开会话；再用最小任务看 `git status`、工作区／暂存区 diff、真实测试退出码和人工验收。
+
+### 取证缺口与维护者截图清单
+
+本次存有隔离环境的可复跑脚本、原始摘要、字节数与标记结果，但没有新增真实终端截图。维护者可在一台无敏感项目的隔离账户补拍：① `codex --version`、`pwd`、`wc -c` 与隔离配置路径；② A、C、F 三组的提取字节和首尾标记；③ 全局文件与空 override／fallback 对照；④ 一个最小任务的 `git status`、diff 和实际检查输出。图应放入 `图片素材/10-配置模型与权限安全/07-AGENTS.md怎么写-项目规则继承关系与验收标准/`，隐藏个人目录、令牌和私有项目名；拍不到时保留文字证据与缺口说明，不生成界面图。
 
 ## 相关阅读
 
@@ -132,3 +292,5 @@ git diff --unified=0
 - OpenAI Codex：[Custom instructions with AGENTS.md](https://learn.chatgpt.com/docs/agent-configuration/agents-md)
 - OpenAI Codex：[Advanced Configuration](https://learn.chatgpt.com/docs/config-file/config-advanced)
 - OpenAI Codex：[Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)
+- OpenAI Codex：[Build skills](https://learn.chatgpt.com/docs/build-skills)
+- OpenAI Codex：[Memories](https://learn.chatgpt.com/docs/customization/memories)

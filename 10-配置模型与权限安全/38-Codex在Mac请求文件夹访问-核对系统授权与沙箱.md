@@ -26,7 +26,7 @@ related: [macos-install-codex-app, codex-sandbox-how-it-works]
 howto: true
 faq:
   - q: "在 Codex 里把权限模式切到 Full access，还会弹 macOS 的文件夹授权吗？"
-    a: "会。Full access 说的是 Codex 自己的沙箱和审批：sandbox_mode = danger-full-access 加 approval_policy = never，它去掉的是 Codex 沙箱对文件系统和网络的限制。Files & Folders、Full Disk Access 是 macOS 的系统隐私授权，由系统设置单独管理，Codex 的开关改不了它们。"
+    a: "仍可能。Full access 说的是 Codex 自己的沙箱和审批：sandbox_mode = danger-full-access 加 approval_policy = never，它去掉的是 Codex 沙箱对文件系统和网络的限制。Files & Folders、Full Disk Access 是 macOS 的系统隐私授权，由系统设置单独管理，Codex 的开关改不了它们。"
   - q: "点完“不允许”，Codex 还能完成任务吗？"
     a: "如果任务本来就不需要那个目录，应该点击不允许，并把任务范围留在当前项目或工作区里。确实需要文件时，把无敏感样例复制到项目目录，或者由你新建一个专用目录再放行，不要为了省事直接打开“完全磁盘访问”。"
   - q: "系统设置里显示的申请者为什么是终端，而不是 Codex？"
@@ -37,11 +37,9 @@ faq:
 
 # Mac 上 Codex 为什么要访问桌面或下载文件夹？核对请求应用、文件夹授权和沙箱，再做只读复测
 
-> 本文在线版：[codexguide.io/guides/codex-macos-folder-access](https://codexguide.io/guides/codex-macos-folder-access)
-
 > 核对依据：2026-12-31 核对 Apple Mac User Guide 的[控制 Mac 上文件和文件夹的访问](https://support.apple.com/guide/mac-help/control-access-to-files-and-folders-on-mac-mchld5a35146/mac)、Apple Platform Security 的[Controlling app access to files in macOS](https://support.apple.com/guide/security/controlling-app-access-to-files-secddd1d86a6/web)、Apple Support 的[If an app asks for Full Disk Access or System & App Protection Override on your Mac](https://support.apple.com/en-us/149699)，以及 OpenAI Codex 的[Sandbox](https://learn.chatgpt.com/docs/sandboxing) 和 [Troubleshooting](https://learn.chatgpt.com/docs/reference/troubleshooting)。Apple 的部分条款从 macOS 27.3 起生效，文内单独标注。
 >
-> 本机环境是 macOS 15.6、codex-cli 0.179.0，没有安装 Codex 桌面端。只做了 `codex sandbox -- /bin/echo hi` 这类不触碰隐私目录的 Seatbelt 冒烟；没有触发文件夹授权弹窗，没有修改系统设置，没有做空白账户复测，也没有新增截图。
+> 本机环境是 macOS 15.6、codex-cli 0.179.0，没有安装 Codex 桌面端。在系统临时目录的无敏感样例上运行 `codex sandbox -- /bin/cat <样例>`，退出码为 0，输出与原文件一致，前后 SHA-256 相同；这只证明该只读命令能通过沙箱读这份普通文件。没有触发文件夹授权弹窗，没有修改系统设置，没有做空白账户复测，也没有新增截图。
 
 ## 先认应用和目标目录
 
@@ -57,14 +55,14 @@ OpenAI 的 Troubleshooting 也给了同样的解释：任务需要浏览文件�
 
 ## 文件与文件夹、媒体、完全磁盘访问与 Codex 模式
 
-系统设置里几个名字很像，管的事情却不同。下面这张表按 Apple 当前的说明整理：
+系统设置里几个名字很像，管的事情却不同。前三项按 Apple 当前的说明整理；最后一项是 Codex 自己的模式，不是系统设置里的授权：
 
-| 项目 | Apple 的说明 | 什么时候该考虑 |
+| 项目 | 依据与说明 | 什么时候该考虑 |
 | --- | --- | --- |
 | **文件与文件夹**（Files & Folders） | 允许应用访问这台 Mac 上不同位置的文件和文件夹；列表里是提出过请求的应用，可以按位置逐个开关 | 任务真的需要桌面、下载、文稿中的某个目录时，只放行那个位置 |
 | **媒体与 Apple Music**（Media & Apple Music） | 允许应用访问 Apple Music、你的音乐和视频活动以及媒体资料库 | 只有任务确实要读取媒体资料库时才考虑；普通改代码任务不需要 |
 | **完全磁盘访问**（Full Disk Access） | 允许应用访问电脑上的所有文件，包括其他应用的数据（如 Mail、Messages、Safari、Home）、Time Machine 备份，以及所有用户的某些管理设置 | 绝大多数写作、改代码任务都不需要。官方也建议优先只给具体的受保护文件夹 |
-| **Full access**（Codex 权限模式） | OpenAI 的定义是 `sandbox_mode = "danger-full-access"` 加 `approval_policy = "never"`，去掉 Codex 沙箱对文件系统和网络的边界 | 这是 Codex 的世界，不是 macOS 的系统授权；它不能替你回答系统弹窗 |
+| **Full access**（Codex 权限模式） | OpenAI 的定义是 `sandbox_mode = "danger-full-access"` 加 `approval_policy = "never"`，去掉 Codex 沙箱对文件系统和网络的边界 | 这是 Codex 的权限模式，不是 macOS 的系统授权；它不能替你回答系统弹窗 |
 
 Apple 在 149699 这篇里把风险说得更直接：拿到「完全磁盘访问」的应用可以绕过系统保护，读取、修改、删除和导出这台 Mac 上的所有文件，包括信息、邮件、照片和视频以及其他用户账户的数据；从 macOS 27.3 起，有些应用在请求完全磁盘访问时会提供「只选特定受保护文件夹」的选项，Apple 仍建议先选具体文件夹。所以「给它完全磁盘访问吧」不是省事的默认答案。
 
@@ -80,44 +78,56 @@ Codex 的沙箱是另外一层。OpenAI 的 Sandbox 文档说明：沙箱限制�
 遇到弹窗时，按下面的顺序决定，默认先拒绝：
 
 1. **看任务是否真的需要**。如果只是让你改当前仓库，或页面里突然弹出了与任务无关的目录请求，直接点「不允许」，不要去系统设置里补开开关。
-2. **让任务留在项目里**。把要处理的文件复制到当前项目或工作区，再在项目目录里启动 Codex。Apple 列出的需要额外同意的位置是桌面、文稿、下载等；在家目录下给这类练习新建一个专用目录（例如 `~/codex-folder-demo/`，不是桌面或下载里的子目录），就不必为一次性任务放开常用文件夹。
+2. **让任务留在项目里**。把要处理的文件复制到当前项目或工作区，再在项目目录里启动 Codex。对一次性练习，可在非受保护的系统临时目录放一个无敏感副本；这证明可以缩小工作范围，不证明已经撤销某个常用目录的授权。
 3. **只放行最小范围**。确实要读桌面或下载里的某个文件夹时，优先在系统设置的列表里只给那个位置开开关，而不是开「完全磁盘访问」。如果你的 macOS 版本在请求完全磁盘访问时提供了具体文件夹的选项，选那个，不要点「绕过系统保护」。
-4. **让沙箱保持项目边界**。官方建议把项目边界当默认，需要多一个目录时用可写根目录（`writable_roots`）而不是整体切成 Full access，并选择能完成任务的最窄审批范围。
+4. **让沙箱保持项目边界**。官方建议把项目边界当默认，并选择能完成任务的最窄审批范围。确有写入需求时再考虑把某个目录加进 `writable_roots`，不要为了只读任务扩大写范围，更不要整体切成 Full access。
 
-下面这些只是建议做法，本文没有在本机执行，也没有在任何真实账户里改动授权：
+### 普通副本：只证明缩小范围
+
+下面的 `mktemp` 位于 `/tmp`，不含个人资料。它用来让练习离开桌面、下载等受保护位置：
 
 ```bash
-# 在家目录下建一个不含敏感文件的练习目录（不要放进桌面或下载）
-mkdir -p ~/codex-folder-demo
-printf '只用于授权复测的一行文字\n' > ~/codex-folder-demo/note.txt
-cd ~/codex-folder-demo
+practice="$(mktemp -d /tmp/codex-folder-demo.XXXXXX)"
+isolated_home="$(mktemp -d /tmp/codex-home.XXXXXX)"
+printf '只用于只读复测的一行文字\n' > "$practice/note.txt"
+mkdir -p "$isolated_home/.codex"
+cd "$practice"
+
+before="$(shasum -a 256 "$practice/note.txt" | awk '{print $1}')"
+out="$(HOME="$isolated_home" CODEX_HOME="$isolated_home/.codex" \
+  codex sandbox -- /bin/cat "$practice/note.txt")"
+status=$?
+after="$(shasum -a 256 "$practice/note.txt" | awk '{print $1}')"
+printf 'exit=%s\nbefore=%s\nafter=%s\noutput=%s\n' \
+  "$status" "$before" "$after" "$out"
 ```
 
-然后在这个目录里启动 Codex。如果此时系统仍然弹出目录授权，说明任务访问的位置确实在系统的保护清单里；先按上面的第一步判断它是否和任务有关。
+在系统临时目录用同一的无敏感文本读前后哈希，可以用来确认命令没有修改文件。本次 2026-12-31 用上述无敏感文本得到：
+
+```text
+codex-cli 0.179.0
+exit=0
+before=0c9e15e29875a8c529de8618cf819f13d10e7b7bd0c77dcd7dd0e4cf598edd87
+after=0c9e15e29875a8c529de8618cf819f13d10e7b7bd0c77dcd7dd0e4cf598edd87
+output=只用于只读复测的一行文字
+```
+
+这个副本不是给「允许／拒绝／撤回系统授权」用的：它本来就不在受保护位置，撤销下载目录权限后仍能读它，不能据此断言撤权失败。
 
 ## 同一文件只读复测和撤回
 
-授权前、授权后、撤回后，都值得用**同一个无敏感文件**做一次只读复测。下面以 `~/codex-folder-demo/note.txt` 为例；如果你放行的是下载目录里的样本，就把路径换成那个样本，但仍然只用不含隐私的内容。
+只有比较**同一申请应用、同一受保护位置、同一原样本**，拒绝、允许和撤回才有可比性。本文没有空白 macOS 账户，也没有碰真实桌面或下载目录，所以没有完成这部分对照；下面的步骤要求维护者在空白系统账户和只有无敏感样例的受保护目录里操作，不能拿个人文件夹试。
 
-第一步，记下文件原来的样子：
+1. **由可信的一侧备样**。在受保护位置放一个含随机文本的新文件，避免任何与真实桌面文件同名的副本。用不经过被授权应用的可信终端或另一账户记录完整路径、大小、SHA-256 和独特标记；先完成这一步，再让目标 Codex 会话启动。
+2. **分别记下拒绝／允许产物**。核对弹窗写的申请应用和系统设置里对应开关，不把 Codex 这个聊天名称当申请者。发出一次只读取该文件的请求；记录实际读取命令或工具调用、退出码和原始输出，不要靠模型说「我已读到」。若请求夹带其他目录、系统没弹窗或读完才触发授权，结果无法归因，标未定并另开干净会话。
+3. **允许时也保留同一校验**。只在空白账户给目标应用最小位置授权，再开新会话读取。可信侧重新算哈希和大小，确认文件没被改。若必须重启应用才能看到开关变化，先记下；不能假定授权热更新到已打开会话。
+4. **撤回后换新会话再测**。关掉同一个开关或移除条目，确认申请应用和位置没有指错，再开新会话对同一路径发出同一只读调用。仍能读时先查是否命中了 Chat 上下文、另一个副本、另一个终端条目或别的授权；这些都不能算 TCC 撤回失败。
 
-```bash
-ls -l ~/codex-folder-demo/note.txt
-shasum -a 256 ~/codex-folder-demo/note.txt
-```
+这个过程只比读权限；不要为了测试增加 `writable_roots`、开启 Full access、写真实文件，也不要让哈希命令本身先去触发目标应用的授权。被拒绝后若客户端仍输出旧内容，清空会话上下文并让它执行新的读取命令再判断。
 
-第二步，给 Codex 一个只读且范围很小的请求，例如：
+### 取证缺口与维护者截图清单
 
-> 只读取 `/Users/<你的用户名>/codex-folder-demo/note.txt` 的第一行并原样输出。不要修改、创建或删除任何文件，也不要列出这个目录里的其他文件。
-
-第三步，核对两件事，而不是只看 Codex 的说法：
-
-- 回复里的第一行和文件内容一致；
-- 再跑一次 `shasum -a 256` 和 `ls -l`，哈希、大小、修改时间都没有变。
-
-被拒绝时的结果也要记录。若你点了「不允许」，理想结果是读取失败或被系统拦下；如果 Codex 仍然说读到了，要求它给出实际的读取输出，再回看是否其实是别的地方有同名副本。
-
-撤销授权：打开 **系统设置 → 隐私与安全性 → 文件与文件夹**，找到弹窗里那个应用，把它刚才得到的开关关掉；如果之前给的是「完全磁盘访问」，到对应的 **完全磁盘访问** 面板选中那个应用，点减号移除。然后回到同一个文件，再做一次只读复测，确认访问已经不可用。
+目前只有上面的临时目录只读输出，没有系统授权 UI 的真图。维护者可在隔离账户补拍：① 弹窗中的申请应用和目标位置；② 对应系统设置开关；③ 拒绝、允许、撤回后同一路径的读取输出及退出码。图片应放进 `图片素材/10-配置模型与权限安全/38-Codex在Mac请求文件夹访问-核对系统授权与沙箱/`，隐藏账户名、个人目录和其他文件；拍不到或无法安全隔离就保持文字缺口说明，不用生成图替代。
 
 ## 常见误区
 
