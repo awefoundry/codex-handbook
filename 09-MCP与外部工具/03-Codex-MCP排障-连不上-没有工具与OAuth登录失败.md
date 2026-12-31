@@ -25,7 +25,7 @@ keywords: [Codex MCP 排障, startup_readiness, catalog, http_headers_helper, in
 related: [mcp-getting-started, codex-app-server-mcp-status-connection-reuse]
 faq:
   - q: "Codex 能看到 MCP 工具，调用却说连接失败，是目录坏了吗？"
-    a: "不一定。缓存目录和活连接是两件事。startup_readiness = \"catalog\" 允许有效缓存满足启动就绪条件，但调用工具仍必须有活连接。日常排查先看当前服务器和连接状态，再做一次无副作用的只读调用；但如果要取证冷启动，查询状态本身也可能影响计数：本次 codex-cli 0.179.0 的另组观察里，暖连接线程上先查一次具名 mcpServerStatus/list 后，启动日志多了 1 行。App Server 文档只明确具名发现与连接复用，不把固定启动次数写成协议承诺，所以状态查询应另起一组记录。"
+    a: "不一定。缓存目录和活连接是两件事。startup_readiness = \"catalog\" 允许有效缓存满足启动就绪条件，但调用工具仍必须有活连接。日常排查先看当前服务器和连接状态，再做一次无副作用的只读调用；但如果要取证冷启动，查询状态本身也可能影响计数：本次 codex-cli 0.179.0 的另组观察在同一 app-server 进程、服务在线、catalog、required=true 条件下区分线程：线程 A 已在线预热并有连接，指定 A 的 threadId 与 serverName=sample 调用 mcpServerStatus/list，在首次只读调用前后均未见新增启动（+0）；同一进程再开只命中暖目录、尚无连接的 B，建线程 +0，第一次指定 B 的 threadId 与 serverName=sample 调用 mcpServerStatus/list 才 +1，随后只读调用和再查均 +0（版本观察，不是协议保证）。App Server 文档只明确具名发现与连接复用，不把固定启动次数写成协议承诺，所以状态查询应另起一组记录，别把本次 +1 套到已有连接或其他版本。"
   - q: "服务器返回 401 或 403，Codex 会反复提交同一个请求吗？"
     a: "本地 HTTP MCP 使用 http_headers_helper 时，同源 POST 得到 401 或 403 会运行 helper 一次来刷新；只有请求头值发生变化才重试原请求，值不变就停止。OAuth 报告 insufficient_scope 的 403 不触发这条 helper 刷新，应在合法授权流程里补齐所需的最小 scope。"
   - q: "OAuth 登录成功了，当前会话还报 invalid_grant，怎么办？"
@@ -91,7 +91,7 @@ codex mcp get playwright
 
 求助前清理日志里的 token、Authorization、Cookie、个人路径、内部 URL 和业务数据，只留最小时间窗。
 
-`codex mcp get` 和 `/mcp` 能证明配置与当前目录，但「现在能不能调」仍要一次活连接证据。`required = true` 只决定启动失败是否拖累线程或会话；它不是工具授权，也不能让断开的连接凭空可用。查状态本身也可能影响结果：App Server 文档说明了具名发现与连接复用，但没有承诺固定的启动次数；本次 0.179.0 的另组本地观察中，在已经预热的线程上先发一次具名 `mcpServerStatus/list`，启动日志新增 1 行，随后同一线程的只读调用没有新增启动。这说明「没有可用目录」与「有目录但尚未连上」要分开，也说明做冷离线或「首次调用才启动」的计数时，不要在调用前先查具名状态，应把状态查询另起一组单独记录；别把本次 +1 的影响外推到其他版本。
+`codex mcp get` 和 `/mcp` 能证明配置与当前目录，但「现在能不能调」仍要一次活连接证据。`required = true` 只决定启动失败是否拖累线程或会话；它不是工具授权，也不能让断开的连接凭空可用。查状态本身也可能影响结果：App Server 文档说明了具名发现与连接复用，但没有承诺固定的启动次数；本次 0.179.0 的另组本地观察在同一 app-server 进程中使用在线服务、`catalog` 与 `required = true`：线程 A 在线预热并已有连接，指定 A 的 `threadId` 和 `serverName=sample` 调用 `mcpServerStatus/list`，在首次只读调用前后均为 +0；同一进程再开 B 时只命中暖目录、B 尚无连接，建线程为 +0，第一次指定 B 的 `threadId` 和 `serverName=sample` 调用 `mcpServerStatus/list` 才为 +1，随后只读调用与再查均为 +0。这说明「没有可用目录」与「有目录但尚未连上」要分开，也说明做冷离线或「首次调用才启动」的计数时，不要在调用前先查具名状态，应把状态查询另起一组单独记录；别把本次 +1 套到已有连接，也别外推到其他版本或当成协议保证。
 
 ## 缓存命中和符合条件的 stdio 首次启动
 
