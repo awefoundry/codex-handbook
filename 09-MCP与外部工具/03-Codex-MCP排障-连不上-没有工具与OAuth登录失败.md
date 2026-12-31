@@ -1,9 +1,9 @@
 ---
 id: mcp-troubleshooting
-title: Codex MCP 排障：临时 HTTP 启动失败后，0.179 会在后续轮次重试并恢复工具
+title: "Codex MCP 看得到工具却调用失败：先验活连接，再分清启动超时、401 和 403"
 seo_title: Codex MCP 排障：连不上、没有工具、OAuth 失败排查顺序
-description: Codex MCP 接上却用不起来时，先区分配置、启动、工具目录、认证和调用层。0.179.0 对部分临时 HTTP 启动失败会在后续普通轮次重试并恢复工具，但认证错误、STDIO 启动失败和永久错误仍要按原流程排查。
-lede: MCP 坏了先分层。0.179.0 会自动恢复一部分临时 HTTP 启动失败，但它不是“所有 MCP 故障自动修复”，认证、配置和永久错误仍要人工定位。
+description: "MCP 工具出现在目录里，不代表连接仍活着。本文按 Codex 的 MCP 状态、目录、启动与调用超时分层核对，并区分本地 HTTP helper 遇到 401/403 后的一次刷新、OAuth 的 insufficient_scope 和临时启动失败重试。"
+lede: "先确认服务器登记了、工具目录里有它、当前连接还能调用它。缓存可以解释工具为何还在，连接状态和一次无副作用的只读调用才能解释现在能不能用。"
 url: /guides/codex-mcp-troubleshooting
 status: published
 section: guides
@@ -17,345 +17,128 @@ order: 3
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-10-22
-date_modified: 2026-12-18
-models: [gpt-6.1-sol, gpt-6-luna, gpt-6-astra]
-official_ref: https://github.com/openai/codex/releases/tag/rust-v0.179.0
-keywords: [Codex MCP 排障, MCP HTTP 重试, Codex 0.179, startup timeout, mcp login, enabled_tools, tool_timeout]
-related: [mcp-getting-started, mcp-servers-recommended]
+date_modified: 2026-12-31
+verified_on: 2026-12-31
+tested_cli_version: 0.179.0
+official_ref: https://learn.chatgpt.com/docs/extend/mcp?surface=cli
+keywords: [Codex MCP 排障, startup_readiness, catalog, http_headers_helper, insufficient_scope, startup_timeout_sec]
+related: [mcp-getting-started, codex-app-server-mcp-status-connection-reuse]
 faq:
-  - q: codex mcp list 能看见服务器，对话里却没有工具，先查什么？
-    a: 先看 enabled 是否为 false、enabled_tools／disabled_tools 是否把工具滤空、审批是否一直在等你点同意，以及是否改完配置却没 Restart／新开会话。插件自带的 MCP 要在 plugins.*.mcp_servers.* 下查，而不是只看顶层 mcp_servers。
-  - q: OAuth 登录成功了，当前会话还报 invalid_grant，怎么办？
-    a: 社区里有报告（openai/codex #14144）：重新登录成功后，正在跑的会话仍可能用旧的 refresh token。官方文档要求改完配置后 Restart／新开会话；遇到这类症状，优先新开会话或重启客户端，不要把 client_secret 贴进聊天。
-  - q: 还能用 codex mcp-server 把 Codex 自己挂成 MCP 吗？
-    a: 不能。官方已移除 codex mcp-server 与独立的 codex-mcp-server 二进制。要把外部工具接进 Codex，用 codex mcp；深度集成请看 Codex app server（另一套协议，不是 MCP）。
+  - q: "Codex 能看到 MCP 工具，调用却说连接失败，是目录坏了吗？"
+    a: "不一定。缓存目录和活连接是两件事。startup_readiness = \"catalog\" 允许有效缓存满足启动就绪条件，但调用工具仍必须有活连接。应先看当前服务器和连接状态，再做一次无副作用的只读调用。"
+  - q: "服务器返回 401 或 403，Codex 会不断重试吗？"
+    a: "本地 HTTP MCP 使用 http_headers_helper 时，同源 POST 得到 401 或 403 会刷新一次；只有 helper 返回了不同的头值才重试。值没变就停止。OAuth 报告 insufficient scope 的 403 不触发 helper 刷新，应补齐范围或改为合法的最小权限。"
+  - q: "启动超时和工具超时是不是同一个设置？"
+    a: "不是。startup_timeout_sec 默认 10 秒，管启动或初始化；tool_timeout_sec 默认 60 秒，管单次工具调用。工具已经出现在目录里后卡住，优先看后者和连接状态，不要只加启动时间。"
 ---
 
-# Codex MCP 排障：临时 HTTP 启动失败后，0.179 会在后续轮次重试并恢复工具
+# Codex MCP 看得到工具却调用失败：先验活连接，再分清启动超时、401 和 403
 
 > 本文在线版：[codexguide.io/guides/codex-mcp-troubleshooting](https://codexguide.io/guides/codex-mcp-troubleshooting)
+>
+> 核对依据：OpenAI Codex 的 [Extend Codex with MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)、[Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference) 与 [Changelog](https://learn.chatgpt.com/docs/changelog)。2026-12-31 的本地实验使用 codex-cli 0.179.0、隔离的 `CODEX_HOME`、本机无凭据假 HTTP 服务和只读工具。验证了在线连接、401/403 后头值变化的刷新，以及头值不变时停止；没有复现出正向的离线缓存命中，也没有对真实 OAuth 服务制造 `insufficient_scope`。日志只保留工具名、状态码和次数，没有展示头值，没有重放写操作，没有新增截图。
 
-> 核对依据：OpenAI Codex [0.179.0 Release](https://github.com/openai/codex/releases/tag/rust-v0.179.0)、[#67948](https://github.com/openai/codex/pull/67948)，以及 MCP 扩展文档与 Configuration Reference。2026-12-18 未在本地搭建 503→恢复 fixture；重试条件和恢复行为按上游集成测试说明，本文不把它写成本地复现。社区 issue 仍只作症状对照。
+“工具列表里有它”是最容易被误当成成功的证据。工具可能来自早先会话的目录缓存；模型知道有这个能力，并不说明创建本次请求时连接已经准备好。先收集登记、当前目录、连接状态和最小调用四种证据，碰到 401 与 403 再沿不同分支处理。
 
-这篇接在《Codex MCP 入门》之后：入门讲怎么接，这篇讲**接上却坏了怎么按层查**。推荐装哪些服务器，见姊妹篇《Codex 常用 MCP 服务器推荐》。
+## 登记、目录与调用证据
 
-## 先分清是哪一层坏了
+先分别回答四个问题：
 
-多数「MCP 用不了」其实是不同层的问题，混在一起改配置只会越改越乱。按这个顺序想：
+| 要确认的事 | 最小证据 | 不能替代它的事情 |
+| --- | --- | --- |
+| 服务器登记了 | `codex mcp get <name>` 能显示这一项且启用 | 只见过配置文件或记住上次能连 |
+| 当前会话有工具 | 本次会话的 MCP 状态／工具目录含目标工具名 | `codex mcp list` 只证明登记层 |
+| 连接仍可调用 | 状态显示已连接，且完成一次只读调用 | 目录里有名字不代表这次调用成功 |
+| 错误发生在哪层 | 失败的 RPC 阶段、状态码、耗时和停止点 | 一条被截断的“MCP failed”摘要 |
 
-| 层 | 你感觉到的症状 | 先看什么 |
-|---|---|---|
-| 1. 配置／状态 | `list` 里没有、名字对不上、`enabled = false` | `codex mcp list`、`config.toml`、项目是否信任 |
-| 2. 启动 | 会话起不来、报 startup／初始化失败、可选服务器一直不进目录 | `command`／`url`、`env_vars`、`startup_timeout_sec`、`required` |
-| 3. 工具列表 | 服务器在，但对话里看不到／调不到工具 | `enabled_tools`／`disabled_tools`、审批、插件 MCP 路径、是否 Restart |
-| 4. 认证 | Authenticate／`mcp login` 失败，或工具一调就 401／invalid_grant | HTTP vs STDIO、OAuth 注册方式、回调、`bearer_token_env_var` |
-| 5. 调用 | 工具能看见，但卡住、超时、内存／进程暴涨 | `tool_timeout_sec`、配置是否生效、进程占用 |
-
-每次只调整一层。先确认配置，再看当前会话提供了哪些工具，最后用一次小范围调用定位失败点。
-
-## 0.179.0：临时 HTTP 启动失败会在后续轮次重试
-
-0.179.0 的 Release 新增一条 MCP 修复：HTTP MCP 在启动阶段遇到临时失败后，后续轮次可以重新尝试并恢复工具。对应的 [#67948](https://github.com/openai/codex/pull/67948) 把范围限定得很清楚。
-
-可以自动进入后续轮次重试的 HTTP 状态码是：`408`、`429`、`500`、`502`、`503`、`504`。它处理的是启动、初始化或 discovery 阶段的临时 HTTP 失败，不是任意工具调用错误。
-
-恢复逻辑还有几个边界：
-
-- 只在后续普通轮次首次重新绑定该 MCP 时尝试；
-- 第一次重试失败后会进入退避，而不是每次事件都立即狂刷请求；
-- 已经是 ready 或 pending 的连接不被这条逻辑重启；
-- 恢复后的工具目录不会直接写入共享缓存，因为重试可能使用不同的凭据，恢复后的目录不应跨会话复用。
-
-上游集成测试覆盖了 `503` 启动失败，再在下一轮恢复工具的场景。本文没有本地复现这个 fixture，因此只能确认官方实现与测试，不宣称在本站环境里实际制造过 503。
-
-### 什么情况下不要等自动恢复
-
-下列问题不在这条修复的承诺范围内：
-
-- STDIO 命令不存在、PATH 错、进程直接退出；
-- OAuth、Bearer token 或权限错误；
-- `enabled_tools` 把工具全部过滤掉；
-- HTTP 返回明显的永久错误，例如错误 URL 导致的 404；
-- 工具已经加载，只是某一次调用失败或超时。
-
-这些仍按本文下面的分层流程排查。
-
-## 看状态：`codex mcp list`、`/mcp`、日志在哪
-
-### CLI
-
-先运行 `codex mcp list`，再把示例里的 `playwright` 换成列表中要排查的服务器名。
+CLI 先查登记，不输出含私有 URL、路径或请求头的整段配置：
 
 ```bash
 codex mcp list
-codex mcp get playwright
+codex mcp get <server-name>
 ```
 
-`list` 查看登记的服务器及启用状态。`get` 查看这一项的具体配置，例如 STDIO 命令和参数，或 Streamable HTTP 的 URL。Codex CLI 0.177.4 中两条命令都支持 `--json`。本文用独立配置核对命令行为，分享输出前请清理可能包含内部信息的 URL、参数和请求头。
+然后打开目标项目的新会话查看 MCP 状态，确认实际服务器名、是否启用、连接状态和加载到的工具。Codex 桌面端对应 MCP settings，CLI 的当前状态入口随版本变化；本文只记录 0.179.0 的本地假服务现象，不把所有客户端按钮写成同一版界面。
 
-如果 `get` 显示条目启用，打开出问题的项目和会话，用 `/mcp` 核对当前的服务器及工具。若在命令行看到了条目，当前会话里却没有服务器，先检查执行环境、配置目录与项目是否信任，再查启动日志。
+工具仍在目录里、调用却失败时，先把它当作“有目录、缺活连接”的分支：用当前状态确认连接，再试一个无副作用读操作。`required = true` 决定启动要求是否令会话失败；它不是调用权限，也不能让断开的连接凭空可用。
 
-如果 **Streamable HTTP** 服务器需要 OAuth，请将 `my_server` 换成它的实际名称再登录。
+## 缓存命中和符合条件的 stdio 首次启动
 
-```bash
-codex mcp login my_server
-```
+Configuration Reference 对启动就绪给了两个值：
 
-官方写明：`codex mcp login` **只适用于 Streamable HTTP**。STDIO 服务器不要走这条路，改用 `env`／`env_vars` 或服务器自己的本地登录。
-
-### TUI 与桌面／IDE
-
-- TUI：`/mcp` 查看当前会话里活跃的 MCP 服务器；CLI **0.161.0** 起可用 `/mcp login <server>`。
-- 桌面：Settings → MCP servers；列表会标启用与是否需要 OAuth；需要时点 **Authenticate**；作曲区也可输入 `/mcp`。
-- IDE：齿轮 → MCP servers；改完后 **Restart extension**。
-
-改完 `config.toml` 或界面配置后，通常要 **Restart** 桌面端／扩展，或**新开** CLI 会话，工具目录才会刷新。
-
-### 日志与会话（求助时用）
-
-官方 Troubleshooting 给出的位置（macOS 桌面端）：
-
-- 应用日志：`~/Library/Logs/com.openai.codex/YYYY/MM/DD`
-- 会话：`$CODEX_HOME/sessions`（默认 `~/.codex/sessions`）
-- 归档会话：`$CODEX_HOME/archived_sessions`
-
-分享前先脱敏。CLI 侧还可把 `log_dir` 指到自定义目录（见 Configuration Reference）；明文 TUI 日志需显式打开相关选项，不要默认假设一定有。
-
-## 启动失败：命令、PATH、`env_vars`、启动超时
-
-### STDIO：命令根本起不来
-
-典型配置：
+- `startup_readiness = "connection"` 是默认值：启动就绪要求有活连接。
+- `startup_readiness = "catalog"`：有效缓存工具目录也能满足启动就绪。**工具调用仍需要活连接。**
 
 ```toml
-[mcp_servers.context7]
+[mcp_servers.docs]
+url = "https://example.invalid/mcp"
+required = true
+startup_readiness = "catalog"
+```
+
+这是机制示意，不是可连接的真实地址。若没有有效缓存，`catalog` 也不能从空白状态制造目录；若缓存过期、服务器定义变了或目录无法对应，仍应回退到当前连接和失败日志。Changelog 中 0.158.0 的 #47935 引入缓存目录满足就绪检查，0.179.0 的 #68098 又涉及复用缓存目录但不保留活绑定，正说明目录生命周期与连接生命周期不能混着判断。
+
+stdio 的首次启动还看服务器是否必需和有没有可用目录。官方文档给出的条件是：默认情况下，**可选** stdio 服务器若已有可用工具列表，可以等第一次工具调用再启动；**必需** stdio 服务器设置 `startup_readiness = "catalog"` 后也有这条延迟条件；没有缓存目录时，服务器在线程启动时就启动。`features.mcp_lazy_stdio_startup = false` 可让符合条件的服务器随线程启动，便于希望提前拿到真实连接状态的场景。
+
+这次只用假 HTTP 服务核对了在线时从启动到连接、目录出现和只读调用的路径。离线缓存命中没有正向复现：后续隔离尝试没有建立可信的命中证据，不能据此说功能不支持，也不能把“看见工具”写成缓存已经命中的证明。要验收这一点，至少保留生成目录的在线会话、服务端稳定身份、再次启动时的缓存读取记录和连接状态，并证明只读调用何时真正启动服务器。
+
+## 区分启动与调用超时
+
+两个计时器属于不同阶段：
+
+| 设置 | 默认 | 管什么 | 出现超时后先查 |
+| --- | --- | --- | --- |
+| `startup_timeout_sec` | 10 秒 | 进程启动、HTTP 初始化或工具发现尚未完成 | 命令／URL、网络、认证握手、首次下载和初始化日志 |
+| `tool_timeout_sec` | 60 秒 | 已命名的工具调用运行多久 | 该工具自身、输入规模、下游服务和是否已有副作用 |
+| `mcp_optional_startup_grace_ms` | 1000 毫秒 | 初始建目录时额外等待可选服务器多久 | 可选服务器未就绪是否只是共享等待窗口短 |
+
+```toml
+[mcp_servers.slow_docs]
 command = "npx"
-args = ["-y", "@upstash/context7-mcp"]
-```
-
-先在**同一用户、同一 PATH** 的终端里手动跑一遍命令／`npx`。GUI 启动的桌面端 PATH 往往比交互式 shell 短：`node`／`npx` 在终端里有、在 Codex 里没有，是常见坑。
-
-相关字段：
-
-- `command`／`args`／`cwd`：命令、参数、工作目录
-- `env`：直接写入的环境变量
-- `env_vars`：从 Codex 环境**转发**的变量名（字符串默认 `source = "local"`；`source = "remote"` 仅配合远程 executor 的 STDIO）
-
-```toml
-env_vars = ["LOCAL_TOKEN", { name = "REMOTE_TOKEN", source = "remote" }]
-```
-
-**我的用法：** 密钥用 `env`／`env_vars`／`bearer_token_env_var` 注入，不要写进对话，也不要提交含 `oauth.client_secret` 的 `config.toml`。
-
-### HTTP：URL 与鉴权头
-
-```toml
-[mcp_servers.figma]
-url = "https://mcp.figma.com/mcp"
-bearer_token_env_var = "FIGMA_OAUTH_TOKEN"
-```
-
-- `url` 必填
-- `bearer_token_env_var`：从环境变量读 Bearer，放进 `Authorization`
-- `http_headers`／`env_http_headers`：静态头或从环境变量取头
-- `http_headers_helper`：本地命令打印 JSON 头（仅本地 HTTP；stdio／远程执行路径不支持）
-- `auth`：在 bearer／头之后的回退；`oauth`（默认）用已存 OAuth；`chatgpt` 用于受信第一方 ChatGPT 源，再回退 OAuth
-
-没有解析到任何凭证时，Codex **仍可能**无认证连接；需要 OAuth 时再单独 `codex mcp login`。
-
-### 启动超时与「可选服务器」
-
-| 设置 | 默认 | 作用 |
-|---|---|---|
-| `startup_timeout_sec` | **10** | 单个服务器启动／初始化超时（另有毫秒别名 `startup_timeout_ms`） |
-| `mcp_optional_startup_grace_ms` | **1000** | 建初始工具目录时，对**可选**服务器额外等多久；`0` 则改等各自的 `startup_timeout_sec` |
-| `required = true` | 关 | 该启用服务器初始化失败则启动／恢复失败；仍走自己的启动超时 |
-
-第一次跑 `npx -y …` 要下包装，10 秒经常不够。官方示例里会把 `startup_timeout_sec` 调到 20 一类数值：
-
-```toml
-[mcp_servers.chrome_devtools]
-url = "http://localhost:3000/mcp"
+args = ["-y", "<文档中核验过的包和版本>"]
 startup_timeout_sec = 20
 tool_timeout_sec = 45
 ```
 
-**我的用法：** 慢启动先加大 `startup_timeout_sec`，不要一上来把所有服务器都设 `required = true`——一个挂掉会拖垮整次启动／恢复。
+例子只展示字段。启动卡在 `initialize` 或 `tools/list`，不要先加 `tool_timeout_sec`；工具调用已经发出后超时，也不该靠更长的启动等待解决。若工具可能有写副作用，超时只说明客户端没等到响应，不说明服务器没执行，不能直接重放。
 
-### 别踩：`codex mcp-server` 已移除
+0.179.0 还有一条单独机制：后续普通轮次会重试部分临时 HTTP **启动**失败，状态码为 408、429、500、502、503、504，相关变更见 [#67948](https://github.com/openai/codex/pull/67948)。这不覆盖任意调用超时，也不是对 401、403、404 的无限重试。启动身份未就绪与临时网络失败要分开记录。
 
-`codex mcp-server` 与独立的 `codex-mcp-server` 二进制**已删除**。旧教程若教你「把 Codex 自己挂成 MCP」，升级后会直接失败。正确方向：用 `codex mcp` 接**外部** MCP；需要认证、历史、审批与流式事件的深度集成，看 **Codex app server**（自有 JSON-RPC，**不是** MCP，也不是生产替代品）。
+## 401、403、scope 与停止条件
 
-## 有服务器但没有工具：白名单顺序、审批、插件 MCP
+先看谁在提供认证。`http_headers_helper` 是本机 HTTP MCP 的辅助命令，打印一个 JSON 请求头对象；它不适用于 stdio 或远程执行环境里的连接。显式 bearer token 和 OAuth 凭据优先于 helper 提供的 `Authorization`。若 OAuth 或 bearer 已经生效，只改 helper 不会越过它。
 
-服务器「在列表里」≠「模型能看见工具」。
+官方文档与本地假服务共同支持这条有限重试规则：
 
-### `enabled_tools`／`disabled_tools` 的顺序
+1. Codex 为连接缓存 helper 输出的头。
+2. 同源 POST 返回 401 或 403 后，最多重新运行 helper 一次。
+3. 只有返回的请求头值发生变化，才重试原来的请求。
+4. 值没变就停止，不要循环调用 helper。
 
-官方写明：`disabled_tools` 在 `enabled_tools` **之后**生效。
+本地测试的第一组服务先返回 401，helper 从一轮值换到下一种测试值，随后重试收到 200，连接状态变为 connected 并出现只读工具。第二组换成先返回 403，同样只有在头值变化时恢复，证明这条刷新路径不只针对 401。第三组返回两次 401、helper 每次都给出相同值：请求只发生到规定的一次刷新为止，启动失败并报告需要认证，没有无限循环。测试日志只记录轮数、状态码和是否变化，不展示头的值。
 
-```toml
-[mcp_servers.chrome_devtools]
-enabled_tools = ["open", "screenshot"]
-disabled_tools = ["screenshot"]  # 最终只剩 open
-```
+OAuth 有一个不能交给 helper 补救的分支：官方写明，OAuth 的 403 若表示 `insufficient_scope`，不会触发 helper 刷新。这通常意味着现有凭据能确认身份，却没有工具要求的授权范围；反复刷新同一凭据不等于用户同意更多权限。应检查服务为该工具声明的最小 scope，在合法授权流程里只申请需要的那一项，再开新会话复测。不要粘贴 token，不要把 `insufficient_scope` 改成请求所有权限，也不要绕过服务端授权。本次没有真实 OAuth 端点，因此这条结论来自官方规则，不冒充本地 403 实验。
 
-若白名单写错名字，或黑名单把白名单清空，表现就是「连上了但没有可用工具」。
+## 最小只读复测
 
-### 整机关闭与审批
+按下面的顺序留证据，能避免把自动重试误当成成功，也能防止为了排障扩大权限：
 
-- `enabled = false`：配置保留，服务器不启用
-- `default_tools_approval_mode`／`tools.<name>.approval_mode`：`auto`｜`prompt`｜`writes`｜`approve`  
-  `writes`：对**未**标成只读的工具会提示审批
-- 会话里一直停在审批／你关了审批弹层，也会像「工具没反应」
+1. 用隔离配置和本机假服务，或者组织批准的测试服务器；只暴露名称明确的只读工具，准备不含敏感内容的固定输入。
+2. 先记录版本与服务器身份，清点登记和当前工具目录；不打印带凭据的 URL、头或完整配置。
+3. 先验连接状态，再调用一次只读工具，记录时间、工具名、结果或 RPC 错误。认证第一次失败时，核对是否只有一次刷新和一次条件重试。
+4. 401/403 后若仍失败，停止自动重试，按 bearer／OAuth／helper 的优先级查来源与 scope；不要增加启动超时来掩盖鉴权问题。
+5. 换个全新会话再测，确认结果不是上一会话残留的目录或连接状态；最后撤销临时登记，保留脱敏记录即可。
 
-### 插件自带的 MCP
+交付结果时分开写“官方文档说明什么”“本机测到了什么”“还没测什么”。本文测到了在线只读连接和有限头刷新，未证实离线缓存正命中及真实 OAuth scope 流程；这些空白比一句「MCP 可用」更值得写进结论。
 
-插件清单里的 MCP **不由**用户 `config.toml` 写 `command`／`url` 启动。开关与工具策略写在：
+## 相关阅读
 
-```toml
-[plugins."sample@test".mcp_servers.sample]
-enabled = true
-enabled_tools = ["read", "search"]
-default_tools_approval_mode = "prompt"
-```
-
-只翻顶层 `[mcp_servers.*]` 会漏掉这类服务器。
-
-### 项目级配置没加载
-
-项目级 `.codex/config.toml` **仅信任项目**才会加载。未信任项目会跳过项目级 `.codex/`（含本地 config）。同事 clone 了仓库 ≠ 本机已信任。
-
-**我的用法：** 先在无白名单的干净配置下确认工具能列出，再逐步加 `enabled_tools`；改完必 Restart／新会话。
-
-## OAuth 登录失败：注册方式、回调、旧 token
-
-前提再次强调：`codex mcp login` **只对 Streamable HTTP**。报错里若出现 Dynamic registration／callback／`invalid_grant`，先确认你配的是 `url = "..."`，不是 STDIO。
-
-### 客户端注册：CIMD／DCR／预注册
-
-Codex 支持 **CIMD**（Client ID Metadata Documents）与 **DCR**（Dynamic Client Registration）。默认 `auto`：授权服务器广告满足条件时走 CIMD，否则在可用时走 DCR。配置了 `oauth.client_id` 会**跳过**动态注册。
-
-单次登录可强制：
-
-```bash
-codex mcp login <server-name> --oauth-client-registration cimd
-codex mcp login <server-name> --oauth-client-registration dcr
-```
-
-该选择**只作用于本次登录**，不会写入 `config.toml`。
-
-社区症状对照（open issue，非官方修复说明）：
-
-- **#13200**：对 Slack 官方远程 MCP（`https://mcp.slack.com/mcp`）执行 `codex mcp login` 时报 `Dynamic client registration not supported`。  
-  **官方可用方向：** 需要预注册 client 时，用 `codex mcp add … --oauth-client-id`（机密客户端再加 `--oauth-client-secret`），或按提供商要求改用支持的注册方式／`--oauth-client-registration`。不要发明「改 hosts／关 HTTPS」一类非官方步骤。
-
-### 回调 URL 与端口
-
-添加预注册客户端时，Codex 会打印完整回调，例如：
-
-```text
-OAuth callback URL: http://127.0.0.1/callback
-```
-
-全局覆盖（远程 Devbox／固定入口常用）：
-
-```toml
-mcp_oauth_callback_port = 5555
-mcp_oauth_callback_url = "https://devbox.example.internal/callback"
-```
-
-单服务器：`[mcp_servers.<name>.oauth]` 下的 `client_id`、`client_secret`、`callback_url`、`callback_port`。
-
-要点（摘自官方）：
-
-- **务必**把提供商后台登记的回调，与 `codex mcp add`／登录时显示的完整回调写成一致。
-- 回调 URL 里的端口**不会**自动变成监听端口；固定监听用 `mcp_oauth_callback_port` 或 `oauth.callback_port`。
-- 对 `http://127.0.0.1` 且未写端口的回调，Codex 在展示／存储时可省略监听端口，授权时再插入实际端口（RFC 8252 loopback）；`localhost`、IPv6、HTTPS、已带端口的 URL 不适用这套替换。
-- 授权响应里的 `iss` 校验失败会硬失败，不会换回调重试。
-
-### 登录成功但会话仍用旧 token
-
-社区 **#14144**：OAuth 重新登录显示成功，**当前仍在跑的会话**却继续用旧 refresh token，报 `invalid_grant`；**重启应用／新开会话**后恢复。
-
-这与官方「改完要 Restart／新会话」一致。不要假设 `mcp login` 会热替换所有已打开会话的内存凭证。
-
-**我的用法（OAuth 短顺序）：**
-
-1. 确认是 HTTP，不是 STDIO。  
-2. `codex mcp list` 核对名字与 `enabled`。  
-3. 看报错是「不支持动态注册」还是回调／`iss`／端口——前者考虑预注册或 `--oauth-client-registration`；后者对齐回调与端口。  
-4. 登录成功后**新开会话**再试工具。  
-5. 仍失败：脱敏后带上 CLI／App 版本、服务器 URL（可打码路径）、注册方式（auto／cimd／dcr／预注册），去 GitHub issue 对照；**不要**贴 `client_secret` 或完整 token。
-
-## 调用超时怎么查，改完配置怎么复测
-
-### `tool_timeout_sec`
-
-默认 **60** 秒。浏览器自动化、大仓库检索等可能不够：
-
-```toml
-tool_timeout_sec = 120
-```
-
-超时只说明「这一次工具调用超过预算」，不等于服务器进程死了。可配合 `tools.<name>.output_token_limit` 防止超大输出回灌。
-
-### 改完配置后复测
-
-根据当前客户端的刷新方式，新开 CLI 会话或使用桌面端的 **Restart**。先用 `/mcp` 查看工具，再选一个已知资源调用一次无写入的工具，例如只读取一条测试记录。记录服务器名、工具名和返回结果。如果能看到工具，但这次调用仍然失败，就针对该调用查权限、审批或超时。
-
-## 进程越积越多、内存上涨（#30408）
-
-社区 **#30408** 描述的症状（桌面／app-server 场景，issue 仍 open）：每个对话／线程拉起一套全局 MCP 进程，关闭或归档线程后**不回收**，RSS 可涨到数 GB。
-
-官方 MCP 文档目前没有「一键清理孤儿 MCP 进程」的设置项。在修复落地前，**临时处理只能来自运维常识与 issue 讨论**，本文不编造官方命令：
-
-**我的用法（临时、非官方）：**
-
-1. 少开并行长会话；不用的服务器设 `enabled = false`，降低每线程拉起的进程数。  
-2. 观察到内存异常时，退出 Codex／相关会话后再用系统工具确认是否仍有残留的 `npx`／MCP 子进程（注意不要误杀无关 Node 进程）。  
-3. 在 #30408 补充 App／内置 CLI 版本与进程列表摘要，帮助官方复现；不要上传可能含隐私的完整会话日志。
-
-## 求助前收集清单
-
-复制下面填空，能少来回好多轮：
-
-1. 表面：桌面 App／CLI／IDE？版本号（`codex --version`；桌面可用官方文档中的 bundle 路径查内置 CLI）。  
-2. 传输：STDIO 还是 Streamable HTTP？`command` 或 `url`（可打码）。  
-3. `codex mcp list` 输出（打码 token／路径中的用户名）。  
-4. `/mcp` 或 Settings 里该服务器状态：启用？要 Authenticate？  
-5. 完整报错原文（Dynamic registration／invalid_grant／timeout 等）。  
-6. 改过的字段：`startup_timeout_sec`、`tool_timeout_sec`、`enabled_tools`／`disabled_tools`、`env_vars`、`bearer_token_env_var`、`mcp_oauth_callback_*`、`--oauth-client-registration`。  
-7. 是否已 Restart／新开会话。  
-8. 是否项目级 `.codex/config.toml`、项目是否已信任；是否插件 MCP。  
-9. 相关日志片段（已脱敏）。  
-
-## 一页顺序（可贴在显示器边）
-
-1. `codex mcp list` → 有没有、名字对不对、`enabled`。  
-2. STDIO：本机手动跑通 `command`；查 PATH／`env_vars`／`cwd`。HTTP：查 `url`／bearer／头。  
-3. 启动超时：默认 10 秒；慢启动加大 `startup_timeout_sec`；慎用 `required`。  
-4. 有服无工具：查白名单／黑名单顺序、审批、插件路径、信任项目、Restart。  
-5. OAuth：仅 HTTP；注册方式与预注册；回调与端口一致；登录后新会话。  
-6. 调用超时时，先用只读操作复测，确认耗时后再调整 `tool_timeout_sec`。进程持续增加时，退出会话后检查残留进程。
-7. 仍不行：带清单去官方文档与 GitHub issue，不贴密钥。
-
-## 接下来读什么
-
-- [Codex MCP 入门](./01-Codex-MCP入门-config与mcp-login.md)
-- [Codex 常用 MCP 服务器推荐](./02-Codex常用MCP服务器推荐-官方示例7个怎么选.md)
-- config 字段覆盖与排查 → `/advanced/config-toml`  
-- 新手常见误区（含 MCP 报错一行）→ `/guides/codex-xin-shou-chang-jian-wu-qu`  
-- 权限沙箱与审批 → `/guides/codex-quan-xian-sha-xiang-yu-shen-pi`
+- [Codex MCP 入门：分清服务器登记和工具加载，用白名单限制会话能力](https://codexguide.io/guides/codex-mcp-getting-started)
+- [Codex App Server 查询完整 MCP 状态：何时复用线程连接](https://codexguide.io/guides/codex-app-server-mcp-status-connection-reuse)
 
 ## 参考资料
 
-- [OpenAI Codex CLI 0.179.0 Release](https://github.com/openai/codex/releases/tag/rust-v0.179.0)
-- [PR #67948：Retry transient MCP HTTP startup failures on later turns](https://github.com/openai/codex/pull/67948)
-- [Model Context Protocol（Codex 扩展 MCP）](https://learn.chatgpt.com/docs/extend/mcp)  
-- [Configuration Reference（`mcp_servers.*`／`mcp_oauth_*`）](https://developers.openai.com/codex/config-reference)  
-- [Codex MCP server removal](https://learn.chatgpt.com/docs/mcp-server)  
-- [Troubleshooting（日志与会话路径）](https://learn.chatgpt.com/docs/reference/troubleshooting)  
-- 社区症状：[#13200](https://github.com/openai/codex/issues/13200)、[#14144](https://github.com/openai/codex/issues/14144)、[#30408](https://github.com/openai/codex/issues/30408)、[#4955](https://github.com/openai/codex/issues/4955)
-
-想继续系统学习 Codex，可以访问 [CodexGuide 教程网站](https://codexguide.io)。
+- OpenAI Codex：[Extend Codex with MCP](https://learn.chatgpt.com/docs/extend/mcp?surface=cli)
+- OpenAI Codex：[Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)
+- OpenAI Codex：[Changelog](https://learn.chatgpt.com/docs/changelog)
+- OpenAI Codex：[#47935](https://github.com/openai/codex/pull/47935)、[#67948](https://github.com/openai/codex/pull/67948)、[#68098](https://github.com/openai/codex/pull/68098)

@@ -19,7 +19,7 @@
 - [Codex 桌面端设置怎么调：权限模式、个人指令与 Memories、Follow-up behavior](./03-Codex桌面端协作设置.md)
 - [Codex config.toml 配置指南：配置层级、-c 临时覆盖、Profile 文件和生效检查](./04-Codex-config.toml深入配置-字段覆盖关系与排查方法.md)
 - [Codex 沙箱与主机权限风险：git show 白名单逃逸复盘，和现在怎么用权限、Rules、Hooks 防](./05-Codex沙箱与主机权限风险.md)
-- [Codex AGENTS.md 怎么写：项目规则继承、验收标准，以及和 Memories、Skills 怎么分工](./07-AGENTS.md怎么写-项目规则继承关系与验收标准.md)
+- [Codex 的 AGENTS.md 写多长合适？用根目录和子目录对照，查清规则覆盖与截断](./07-AGENTS.md怎么写-项目规则继承关系与验收标准.md)（保留原 id、路径、网址、首发日期与 SEO title。2026-12-31 按 AGENTS.md 与 Advanced Configuration 重写，区分必须常量／按需 Skill、发现顺序、同层 override 和提示加载；隔离 codex-cli 0.179.0 用根／子 20 KiB、6 KiB、单文件 32,769 字节、33+1 KiB 和调大预算五组检查首尾标记。两页文档对预算范围的表述不同，实测在该版本为合并后的剩余预算，不外推所有版本；未调用模型，没有新增截图）
 - [Codex 用量额度怎么看：区分 5 小时与每周限制、Fast 倍率和 Business 席位规则](./08-Codex用量额度怎么看-5小时与每周限制-Fast倍率与credits.md)（2026-12-27 按帮助中心与 Pricing 更正，保留原网址、id、SEO title 与发布日期：新建 Business 工作区双倍每周内含的窗口是 2026-11-23 至 12-07，不是 11-30；合资格 Standard／Premium 席位及截至 12-31（含当天）加到该新建工作区的合资格席位适用至 12-31，Standard 的 5 小时限制仍在；Fast 按 Standard 费率是另一条规则，覆盖新、已有和重新激活的工作区，不含 Ultrafast、不是免费，Business 能否用 Ultrafast 要另核资格。Usage limit resets 的 Available 是可兑换的 banked reset、History 只显示过去 30 天的 banked reset 活动（`Reset received`／`Reset used`，不含付费即时重置与 global 重置）；周重置日只在被覆盖的周额度真正被恢复时才可能改变，周额度已满（100%）时 banked reset 不重启周周期（官方周剩 100%、5 小时剩 10% 的例子），此前付费买过的即时重置则立刻刷新覆盖项并影响之后的周重置、购买现已暂停；补上 Help 20001498、11369540 的准确直链；另补 Help 20001730《Support for ChatGPT and Codex usage on personal plans》的个人计划 Support 边界：可解释 Settings → Usage 面板并调查账单或到账问题，不能逐条任务核查消耗超出预期。两张旧图下都有正常渲染的历史图注，首图旧 Chat 不计入当前共享池口径。另更正 Ultrafast 的 credits 3 倍截至 2027-02-28 含当天、闪电图标、即时重置购买暂停、Pro 200 的 ChatGPT Sol Work／Codex Sol 名称、Voice 连接与模型任务分计，以及 Help 12642688 的当前标题；补回 11/24 的 `--help` 历史记录，并同步 10/32 标题与最后 48 小时例外。仅核官方页面，未登录、未消费、未查看 Usage 面板，没有新增截图）
 - [Codex Windows 沙箱启动失败怎么查：验证 MXC、读懂退出码，区分旧版设置错误](./09-Codex-Windows沙箱-启用MXC与elevated-unelevated回退.md)（2026-12-25 按 Windows sandbox 文档、rust-v0.180.0 的 mxc-sandbox README 与上游 issue #70459/#70607 补启动失败诊断；本机只在 macOS 核对了 0.179.0 的 `codex sandbox --help`，没有 Windows 实机）
 - [Codex Daybreak Blue 怎么用：申请 Trusted Access、App 开关与 CLI 排障](./10-Codex-Daybreak-Blue申请开启与排障.md)（2026-12-23 按 Help Center overview 现行条款复核个人/API 授权边界、Blue/Red 模型表、Responses API 默认计划与 App 开关计划；CLI 专项页、管理员菜单与生效时长未重新实测）
@@ -50,4 +50,5 @@
 
 ## 待上线文章
 
+- [Mac 上 Codex 为什么要访问桌面或下载文件夹？核对请求应用、文件夹授权和沙箱，再做只读复测](./38-Codex在Mac请求文件夹访问-核对系统授权与沙箱.md)（2026-12-31 按 Apple Files & Folders、Full Disk Access 与 OpenAI Sandbox、Troubleshooting 文档整理，区分系统目录授权、媒体库、完全磁盘访问和 Codex `Full access`。正文给出拒绝无关请求、缩小目录、同一无敏感样本只读复测和撤回；macOS 15.6／codex-cli 0.179.0 仅做不触碰隐私目录的 Seatbelt 冒烟，没有触发弹窗、改授权或完成空白账户实测，没有新增截图）
 - [Codex 本地会话日志谁能读？Unix 新建文件权限与旧记录核对](./37-Codex本地会话日志权限-Unix新建文件与旧记录核对.md)（2026-12-26 按 openai/codex PR #70646、alpha.23 源码与上游测试断言、Rust 和 Linux 手册整理；区分创建请求、实际权限与逐级访问。未启动真实 Codex 会话，未读取会话内容，没有新增截图）
