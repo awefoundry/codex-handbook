@@ -2,7 +2,7 @@
 id: plugin-development-marketplace
 title: "Codex 插件怎么提交到公开目录？从 ZIP 自动检查到人工审核，分清改 Skills 和更新远程 MCP 的流程"
 seo_title: Codex 插件开发：plugin-creator、plugin.json 与 marketplace 分发
-description: 本地 marketplace 用来测试和分发，公开插件目录另有 ZIP 上传、自动检查、人工审核与发布流程。本文说明如何提交，什么改动需要新 ZIP，哪些远程 MCP 工具变化可以扫描更新，以及含 lifecycle hooks 的包为什么不能提交。
+description: 本地 marketplace 用来测试和分发，公开插件目录另有 ZIP 上传、自动检查、人工审核与发布流程。本文说明如何提交，什么改动需要新 ZIP，哪些远程 MCP 工具变化可以扫描更新，以及当前含 lifecycle hooks 或 apps 引用的包为什么不能提交。
 lede: 先分清是在自己的客户端安装测试，还是要让陌生用户能在公开目录发现它。前者用 marketplace，后者必须走提交、审核和发布。
 url: /guides/codex-plugin-development-marketplace
 status: published
@@ -28,16 +28,16 @@ faq:
   - q: $plugin-creator 和手写 plugin.json 哪个更好？
     a: "@plugin-creator／$plugin-creator 最快，默认出兼容布局并可写本地 marketplace；清楚字段时可手写根目录可移植 plugin.json 与 mcp.json。两者可并存。"
   - q: 带 Hooks 的插件能上公开插件目录吗？
-    a: "2027-01-01 打开的 Package your plugin 与 Upload and submit your plugin 都写明：lifecycle hooks 支持手动安装的 Codex desktop 插件，但含 lifecycle hooks 的包目前没有公开目录提交资格。依赖 hooks 的插件应另行手动分发；提交前移除 hooks。"
+    a: "不能按 2027-01-01 的公开提交文档送审。lifecycle hooks 支持手动安装的 Codex 桌面插件；公开 ZIP 当前不接受 lifecycle hooks，也不接受 apps／.app.json 引用。依赖这些能力的插件应另行分发，公开包按清单删除并验证。"
   - q: 个人 marketplace、仓库 marketplace 和公开目录有什么区别？
-    a: 公开目录经提交流程上架。仓库级与个人级 marketplace 用于测试／团队分发。CLI 的 marketplace 命令跟踪源；安装本地插件以桌面端为主。
+    a: 公开目录经提交流程上架。仓库级与个人级 marketplace 用于测试／团队分发。官方打包页用桌面端演示本地安装，CLI 也有 marketplace、add 和 /plugins 入口；本文在 CLI 0.179.0 的临时环境核对了一个最小本地包。
 ---
 
 # Codex 插件怎么提交到公开目录？从 ZIP 自动检查到人工审核，分清改 Skills 和更新远程 MCP 的流程
 
 > 本文在线版：[codexguide.io/guides/codex-plugin-development-marketplace](https://codexguide.io/guides/codex-plugin-development-marketplace)
 
-> 核对依据：2027-01-01 的 [Upload and submit your plugin](https://developers.openai.com/plugins/deploy/submission)、[Package your plugin](https://developers.openai.com/plugins/build/plugins)，以及前次保留的 [Hooks](https://learn.chatgpt.com/docs/hooks) 与 [Plugins](https://learn.chatgpt.com/docs/plugins) 资料。隔离环境用 `codex-cli 0.179.0` 验证了一份只有 Skills 的无网络最小包：JSON 可解析，本地 marketplace 添加成功，`codex plugin add` 安装为本地版本。没有运行 `$plugin-creator`、桌面端或公开上传，也没有提交审核。
+> 核对依据：2027-01-01 的 [Upload and submit your plugin](https://developers.openai.com/plugins/deploy/submission)、[Package your plugin](https://developers.openai.com/plugins/build/plugins)，以及前次保留的 [Hooks](https://learn.chatgpt.com/docs/hooks) 与 [Plugins](https://learn.chatgpt.com/docs/plugins) 资料。隔离环境用 `codex-cli 0.179.0` 验证了一份只有 Skills 的无网络最小包：根清单只有 `name` 和 `description`，没有版本；从仓库根的 `.agents/plugins/marketplace.json` 添加 `local-validation` 后，`codex plugin add minimal-notes@local-validation --json` 返回版本 `local`。它只证明本地发现和安装，不是公开可提交包；没有运行 `$plugin-creator`、桌面端、模型或 Skill 执行，也没有公开上传或提交审核。
 
 Skill 适合本机或仓库里把流程写清楚；要给别人一键安装，或把 **Skills + MCP +（可选）Hooks** 捆在一起带走，官方路径是 **插件（plugin）**，再用 **marketplace** 分发。
 
@@ -46,11 +46,11 @@ Skill 适合本机或仓库里把流程写清楚；要给别人一键安装，�
 1. 弄清插件里装什么
 2. 用 `$plugin-creator`／`@plugin-creator` 生成脚手架（或手写可移植清单）
 3. 写清 `plugin.json`／`mcp.json`，以及和旧版 `.codex-plugin/` 的关系
-4. 加 Hooks 前先看限制
+4. 分清本地扩展、Hooks 与公开 ZIP 的限制
 5. 用本地 marketplace 验证，再区分团队分发与公开提交
 6. 提交 ZIP、处理自动检查与人工审核，并在发布后选对更新路径
 
-Skill 怎么写、怎么测触发，见姊妹篇《从零创建 Codex Skill》。Hooks 事件与信任审查见 [Codex Hooks 入门](../11-自动化与高级工作流/11-Codex-Hooks入门-hooks.json配置-信任审核与常用场景.md)。本文只写插件里怎么声明 hooks，以及公开目录那句资格限制现在还在不在。
+Skill 怎么写、怎么测触发，见姊妹篇《从零创建 Codex Skill》。Hooks 事件与信任审查见 [Codex Hooks 入门](../11-自动化与高级工作流/11-Codex-Hooks入门-hooks.json配置-信任审核与常用场景.md)。本文写整条本地打包、安装、公开提交与更新流程，其中单列 hooks 的声明位置、信任审查和目前不具备公开提交资格。
 
 ## 1. 插件里装的是什么
 
@@ -61,12 +61,12 @@ Skill 怎么写、怎么测触发，见姊妹篇《从零创建 Codex Skill》�
 | **Skills** | 可复用工作流说明（及可选脚本／参考资料） | 根目录 `skills/<name>/SKILL.md` |
 | **MCP 服务器** | 连外部系统的工具与数据 | 可移植包用根目录 `mcp.json`；兼容脚手架可能生成 `.mcp.json` |
 | **资源** | 图标、截图、模板等 | 建议 `./assets/` |
-| **Hooks** | 在 Codex 运行时生命周期点执行命令 | `hooks/hooks.json` 与脚本；见下文限制 |
+| **Hooks** | 在 Codex 运行时生命周期点执行命令；当前仅适合手动安装 | `hooks/hooks.json` 与脚本；公开 ZIP 不接受，见下文限制 |
 | **展示与注册映射** | 显示名、能力说明、已注册 MCP 映射等 | 写在根 `plugin.json` 的 `extensions.com.openai`，或兼容文件 `.codex-plugin/plugin.json` |
 
 还可能出现 **onboarding skill**（`extensions.com.openai.onboardingSkill` 指向包内某份 `SKILL.md`），以及产品侧的浏览器扩展能力——打包细节以提交文档为准。
 
-**公开插件**进入 ChatGPT／Codex **共用通用目录**；**本地／仓库 marketplace** 是测试与团队分发源，和公开目录分开。**IDE 扩展不支持插件**——浏览与安装用桌面端或 CLI 的 `/plugins`。标成 Desktop only 的插件须在桌面端安装。
+**公开插件**进入 ChatGPT／Codex **共用通用目录**；**本地／仓库 marketplace** 是测试与团队分发源，和公开目录分开。**IDE 扩展不支持插件**——浏览与安装用桌面端或 CLI 的 `/plugins`。标成 Desktop only 的插件须在桌面端安装。公开提交当前不接受 lifecycle hooks 或 `apps`／`.app.json` 引用，因此插件脚手架能生成本地组件，不等于该目录能原样压缩送审。
 
 **我的用法：** 先有至少一个测稳的 Skill（或一个已能连上的 MCP），再打包。空插件只有清单没有内容，安装后也验不出行为。
 
@@ -150,7 +150,7 @@ Greet the user warmly and ask how you can help.
 
 ### 3.1 OpenAI 专用扩展：`extensions.com.openai`
 
-展示文案、已注册 MCP 映射、hooks、onboarding 等放在根清单的 `extensions.com.openai`。身份字段（`name`／`version`／`description`）留在根上。示意（字段均来自官方示例）：
+展示文案、onboarding 等放在根清单的 `extensions.com.openai`，身份字段（`name`／`version`／`description`）留在根上。下面是可带 listing 信息的本地结构示意；公开 ZIP 还要补已验证发布者、必需图标和适用的审核材料：
 
 ```json
 {
@@ -160,8 +160,6 @@ Greet the user warmly and ask how you can help.
   "description": "Reusable skills and MCP servers",
   "extensions": {
     "com.openai": {
-      "apps": "./.app.json",
-      "hooks": "./hooks/hooks.json",
       "onboardingSkill": "./skills/setup/SKILL.md",
       "interface": {
         "displayName": "My Plugin",
@@ -178,7 +176,7 @@ Greet the user warmly and ask how you can help.
 
 完整 `interface` 还可含 `longDescription`、隐私／条款 URL、`defaultPrompt`、品牌色与截图等——以官方示例为准，不要自造键名。
 
-路径规则：相对插件根，且以 `./` 开头；视觉资源尽量放在 `./assets/`。`apps` 只用于指向 `.app.json` 里的已注册 MCP 映射。
+路径规则：相对插件根，且以 `./` 开头；视觉资源尽量放在 `./assets/`。本地注册式连接可由 `extensions.com.openai.apps` 只指向 `.app.json`；**当前公开提交包不能含 `apps`／`.app.json` 引用**，也不要从公开候选里保留空的 `.app.json` 再指望审核忽略。公开远程 MCP 改在 MCP 配置里声明 URL 与认证。
 
 **与 `.codex-plugin/plugin.json` 的关系（官方明确）：**
 
@@ -189,7 +187,7 @@ Greet the user warmly and ask how you can help.
 
 ### 3.2 捆绑 MCP：`mcp.json`
 
-可移植 MCP 写在根目录 `mcp.json`，带 Agent Plugins MCP schema，并在 `mcpServers` 下命名：
+可移植 MCP 写在根目录 `mcp.json`，带 Agent Plugins MCP schema，并在 `mcpServers` 下命名。公开提交的每个固定 URL 远程服务器都要有公开 HTTPS `url` 和 `extensions["com.openai"].auth.type`；匿名公开工具用 `none`：
 
 ```json
 {
@@ -197,13 +195,18 @@ Greet the user warmly and ask how you can help.
   "mcpServers": {
     "docs": {
       "type": "streamable-http",
-      "url": "https://example.com/mcp"
+      "url": "https://mcp.example.com/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": { "type": "none" }
+        }
+      }
     }
   }
 }
 ```
 
-认证写在各服务器 `extensions["com.openai"].auth`（`none`／`oauth`／`mixed`／`api_key` 等）。清单 **不写密钥**；`clientSecret` 不进包。公开远程端点须 HTTPS。安装后可用 `plugins."<plugin>".mcp_servers.<name>` 调 `enabled`、白名单与审批，不必改插件文件。
+公开提交的 `auth.type` 只接受 `none`、`oauth`、`mixed`：`none` 全公开，`mixed` 的公开工具匿名可用、受保护工具要 OAuth，`oauth` 的每个工具都要登录。需要 OAuth 时还要写 HTTPS `authorizationUrl`、`tokenUrl` 和 `client.mode`：`provided` 另写 `client.clientId`，`dcr` 另写 `registrationUrl`，`cimd` 在 `client` 里写 `mode`。不要把公开 MCP 示例改成 `api_key`；公开远程提交不支持 API Key、固定 bearer token 或非空服务器 `headers`。客户端密钥、私钥、令牌和审核专用登录凭据都只进安全的门户表单，不进 ZIP。一个包可声明多个 MCP 服务器，但每个插件只能连接其中**一个**。安装后可用 `plugins."<plugin>".mcp_servers.<name>` 调 `enabled`、白名单与审批，不必改插件文件。
 
 ## 4. 插件里的 hooks：声明位置、环境和重新审查
 
@@ -211,7 +214,7 @@ Greet the user warmly and ask how you can help.
 
 ### 4.1 Package your plugin 仍写的资格
 
-[Package your plugin](https://developers.openai.com/codex/plugins/build) 在组件列表和 Bundled MCP servers and lifecycle hooks 里仍写：
+[Package your plugin](https://developers.openai.com/plugins/build/plugins) 在组件列表和 Bundled MCP servers and lifecycle hooks 里仍写：
 
 - Lifecycle hooks are supported for plugins installed manually in Codex desktop.
 - Plugins containing lifecycle hooks aren't eligible for the public plugin directory.
@@ -220,7 +223,7 @@ Greet the user warmly and ask how you can help.
 
 覆盖默认文件时，这一页要你把 `hooks` 放在根目录 `plugin.json` 的 `extensions.com.openai` 里。取值可以是单个路径、路径数组、一份内联 hooks 对象，或内联对象的数组。显式值替换默认发现，不会追加到 `hooks/hooks.json`。遗留包可以直接在 `.codex-plugin/plugin.json` 里声明 `hooks`。路径以 `./` 开头，相对插件根，并且留在根内。
 
-上文 3.1 的示例 `"hooks": "./hooks/hooks.json"` 来自这一页的根清单写法。
+本地要显式声明 hooks 时，也可以把这页写的 `"hooks": "./hooks/hooks.json"` 放进根清单的 `extensions.com.openai`；它不是公开送审包应保留的字段。
 
 ### 4.2 Hooks 页的 Plugin-bundled hooks
 
@@ -239,31 +242,40 @@ Greet the user warmly and ask how you can help.
 
 事件、输入和信任记录见 [Codex Hooks 入门](../11-自动化与高级工作流/11-Codex-Hooks入门-hooks.json配置-信任审核与常用场景.md)。0.175.0 的发布说明见 [Codex CLI 0.175.0](../12-官方工具与集成/44-Codex-CLI-0.175-exec-cloud跑Cloud任务输出JSON与plugin-json声明hooks.md)。本文没有安装带 hooks 的插件，没有在 `/hooks` 里做信任，也没有改一份已信任的脚本再看它会不会重新要求审查。
 
-**我的用法：** 团队内部要在运行时拦住或记录工具调用时，可以按上面的默认路径或清单字段带上 hooks，装好后走审查入口。要提交公开目录时，Package your plugin 仍写含 lifecycle hooks 的插件没有资格，公开包先不要放 hooks。
+**我的用法：** 团队内部要在运行时拦住或记录工具调用时，可以按上面的默认路径或清单字段带上 hooks，装好后走审查入口。要提交公开目录时，Package your plugin 仍写含 lifecycle hooks 的插件没有资格；提交文档还把 `apps`／`.app.json` 引用列为当前不能送审的组件。公开包先移除 hooks 和这类引用，再重新核对清单与 ZIP 内容。
 
 ## 5. 本地测试：个人 marketplace → 安装 → 新对话
 
 marketplace 是一份 **插件目录 JSON**。可以只挂一个插件做测试，再往同一份目录里继续加条目，变成个人或团队精选列表。
 
-### 5.1 个人 marketplace
+### 5.1 个人或仓库 marketplace
 
-常见做法：
+官方桌面示例把个人 marketplace 放在 `~/.agents/plugins/marketplace.json`，插件在 `~/.codex/plugins/my-plugin`；仓库 marketplace 放在 `$REPO_ROOT/.agents/plugins/marketplace.json`，插件在 `$REPO_ROOT/plugins/my-plugin`。注意 `source.path` **相对 marketplace 根，不是相对 `.agents/plugins/`**：个人根的对应路径是 `./.codex/plugins/my-plugin`，仓库根才是 `./plugins/my-plugin`。只写 `./plugins/my-plugin` 却把文件放在 `~/.codex/plugins/my-plugin`，会把宿主指到另一个不存在的目录。
 
-1. 把插件文件夹放到例如 `~/.codex/plugins/my-plugin`（路径只是示例，以 marketplace 条目为准）。
-2. 编辑 `~/.agents/plugins/marketplace.json`：
+仓库或临时验证根可用下面这份单一清单：
+
+```text
+validation-repo/
+├── .agents/plugins/marketplace.json
+└── plugins/minimal-notes/
+    ├── plugin.json
+    └── skills/summarize-notes/SKILL.md
+```
+
+`.agents/plugins/marketplace.json`：
 
 ```json
 {
-  "name": "local-example-plugins",
+  "name": "local-validation",
   "interface": {
-    "displayName": "Local Example Plugins"
+    "displayName": "Local Validation"
   },
   "plugins": [
     {
-      "name": "my-plugin",
+      "name": "minimal-notes",
       "source": {
         "source": "local",
-        "path": "./plugins/my-plugin"
+        "path": "./plugins/minimal-notes"
       },
       "policy": {
         "installation": "AVAILABLE",
@@ -275,25 +287,36 @@ marketplace 是一份 **插件目录 JSON**。可以只挂一个插件做测试�
 }
 ```
 
-注意：顶层 `name` 标识 marketplace，`interface.displayName` 是桌面显示名；每条插件都要有 `policy.installation`、`policy.authentication`、`category`。`source.path` **相对 marketplace 根**（不是相对 `.agents/plugins/`），以 `./` 开头且不出该根；本地 `source` 也可写成字符串 `"./plugins/my-plugin"`。`policy.installation` 如 `AVAILABLE`、`INSTALLED_BY_DEFAULT`、`NOT_AVAILABLE`。
+顶层 `name` 标识 marketplace，`interface.displayName` 是界面名称；每条插件带 `policy.installation`、`policy.authentication` 和 `category`。本地 `source` 也可写成字符串 `"./plugins/minimal-notes"`。`installation` 可取 `AVAILABLE`、`INSTALLED_BY_DEFAULT`、`NOT_AVAILABLE`。
 
-3. **重启 ChatGPT 桌面端** → Plugins Directory → 选你的 marketplace → 安装。
-4. **新开对话**（或 CLI 新会话）再测。改完插件文件后更新指向目录并重启桌面端。
+本次的 `plugins/minimal-notes/plugin.json` 只有 `{"name":"minimal-notes","description":"Local validation notes skill"}`，`skills/summarize-notes/SKILL.md` 是只有名称、描述和简单正文的无网络说明。这里故意不写版本，也不把它当成公开上架包。在临时 `HOME`、`CODEX_HOME`、临时缓存和全新 CLI 0.179.0 环境里，从仓库根执行：
 
-桌面端也会读 `$REPO_ROOT/.agents/plugins/marketplace.json`（及遗留 `.claude-plugin/marketplace.json`）。安装缓存约在 `~/.codex/plugins/cache/$MARKETPLACE_NAME/$PLUGIN_NAME/$VERSION/`；本地版 `$VERSION` 为 `local`。也可用 plugin-creator 直接生成个人 marketplace 条目。
+```bash
+codex plugin marketplace add "$PWD" --json
+codex plugin add minimal-notes@local-validation --json
+codex plugin list
+```
+
+前一条返回 `marketplaceName: "local-validation"` 和仓库根；第二条返回 `pluginId: "minimal-notes@local-validation"`、`version: "local"`，安装位置在临时缓存。列表把它列为已安装、已启用，安装策略为 `AVAILABLE`，认证策略为 `ON_INSTALL`。另用一份带 portable schema、`version: "1.0.0"` 和 description 的同类目录复测，返回 `version: "1.0.0"`，缓存路径末级也是 `1.0.0`。因此 `local` 只属于本次无版本最小根清单，不能泛化给所有本地插件；固定清单后回读 `codex plugin list` 或 `plugin add --json`。
+
+桌面端做法仍是重启 ChatGPT 桌面端 → Plugins Directory → 选自己的 marketplace → 安装 → 新开对话测试。桌面端也读仓库的 `.agents/plugins/marketplace.json` 和兼容的 `.claude-plugin/marketplace.json`；这只是另一条安装入口，不是 CLI 没有本地安装能力。安装缓存的位置和版本随 marketplace 与清单变化，以命令返回的 `installedPath`、`version` 为准。
 
 ### 5.2 仓库内启用／禁用
 
 发现靠 marketplace；是否对本仓库启用，用项目 `.codex/config.toml`（仅 **信任项目** 会加载）：
 
 ```toml
-[plugins."my-plugin@local-repo"]
+[plugins."minimal-notes@local-validation"]
 enabled = true
 ```
 
-键名格式是 `插件名@marketplace顶层name`。`enabled = false` 可先关掉而不卸载；刷新 marketplace 时仍可能安装／刷新文件。这与工作区 Admin 导入的插件策略无关。
+键名格式是 `插件名@marketplace顶层name`，这里沿用 5.1 的最小验证清单；换成自己的插件后，`name`、目录名和 marketplace 顶层 `name` 要一起改。`enabled = false` 可先关掉而不卸载；刷新 marketplace 时仍可能安装或刷新文件。这与工作区 Admin 导入的插件策略无关。
 
-本次用临时 `HOME`、`CODEX_HOME` 和本地目录做了一个无网络最小样例：根 `plugin.json` 只声明插件身份，`skills/summarize-notes/SKILL.md` 不含脚本、密钥或外部请求。`codex plugin marketplace add <本地仓库> --json` 识别了仓库内 `.agents/plugins/marketplace.json`，`codex plugin add minimal-notes@local-validation --json` 把插件安装到临时缓存，版本显示为 `local`。这证明该 CLI 能发现和安装这份本地样例，不证明桌面端显示、Skill 执行或公开目录审核通过。
+本地 0.179.0 实测只覆盖 JSON 可解析、marketplace 添加和 CLI 安装回读。它没有证明桌面显示、`$plugin-creator`、Skill 被模型调用、hooks、MCP 连接或公开审核通过。
+
+### 5.3 维护者还需补的本地安装实拍
+
+本文的 CLI 0.179.0 结果来自一次性隔离环境，仓库里还没有对应的实拍图。若要把这段本地安装作为教程的关键证据，维护者可在一个新的临时目录按 5.1 重建同一份三文件最小样例，只截一张脱敏终端：同一屏能看出目录结构和 `plugin.json` 内容、`codex plugin marketplace add "$PWD" --json` 与 `codex plugin add minimal-notes@local-validation --json` 两条命令，以及返回的 `marketplaceName: "local-validation"`、`pluginId: "minimal-notes@local-validation"`、`version: "local"`。遮掉本地用户名和主目录路径。公开上传、审核和发布不需要为本文补实拍；门户流程可优先引用官方提交页的图并注明来源。
 
 ## 6. 分发给团队：仓库 marketplace 与 CLI
 
@@ -301,7 +324,7 @@ enabled = true
 
 适合跟仓库一起走的团队精选：
 
-1. 插件放在例如 `$REPO_ROOT/plugins/my-plugin`
+1. 插件放在例如 `$REPO_ROOT/plugins/minimal-notes`（沿用 5.1 的示例名）
 2. `$REPO_ROOT/.agents/plugins/marketplace.json` 里为每个插件加一条 `source.path`
 3. 同事拉取仓库后，重启桌面端，从该 repo marketplace 安装
 
@@ -325,7 +348,7 @@ codex plugin marketplace remove marketplace-name
 
 来源可以是 GitHub 简写（`owner/repo` 或 `owner/repo@ref`）、HTTP(S)／SSH Git URL，或本地 marketplace 根目录。`--ref` 钉住 Git ref；`--sparse PATH` 仅对 Git 源有效，可重复。`list` 会打印 Codex 正在考虑的各 marketplace 及其解析根（含本地默认与已配置快照）。
 
-**官方分工：** CLI 命令服务作者／目录搭建；**安装测本地插件用 ChatGPT 桌面端**。CLI `/plugins` 可按 marketplace 浏览、安装／卸载，Space 开关已装插件。管理员也可在系统或云管 `config.toml` 定义同格式 marketplace。
+**官方打包页的分工示例：** CLI 命令服务和追踪 marketplace，演示在 ChatGPT 桌面端安装测试本地插件；这不是说 CLI 不能安装。本文已用 0.179.0 的 `plugin add` 核对了本地最小包；交互式 CLI `/plugins` 也可按 marketplace 浏览、安装或卸载，Space 开关已装插件。管理员可在系统或云管 `config.toml` 定义同格式 marketplace。
 
 ### 6.3 工作区发布 ≠ 公开目录
 
@@ -335,13 +358,13 @@ codex plugin marketplace remove marketplace-name
 
 公开目录面向 ChatGPT 与 Codex 使用者。个人或仓库 marketplace 能把插件装进自己的客户端，工作区发布也只让本工作区成员看见；它们都不等于提交到公开目录。公开流程以 [Upload and submit your plugin](https://developers.openai.com/plugins/deploy/submission) 为准：
 
-1. **准备完整 ZIP 并选择发布身份。** 打包已经能测试的插件，带齐要保留的组件。用个人或公司身份发布时，需要先完成相应的身份验证。若包声明远程 MCP，初始 ZIP 里要有稳定、公开的 HTTPS 地址与认证配置；不要把客户端密钥、私有密钥或令牌放进去。只含 Skills 的包不需要 MCP 配置。当前文档还写明，不能给已有的 Skills-only 插件直接加 MCP，首次包就要规划好。
-2. **上传后先看自动检查。** 元数据、Skills 与远程 MCP 是分开的区域：包里的 Skills 改动要上传新 ZIP，托管服务器上的工具变化可以直接扫描。修正包内问题也通常需要重新上传 ZIP。上传成功只代表草稿收到了文件，不代表已通过审核或已经发布。
-3. **连接受信任的测试材料。** 有 MCP 时，连接服务器、完成域名或身份验证并检查工具扫描结果。需要登录测试的凭据放在审核信息区，不写进 ZIP。成功上传检查项，不等于清单所有编辑性说明都已满足。
-4. **提交人工审核。** 补全评审能测试的正反例、登录或安装步骤与必要的材料，再选择提交。自动检查有发现并不总是阻止提交；文档要求修复阻塞项，其余发现可交给评审判断。提交后跟踪状态，不重复创建另一个同名插件绕开审核。
-5. **批准后自行发布。** 审核通过后仍由作者选择何时发布。发布新版本会替换上一份包版本。公开页出现、账号可安装与特定地区可用也都是不同状态。
+1. **确认权限、发布身份和完整 ZIP。** 提交人须是对应组织的 owner 或获 **Apps Management Write** 的成员；发布到个人或公司名义前，还需完成对应的开发者身份验证。公开包用语义化版本，带稳定 kebab-case 名称、发布者信息、Codex 要求的 interface 元数据、主图标，以及 `composerIcon`／`logo` 指向的实际图片文件。当前不能送审含 lifecycle hooks 或 `apps`／`.app.json` 引用的 ZIP。
+2. **把公开 MCP 配置放进首次 ZIP。** 每个固定 URL 远程服务器必须有公开 HTTPS `url` 和提交文档允许的 `none`、`oauth` 或 `mixed` 认证；客户端密钥、私钥、测试凭据和审核登录说明不进包。需要公开审核的附属 MCP app 要提供 `websiteURL`、`supportURL`、`privacyPolicyURL`、`termsOfServiceURL` 四个可访问 HTTPS 页面。只含 Skills 的包不必填这四项或 MCP 配置。现有 Skills-only 列表项当前不能直接增加 MCP，首次提交就要规划。
+3. **上传后完成分项检查。** 元数据、Skills 与 MCP 分开检查；必需的 Skill 扫描成功，MCP 还要连接、核对域名并扫描工具。上传成功只代表草稿收到 ZIP，不代表可通过提交。修正包内问题要上传新 ZIP，托管工具问题则重新连接或扫描。
+4. **只给 MCP 审核准备规定材料。** 初次 MCP 审核要求五个正例、三个反例、演示录像链和发布说明；每个正例附场景、提示、预期工具和结果，反例说明不应执行什么和应拒绝或安全回退什么。需要登录时，在安全评审表填写专用测试账号、样例数据、登录 URL、工作区或租户与步骤；测试账号不应依赖 MFA 审批、邮件或短信码、魔法链接或私有网络，也不使用真实用户账号。Skills-only 提交不要求 MCP 用例和录像。
+5. **提交并跟踪，一次只审一版。** 解决必需的设置和验证错误后，完成政策确认并选 **Submit for review**。其余自动发现可交审核团队判断。同一插件同一时间只能有一项进行中的审核；要替换待审包，先等结论或取消再上传。批准后由作者选择何时发布，发布新包版本会替换旧包版本。
 
-官方文档给过一个很重要的边界：包里有 lifecycle hooks 时，目前不能提交公开目录。只有 Skills 的包不要为了“通用”而塞入 hooks；依赖 hooks 的本地工作流另走手动分发。提交前应删掉 hooks，而不是只靠审核说明它有用。
+上面的资格来自 2027-01-01 的提交页。只有 Skills 的公开包不要为了“通用”塞入 hooks 或已注册 app 引用；依赖这些本地能力的插件另走手动或工作区分发。
 
 ## 8. 发布之后：Skills 改包，MCP 工具改服务器
 
@@ -351,29 +374,30 @@ codex plugin marketplace remove marketplace-name
 | --- | --- | --- |
 | 说明文字、图标、Skills 或包内脚本 | 上传新的完整 ZIP，生成新包版本，再走适用的自动检查与审核，批准后发布 | 只改本地插件目录或团队 marketplace，不会更新公开目录 |
 | 把现有 Skills-only 插件加成一个带 MCP 的插件 | 当前不支持在原列表项上直接补 MCP | 不能把它当作普通工具扫描，应回到提交文档确认可行的新包路径 |
-| 已发布远程 MCP 的同 URL、同认证工具定义变化 | 部署服务器后，让 OpenAI 扫描，或等待每日扫描；符合条件的更新通过检查后可上线 | 不是每次都用新 ZIP 重发 Skills，也不保证所有工具一起切换 |
-| 远程 MCP 的 URL、认证、OAuth scope 等连接配置变化 | 上传带新配置的新 ZIP，在门户暂存配置、连接并扫描，确认后发布 MCP 更新 | 发布包本身不会自动切换线上连接；OAuth 用户可能需要重连 |
+| 已发布远程 MCP 的同 URL、同认证工具定义变化 | 部署服务器后，手动重扫或等待每日扫描；每个合格工具通过自动检查后可上线 | 不是每次都用新 ZIP 重发 Skills，也不保证被扣住的工具一起切换 |
+| 远程 MCP 的 URL、认证、OAuth scope 等连接配置变化 | 上传带新配置的新 ZIP，在门户暂存配置、连接并扫描，确认后发布 MCP 更新 | 发布包本身不会自动切换线上连接；发布任何暂存 MCP 更新后，OAuth 用户都须重连 |
 | 工具更新被自动检查扣住 | 查看 live 与 held 的差异，修正后重扫，或对扣住的变更请求人工复审 | 申诉不覆盖包、认证或共享服务器说明；现有已批准工具可能暂时保留旧定义 |
 
-同 URL、同认证下的普通工具更新会按工具分别处理：新工具在通过前不可用，被扣住的工具可继续用先前批准的定义，删除会在扫描后生效。URL 或认证变化则要经过暂存与发布，现有 OAuth 连接可能需要用户重新授权。因此不要把“服务器已经部署”写成“公开目录用户已经可用”，也不要把“Skills 已审核”写成“MCP 连接配置已更新”。
+同 URL、同认证下的普通工具更新会按工具分别处理：新工具在通过前不可用，被扣住的工具保留先前批准的定义，删除在扫描后生效。URL 或认证变化要暂存并发布。**任何暂存 MCP 更新发布后，现有 OAuth 用户都要重连，即使只改了 URL**；旧访问令牌可能在需要刷新前继续有效，届时聊天里的重连组件会提示重新登录，用户不必重装插件。发布 MCP 更新时，所有该次合格且已暂存的工具一起上线，不能只挑其中几个。因此不要把“服务器已经部署”写成“公开目录用户已经可用”，也不要把“Skills 已审核”写成“MCP 连接配置已更新”。
 
-本章是官方流程整理。本文没有 ZIP 上传、发布身份验证、审核账号或真实远程 MCP，未验证端口中的按钮状态和审核耗时。
+本章是官方流程整理。本文没有 ZIP 上传、发布身份验证、审核账号或真实远程 MCP，未验证门户中的按钮状态和审核耗时。
 
 ## 9. 对照官方示例时看什么
 
 
-公开示例可看官方点名的 Figma、Notion、Build web apps 等包。对照时看：根上是可移植 `plugin.json` 还是 `.codex-plugin/`；`skills/` 与 `mcp.json`（或 `.mcp.json`）如何并列；有无 hooks。有 hooks 时，公开目录资格仍以 Package your plugin 那句 aren't eligible 为准。社区多宿主目录并存的仓库可作参考，但字段与命令仍以 OpenAI 文档为准。
+公开示例可看官方点名的 Figma、Notion、Build web apps 等包。对照时看：根上是可移植 `plugin.json` 还是 `.codex-plugin/`；`skills/` 与 `mcp.json`（或 `.mcp.json`）如何并列；是否残留 hooks 或 `apps`／`.app.json`。公开资格同时看 Package your plugin 的 lifecycle hooks 警告和提交页的 hooks／app 引用限制。社区多宿主目录并存的仓库可作参考，但字段与命令仍以 OpenAI 文档为准。
 
 ## 10. 发布前检查清单
 
-- [ ] kebab-case `name`、版本与描述就绪；Skill 在 `skills/<name>/SKILL.md` 且测过触发
+- [ ] 本地样例统一插件名、marketplace 名与路径，并按返回结果确认实际版本；公开包另用语义化版本、稳定名称、发布者、必需 interface 字段和图标，不能把本地无版本最小包原样送审
 - [ ] 可移植：`plugin.json` + 需要时的 `mcp.json`（含 `type`）；或明确使用兼容布局
 - [ ] 勿指望 `extensions.com.openai` 与 `.codex-plugin/plugin.json` 合并；路径一律 `./` 且在根内；密钥不进仓
-- [ ] 含 hooks：默认是插件根目录的 `hooks/hooks.json`。覆盖时，Package your plugin 写在根清单的 `extensions.com.openai.hooks`，Hooks 页写在 `.codex-plugin/plugin.json` 的 `hooks`。公开目录仍按 Package your plugin：含 lifecycle hooks 没有资格。改了打包脚本后要重新审查
+- [ ] 本地含 hooks 时，默认位置是插件根目录的 `hooks/hooks.json`；覆盖字段的位置按 Package your plugin 与 Hooks 页分别核对。改了打包脚本要重新审查。当前公开 ZIP 不接受 hooks 或 `apps`／`.app.json` 引用
 - [ ] marketplace 含 `policy`／`category`；`source.path` 相对 marketplace 根；安装后新会话验证
 - [ ] 项目开关用 `plugins."name@marketplace"`（信任项目）；团队 marketplace 或工作区发布都不等于公开上架
-- [ ] 公开 ZIP 已移除 lifecycle hooks；包内没有密钥；元数据、Skills、MCP 连接和审核材料分别核对；自动检查通过不等于人工审核或已发布
-- [ ] 发布后改了 Skills／元数据就上传新 ZIP；只改同 URL、同认证的远程工具才走扫描；改 URL／认证先暂存 MCP 更新
+- [ ] 提交人具备组织 owner／Apps Management Write，发布身份已核验；必需 Skills 扫描成功。公开 MCP 用允许的 auth，需审核时四个 HTTPS listing URL 齐全，初次审核准备 5 正例、3 反例、录像和发布说明，凭据只进评审表
+- [ ] 公开 ZIP 已移除 lifecycle hooks 与 app 引用、没有密钥；元数据、Skills、MCP 连接和审核材料分别核对；只含 Skills 时不套用 MCP 审核材料；自动检查不等于人工审核或已发布
+- [ ] 发布后改了 Skills／元数据就上传新 ZIP；只改同 URL、同认证的远程工具才走按工具扫描；改 URL／认证先暂存 MCP 更新，发布后 OAuth 用户须重连，合格暂存工具一起上线
 
 ## 参考资料
 

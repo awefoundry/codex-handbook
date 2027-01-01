@@ -18,7 +18,7 @@
 | 4 | [macOS 安装 Codex CLI：官方脚本、npm 或 Homebrew Cask 三选一，装完用 codex update 升级](./04-macOS安装Codex-CLI.md) | 已上线 |
 | 5 | [Windows 和 WSL 安装 Codex CLI：签名 PowerShell 安装脚本、npm 与 WSL2 怎么选](./05-Windows和WSL安装Codex-CLI.md) | 已上线（2026-12-08 按 CLI 文档重核到 0.174.0；没有在 Windows 上执行 install.ps1） |
 | 6 | [VS Code、Cursor 和 Windsurf 安装 Codex：核对官方扩展 openai.chatgpt、登录与首次设置](./06-VS-Code和兼容编辑器安装Codex.md) | 已上线（2026-12-08 重核 IDE 文档与扩展市场接口；没有在编辑器里重装，原有三张截图保留） |
-| 7 | [登录 Codex 该选 ChatGPT 还是 API Key？核对无浏览器环境的设备码登录和工作区访问令牌适用范围](./07-登录Codex.md) | 已上线（2027-01-01 按 Authentication 与 Access tokens 重核；设备码仍完成 ChatGPT 登录，不是单独计费身份；Business／Enterprise 访问令牌用于受信任的非交互工作流。隔离 CLI 0.179.0 只查帮助和未登录状态，没有读取凭据或开始登录） |
+| 7 | [登录 Codex 该选 ChatGPT 还是 API Key？核对无浏览器环境的设备码登录和工作区访问令牌适用范围](./07-登录Codex.md) | 已上线，**成功登录实拍待维护者补**（2027-01-01 按 Authentication 与 Access tokens 重核；两种方式限定个人使用 OpenAI 模型，设备码仍是 CLI 交互完成 ChatGPT 登录、不是独立计费身份；访问令牌登录会持久化，临时自动化可只注入 `CODEX_ACCESS_TOKEN`，创建权限不等于本地 Codex 权限或 Workspace Agents scope。隔离 CLI 0.179.0 在显式 file 后端的空临时配置中核对帮助和 Not logged in，没有读取凭据或实登。待补浏览器授权返回客户端、App／IDE 工作区与退出菜单、脱敏的成功 `codex login status`；不要求企业令牌、验证码或每一种客户端） |
 | 8 | [第 3 课：Codex 打开第一个本地项目，在 App、CLI 或 IDE 里选对练习目录，用一条只读提示确认两个文件](./08-打开第一个本地项目.md) | 已上线 |
 | 9 | [第 5 课：用 Codex 检查第一次修改的结果，核对文件内容和浏览器页面，改错了怎么安全重来](./09-完成第一次修改并检查结果.md) | 已上线 |
 
