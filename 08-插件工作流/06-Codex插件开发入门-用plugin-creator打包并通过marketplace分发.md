@@ -404,10 +404,19 @@ codex plugin marketplace remove marketplace-name
 | 说明文字、图标、Skills 或包内脚本 | 上传新的完整 ZIP，生成新包版本，再走适用的自动检查与审核，批准后发布 | 只改本地插件目录或团队 marketplace，不会更新公开目录 |
 | 把现有 Skills-only 插件加成一个带 MCP 的插件 | 当前不支持在原列表项上直接补 MCP | 不能把它当作普通工具扫描，应回到提交文档确认可行的新包路径 |
 | 已发布远程 MCP 的同 URL、同认证工具定义变化 | 部署服务器后，手动重扫或等待每日扫描；每个合格工具通过自动检查后可上线 | 不是每次都用新 ZIP 重发 Skills，也不保证被扣住的工具一起切换 |
-| 远程 MCP 的 URL、认证、OAuth scope 等连接配置变化（`mixed`／`oauth` 改成 `none` 不支持） | 上传带新配置的新 ZIP，在门户暂存配置、连接并扫描，确认后发布 MCP 更新 | 发布包本身不会自动切换线上连接；发布任何暂存 MCP 更新后，OAuth 用户都须重连 |
+| 远程 MCP 的 URL、认证、OAuth scope 等连接配置变化（`mixed`／`oauth` 改成 `none` 不支持） | 上传带新配置的新 ZIP，暂存、连接并扫描；Ready to publish 后在 Publish changes 里选发布 MCP 更新（包审中可只发 MCP，已批包可 Publish both） | 发布包本身不会自动切换线上连接；Publish both 时 MCP 先上线、包失败不自动回滚；发布任何暂存 MCP 更新后，OAuth 用户都须重连 |
 | 工具更新被自动检查扣住 | 查看 live 与 held 的差异，修正后重扫，或对扣住的变更请求人工复审 | 申诉不覆盖包、认证或共享服务器说明；现有已批准工具可能暂时保留旧定义 |
 
-同 URL、同认证下的普通工具更新会按工具分别处理：新工具在通过前不可用，被扣住的工具保留先前批准的定义，删除在扫描后生效。URL 或认证变化要暂存并发布，但**从 `mixed` 或 `oauth` 切换为 `none` 官方写为不支持**，别把它当成普通改配置。暂存时编辑 MCP 配置，保持 `mcpServers` 下同一个服务器键，并提交**全量配置**：暂存不会继承被省略的项，例如给 `baseScopes` 加 scope 时，要把想保留的 scope 一并写上。**任何暂存 MCP 更新发布后，现有 OAuth 用户都要重连，即使只改了 URL**；旧访问令牌可能在需要刷新前继续有效，届时聊天里的重连组件会提示重新登录，用户不必重装插件。发布 MCP 更新时，所有该次合格且已暂存的工具一起上线，不能只挑其中几个。如果同一版既改包内容又改 MCP 连接，两者按各自步骤发布；建议先切 MCP 再发包版本，包版本发布失败时官方没有说明会自动回退已切换的连接。因此不要把“服务器已经部署”写成“公开目录用户已经可用”，也不要把“Skills 已审核”写成“MCP 连接配置已更新”。
+同 URL、同认证下的普通工具更新会按工具分别处理：新工具在通过前不可用，被扣住的工具保留先前批准的定义，删除在扫描后生效。URL 或认证变化要暂存并发布，但**从 `mixed` 或 `oauth` 切换为 `none` 官方写为不支持**，别把它当成普通改配置。暂存时编辑 MCP 配置，保持 `mcpServers` 下同一个服务器键，并提交**全量配置**：暂存不会继承被省略的项，例如给 `baseScopes` 加 scope 时，要把想保留的 scope 一并写上。**任何暂存 MCP 更新发布后，现有 OAuth 用户都要重连，即使只改了 URL**；旧访问令牌可能在需要刷新前继续有效，届时聊天里的重连组件会提示重新登录，用户不必重装插件。发布 MCP 更新时，所有该次合格且已暂存的工具一起上线，不能只挑其中几个。
+
+如果同一版既改包内容又改 MCP 连接，官方 [Publish your MCP update](https://developers.openai.com/plugins/deploy/submission#publish-your-mcp-update) 一节给了明确的选择和顺序：
+
+- **包还在审核中，可先只发 MCP。** 在插件页顶部选 **Publish**，在 **Publish changes** 里只选该 MCP server，再选 **Publish MCP**；现有列表项保持在线。
+- **包已批准时，可两项一起发。** 同时选中 MCP server 和 **Metadata & skills**，再选 **Publish both**。MCP 更新会先上线，即使包发布失败也仍然在线，官方没有说会自动回滚。
+- **ZIP 里的 MCP URL 与线上一致，才可只发包。** 此时可以只选 **Publish metadata & skills**；如果 URL 改了，要先发布匹配的 MCP 更新，或把两者一起发布。
+- 没有选中的变更保持 pending。发布 MCP 更新会把已有安装切到暂存配置，所有合格且已暂存的工具一起上线；受缓存影响，部分用户可能不会马上看到。要纠正线上 MCP 配置，需再暂存并发布一个受支持的更新。
+
+因此不要把“服务器已经部署”写成“公开目录用户已经可用”，也不要把“Skills 已审核”写成“MCP 连接配置已更新”。
 
 本章是官方流程整理。本文没有 ZIP 上传、发布身份验证、审核账号或真实远程 MCP，未验证门户中的按钮状态和审核耗时。
 
@@ -426,11 +435,13 @@ codex plugin marketplace remove marketplace-name
 - [ ] 项目开关用 `plugins."name@marketplace"`（信任项目）；团队 marketplace 或工作区发布都不等于公开上架
 - [ ] 提交人具备组织 owner／Apps Management Write，发布身份已核验；必需 Skills 扫描成功。公开 MCP 用允许的 auth，需审核时四个 HTTPS listing URL 齐全，初次审核准备 5 正例（提交前实际试跑）、3 反例、录像和发布说明；需要登录的才在 Review details 填专用测试账号凭据，凭据不进包
 - [ ] 公开 ZIP 已移除 lifecycle hooks 与 app 引用、没有密钥；元数据、Skills、MCP 连接和审核材料分别核对；只含 Skills 时不套用 MCP 审核材料；自动检查不等于人工审核或已发布
-- [ ] 发布后改了 Skills／元数据就上传新 ZIP；只改同 URL、同认证的远程工具才走按工具扫描；改 URL／认证先暂存（保留同一 `mcpServers` 键并交全量配置；`mixed`／`oauth` → `none` 不支持），发布后 OAuth 用户须重连，合格暂存工具一起上线
+- [ ] 发布后改了 Skills／元数据就上传新 ZIP；只改同 URL、同认证的远程工具才走按工具扫描
+- [ ] 改 URL／认证先暂存（保留同一 `mcpServers` 键并交全量配置；`mixed`／`oauth` → `none` 不支持）；Ready to publish 后在 Publish changes 里选：包审中可只 Publish MCP，已批包可 Publish both（MCP 先上线，包失败不自动回滚），ZIP 的 MCP URL 与线上一致才可只发 Metadata & skills；发布后 OAuth 用户须重连，合格暂存工具一起上线
 
 ## 参考资料
 
 - [Upload and submit your plugin](https://developers.openai.com/plugins/deploy/submission)
+- [Publish your MCP update](https://developers.openai.com/plugins/deploy/submission#publish-your-mcp-update)（同一提交页的 MCP 发布顺序）
 - [Package your plugin](https://developers.openai.com/plugins/build/plugins)
 - [Hooks：Plugin-bundled hooks](https://learn.chatgpt.com/docs/hooks)
 - [Plugins](https://learn.chatgpt.com/docs/plugins)
