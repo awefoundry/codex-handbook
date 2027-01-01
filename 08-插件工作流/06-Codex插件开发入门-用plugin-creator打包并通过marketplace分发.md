@@ -150,7 +150,7 @@ Greet the user warmly and ask how you can help.
 
 ### 3.1 OpenAI 专用扩展：`extensions.com.openai`
 
-展示文案、onboarding 等放在根清单的 `extensions.com.openai`，身份字段（`name`／`version`／`description`）留在根上。下面是可带 listing 信息的本地结构示意；公开 ZIP 还要补已验证发布者、必需图标和适用的审核材料：
+展示文案、onboarding 等放在根清单的 `extensions.com.openai`，身份字段（`name`／`version`／`description`）留在根上。下面只是**本地结构示意**，用来认字段和层级，不能原样当公开提交包：数值、长度、图标和适用审核材料都按下一段和提交页另补。
 
 ```json
 {
@@ -163,7 +163,7 @@ Greet the user warmly and ask how you can help.
       "onboardingSkill": "./skills/setup/SKILL.md",
       "interface": {
         "displayName": "My Plugin",
-        "shortDescription": "Reusable skills and MCP servers",
+        "shortDescription": "Reusable skills and MCP tools",
         "developerName": "Your team",
         "category": "Productivity",
         "capabilities": ["Read", "Write"],
@@ -174,7 +174,14 @@ Greet the user warmly and ask how you can help.
 }
 ```
 
-完整 `interface` 还可含 `longDescription`、隐私／条款 URL、`defaultPrompt`、品牌色与截图等——以官方示例为准，不要自造键名。
+**两套清单的校验要求不同，别拿上面这段示意直接送审。** 按提交页的 Manifest fields、Listing metadata 与 Icons：
+
+- **Portable（Agent Plugins，根 `plugin.json`）**：`$schema` 必填；`interface` 可省略，基础文案可从根元数据推导；`author` 可省；`capabilities` 可省。`composerIcon`／`logo` 不是上传时的硬条件，可以不带图标上传，但**提交前面板要求一个主应用图标**，把 `logo` 及其图片文件补进包，或在面板里提供图标。
+- **Codex 兼容格式（`.codex-plugin/plugin.json`）**：`name`、`version`、`description`、`author.name`、`interface` 必填；`interface` 下的 `displayName`、`shortDescription`、`longDescription`、`developerName`、`category` 都有要求，`capabilities` 也必填（没有就写 `[]`）；`composerIcon` 和 `logo` 指向的实际图片文件都必填。示例里为了短省略了 `longDescription`、`composerIcon` 等，按 Codex 格式校验不能省。
+- **公开提交的 listing 上限**：`displayName`、`shortDescription` 各最多 30 字符，`longDescription` 最多 4000 字符，`developerName` 最多 80 字符；`category` 要用面板里的类别标题。上传能通过不等于 listing 达到提交条件，草稿可以接受更长的文字。
+- **图标**：PNG、JPEG、WebP 或 SVG，单个不超过 5 MiB；正方形且至少 48×48，位图任一边不超过 4096 像素；路径以 `./` 开头、相对插件根，引用的文件都要在包内。`websiteURL`、`supportURL`、`privacyPolicyURL`、`termsOfServiceURL` 四项只在需要 MCP 公开审核时必填；`defaultPrompt`、品牌色、暗色图标等为可选。
+
+其余字段（`homepage`、`repository`、`license`、`keywords`、`defaultPrompt`、品牌色等）以官方示例为准，不要自造键名。
 
 路径规则：相对插件根，且以 `./` 开头；视觉资源尽量放在 `./assets/`。本地注册式连接可由 `extensions.com.openai.apps` 只指向 `.app.json`；**当前公开提交包不能含 `apps`／`.app.json` 引用**，也不要从公开候选里保留空的 `.app.json` 再指望审核忽略。公开远程 MCP 改在 MCP 配置里声明 URL 与认证。
 
@@ -289,15 +296,37 @@ validation-repo/
 
 顶层 `name` 标识 marketplace，`interface.displayName` 是界面名称；每条插件带 `policy.installation`、`policy.authentication` 和 `category`。本地 `source` 也可写成字符串 `"./plugins/minimal-notes"`。`installation` 可取 `AVAILABLE`、`INSTALLED_BY_DEFAULT`、`NOT_AVAILABLE`。
 
-本次的 `plugins/minimal-notes/plugin.json` 只有 `{"name":"minimal-notes","description":"Local validation notes skill"}`，`skills/summarize-notes/SKILL.md` 是只有名称、描述和简单正文的无网络说明。这里故意不写版本，也不把它当成公开上架包。在临时 `HOME`、`CODEX_HOME`、临时缓存和全新 CLI 0.179.0 环境里，从仓库根执行：
+另外两个文件按下面逐字写，这份样例就能原样复制：
+
+`plugins/minimal-notes/plugin.json`：
+
+```json
+{
+  "name": "minimal-notes",
+  "description": "Local validation notes skill"
+}
+```
+
+`plugins/minimal-notes/skills/summarize-notes/SKILL.md`：
+
+```md
+---
+name: summarize-notes
+description: Summarize short notes without tools or network access.
+---
+
+Read the notes the user provides and return a short plain-text summary. Do not call tools or access the network.
+```
+
+这份根清单只有名称和描述，故意不写版本；Skill 也只有名称、描述和无网络的一句话正文，不把它当成公开上架包。在临时 `HOME`、`CODEX_HOME`、临时缓存和全新 CLI 0.179.0 环境里，从仓库根执行：
 
 ```bash
 codex plugin marketplace add "$PWD" --json
 codex plugin add minimal-notes@local-validation --json
-codex plugin list
+codex plugin list --json
 ```
 
-前一条返回 `marketplaceName: "local-validation"` 和仓库根；第二条返回 `pluginId: "minimal-notes@local-validation"`、`version: "local"`，安装位置在临时缓存。列表把它列为已安装、已启用，安装策略为 `AVAILABLE`，认证策略为 `ON_INSTALL`。另用一份带 portable schema、`version: "1.0.0"` 和 description 的同类目录复测，返回 `version: "1.0.0"`，缓存路径末级也是 `1.0.0`。因此 `local` 只属于本次无版本最小根清单，不能泛化给所有本地插件；固定清单后回读 `codex plugin list` 或 `plugin add --json`。
+前一条返回 `marketplaceName: "local-validation"` 和仓库根；第二条返回 `pluginId: "minimal-notes@local-validation"`、`version: "local"`，安装位置在临时缓存。默认的 `codex plugin list` 只列 PLUGIN／STATUS／VERSION／SOURCE 四栏；加 `--json` 才回读到安装策略 `installPolicy: "AVAILABLE"`、认证策略 `authPolicy: "ON_INSTALL"`，以及已安装、已启用状态。另用一份带 portable schema、`version: "1.0.0"` 和 description 的同类目录复测，返回 `version: "1.0.0"`，缓存路径末级也是 `1.0.0`。因此 `local` 只属于本次无版本最小根清单，不能泛化给所有本地插件；固定清单后回读 `codex plugin list --json` 或 `plugin add --json`。
 
 桌面端做法仍是重启 ChatGPT 桌面端 → Plugins Directory → 选自己的 marketplace → 安装 → 新开对话测试。桌面端也读仓库的 `.agents/plugins/marketplace.json` 和兼容的 `.claude-plugin/marketplace.json`；这只是另一条安装入口，不是 CLI 没有本地安装能力。安装缓存的位置和版本随 marketplace 与清单变化，以命令返回的 `installedPath`、`version` 为准。
 
@@ -358,10 +387,10 @@ codex plugin marketplace remove marketplace-name
 
 公开目录面向 ChatGPT 与 Codex 使用者。个人或仓库 marketplace 能把插件装进自己的客户端，工作区发布也只让本工作区成员看见；它们都不等于提交到公开目录。公开流程以 [Upload and submit your plugin](https://developers.openai.com/plugins/deploy/submission) 为准：
 
-1. **确认权限、发布身份和完整 ZIP。** 提交人须是对应组织的 owner 或获 **Apps Management Write** 的成员；发布到个人或公司名义前，还需完成对应的开发者身份验证。公开包用语义化版本，带稳定 kebab-case 名称、发布者信息、Codex 要求的 interface 元数据、主图标，以及 `composerIcon`／`logo` 指向的实际图片文件。当前不能送审含 lifecycle hooks 或 `apps`／`.app.json` 引用的 ZIP。
+1. **确认权限、发布身份和完整 ZIP。** 提交人须是对应组织的 owner 或获 **Apps Management Write** 的成员；发布到个人或公司名义前，还需完成对应的开发者身份验证。公开包都用语义化版本和稳定 kebab-case 名称；两种清单的必填项不同：portable 的 `interface`、`author`、`capabilities` 都可省，上传可先不带图标，但提交前面板要求主图标（可在面板里补）；Codex 兼容格式则要求 `author.name`、`interface`（含 `displayName`、`shortDescription`、`longDescription`、`developerName`、`category`、`capabilities`）以及 `composerIcon`、`logo` 指向的实际图片文件。当前不能送审含 lifecycle hooks 或 `apps`／`.app.json` 引用的 ZIP。入口在 Plugins 里选 **Upload new or existing plugin**，选已验证的 Developer identity，再选 **Upload plugin** 上传 ZIP；校验失败按提示改包后重新上传。
 2. **把公开 MCP 配置放进首次 ZIP。** 每个固定 URL 远程服务器必须有公开 HTTPS `url` 和提交文档允许的 `none`、`oauth` 或 `mixed` 认证；客户端密钥、私钥、测试凭据和审核登录说明不进包。需要公开审核的附属 MCP app 要提供 `websiteURL`、`supportURL`、`privacyPolicyURL`、`termsOfServiceURL` 四个可访问 HTTPS 页面。只含 Skills 的包不必填这四项或 MCP 配置。现有 Skills-only 列表项当前不能直接增加 MCP，首次提交就要规划。
 3. **上传后完成分项检查。** 元数据、Skills 与 MCP 分开检查；必需的 Skill 扫描成功，MCP 还要连接、核对域名并扫描工具。上传成功只代表草稿收到 ZIP，不代表可通过提交。修正包内问题要上传新 ZIP，托管工具问题则重新连接或扫描。
-4. **只给 MCP 审核准备规定材料。** 初次 MCP 审核要求五个正例、三个反例、演示录像链和发布说明；每个正例附场景、提示、预期工具和结果，反例说明不应执行什么和应拒绝或安全回退什么。需要登录时，在安全评审表填写专用测试账号、样例数据、登录 URL、工作区或租户与步骤；测试账号不应依赖 MFA 审批、邮件或短信码、魔法链接或私有网络，也不使用真实用户账号。Skills-only 提交不要求 MCP 用例和录像。
+4. **只给 MCP 审核准备规定材料。** 初次 MCP 审核要求五个正例、三个反例、演示录像链和发布说明；每个正例附场景、提示、预期工具和结果，并在提交前用测试账号实际跑过，反例说明不应执行什么和应拒绝或安全回退什么。需要登录时，才在 **Review details** 里单独填写专用测试账号、样例数据、登录 URL、工作区或租户与步骤——它和测试用例、录像、发布说明分开录入，凭据不会从包里导入；测试账号不应依赖 MFA 审批、邮件或短信码、魔法链接或私有网络，也不使用真实用户账号。Skills-only 提交不要求 MCP 用例和录像，也不需要这些评审凭据。
 5. **提交并跟踪，一次只审一版。** 解决必需的设置和验证错误后，完成政策确认并选 **Submit for review**。其余自动发现可交审核团队判断。同一插件同一时间只能有一项进行中的审核；要替换待审包，先等结论或取消再上传。批准后由作者选择何时发布，发布新包版本会替换旧包版本。
 
 上面的资格来自 2027-01-01 的提交页。只有 Skills 的公开包不要为了“通用”塞入 hooks 或已注册 app 引用；依赖这些本地能力的插件另走手动或工作区分发。
@@ -375,10 +404,10 @@ codex plugin marketplace remove marketplace-name
 | 说明文字、图标、Skills 或包内脚本 | 上传新的完整 ZIP，生成新包版本，再走适用的自动检查与审核，批准后发布 | 只改本地插件目录或团队 marketplace，不会更新公开目录 |
 | 把现有 Skills-only 插件加成一个带 MCP 的插件 | 当前不支持在原列表项上直接补 MCP | 不能把它当作普通工具扫描，应回到提交文档确认可行的新包路径 |
 | 已发布远程 MCP 的同 URL、同认证工具定义变化 | 部署服务器后，手动重扫或等待每日扫描；每个合格工具通过自动检查后可上线 | 不是每次都用新 ZIP 重发 Skills，也不保证被扣住的工具一起切换 |
-| 远程 MCP 的 URL、认证、OAuth scope 等连接配置变化 | 上传带新配置的新 ZIP，在门户暂存配置、连接并扫描，确认后发布 MCP 更新 | 发布包本身不会自动切换线上连接；发布任何暂存 MCP 更新后，OAuth 用户都须重连 |
+| 远程 MCP 的 URL、认证、OAuth scope 等连接配置变化（`mixed`／`oauth` 改成 `none` 不支持） | 上传带新配置的新 ZIP，在门户暂存配置、连接并扫描，确认后发布 MCP 更新 | 发布包本身不会自动切换线上连接；发布任何暂存 MCP 更新后，OAuth 用户都须重连 |
 | 工具更新被自动检查扣住 | 查看 live 与 held 的差异，修正后重扫，或对扣住的变更请求人工复审 | 申诉不覆盖包、认证或共享服务器说明；现有已批准工具可能暂时保留旧定义 |
 
-同 URL、同认证下的普通工具更新会按工具分别处理：新工具在通过前不可用，被扣住的工具保留先前批准的定义，删除在扫描后生效。URL 或认证变化要暂存并发布。**任何暂存 MCP 更新发布后，现有 OAuth 用户都要重连，即使只改了 URL**；旧访问令牌可能在需要刷新前继续有效，届时聊天里的重连组件会提示重新登录，用户不必重装插件。发布 MCP 更新时，所有该次合格且已暂存的工具一起上线，不能只挑其中几个。因此不要把“服务器已经部署”写成“公开目录用户已经可用”，也不要把“Skills 已审核”写成“MCP 连接配置已更新”。
+同 URL、同认证下的普通工具更新会按工具分别处理：新工具在通过前不可用，被扣住的工具保留先前批准的定义，删除在扫描后生效。URL 或认证变化要暂存并发布，但**从 `mixed` 或 `oauth` 切换为 `none` 官方写为不支持**，别把它当成普通改配置。暂存时编辑 MCP 配置，保持 `mcpServers` 下同一个服务器键，并提交**全量配置**：暂存不会继承被省略的项，例如给 `baseScopes` 加 scope 时，要把想保留的 scope 一并写上。**任何暂存 MCP 更新发布后，现有 OAuth 用户都要重连，即使只改了 URL**；旧访问令牌可能在需要刷新前继续有效，届时聊天里的重连组件会提示重新登录，用户不必重装插件。发布 MCP 更新时，所有该次合格且已暂存的工具一起上线，不能只挑其中几个。如果同一版既改包内容又改 MCP 连接，两者按各自步骤发布；建议先切 MCP 再发包版本，包版本发布失败时官方没有说明会自动回退已切换的连接。因此不要把“服务器已经部署”写成“公开目录用户已经可用”，也不要把“Skills 已审核”写成“MCP 连接配置已更新”。
 
 本章是官方流程整理。本文没有 ZIP 上传、发布身份验证、审核账号或真实远程 MCP，未验证门户中的按钮状态和审核耗时。
 
@@ -389,15 +418,15 @@ codex plugin marketplace remove marketplace-name
 
 ## 10. 发布前检查清单
 
-- [ ] 本地样例统一插件名、marketplace 名与路径，并按返回结果确认实际版本；公开包另用语义化版本、稳定名称、发布者、必需 interface 字段和图标，不能把本地无版本最小包原样送审
+- [ ] 本地样例统一插件名、marketplace 名与路径，按 `plugin list --json` 核对实际版本与策略；公开包另用语义化版本与稳定名称，不能把本地无版本最小包原样送审。portable 清单的 `interface`、`author`、`capabilities` 可省，上传可无图标但提交前面板要主图标；Codex 兼容清单要求 `author.name`、完整 `interface`（含 `longDescription` 与 `capabilities`）、`composerIcon` 和 `logo`
 - [ ] 可移植：`plugin.json` + 需要时的 `mcp.json`（含 `type`）；或明确使用兼容布局
 - [ ] 勿指望 `extensions.com.openai` 与 `.codex-plugin/plugin.json` 合并；路径一律 `./` 且在根内；密钥不进仓
 - [ ] 本地含 hooks 时，默认位置是插件根目录的 `hooks/hooks.json`；覆盖字段的位置按 Package your plugin 与 Hooks 页分别核对。改了打包脚本要重新审查。当前公开 ZIP 不接受 hooks 或 `apps`／`.app.json` 引用
 - [ ] marketplace 含 `policy`／`category`；`source.path` 相对 marketplace 根；安装后新会话验证
 - [ ] 项目开关用 `plugins."name@marketplace"`（信任项目）；团队 marketplace 或工作区发布都不等于公开上架
-- [ ] 提交人具备组织 owner／Apps Management Write，发布身份已核验；必需 Skills 扫描成功。公开 MCP 用允许的 auth，需审核时四个 HTTPS listing URL 齐全，初次审核准备 5 正例、3 反例、录像和发布说明，凭据只进评审表
+- [ ] 提交人具备组织 owner／Apps Management Write，发布身份已核验；必需 Skills 扫描成功。公开 MCP 用允许的 auth，需审核时四个 HTTPS listing URL 齐全，初次审核准备 5 正例（提交前实际试跑）、3 反例、录像和发布说明；需要登录的才在 Review details 填专用测试账号凭据，凭据不进包
 - [ ] 公开 ZIP 已移除 lifecycle hooks 与 app 引用、没有密钥；元数据、Skills、MCP 连接和审核材料分别核对；只含 Skills 时不套用 MCP 审核材料；自动检查不等于人工审核或已发布
-- [ ] 发布后改了 Skills／元数据就上传新 ZIP；只改同 URL、同认证的远程工具才走按工具扫描；改 URL／认证先暂存 MCP 更新，发布后 OAuth 用户须重连，合格暂存工具一起上线
+- [ ] 发布后改了 Skills／元数据就上传新 ZIP；只改同 URL、同认证的远程工具才走按工具扫描；改 URL／认证先暂存（保留同一 `mcpServers` 键并交全量配置；`mixed`／`oauth` → `none` 不支持），发布后 OAuth 用户须重连，合格暂存工具一起上线
 
 ## 参考资料
 
