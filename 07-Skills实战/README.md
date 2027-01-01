@@ -16,7 +16,7 @@
 
 ## 已上线文章
 
-- [用 Codex 批量压缩图片并转换为 WebP（合并版）：img-convert Skill 安装、dry-run 与结果核对](./03-批量图片压缩与格式转换Skill.md)
+- [用 Codex 和 img-convert Skill 批量转 WebP：先用 dry-run 核对文件清单，再逐张检查尺寸和体积](./03-批量图片压缩与格式转换Skill.md)（2027-01-01 在隔离环境核对 npm @dutchbase/img-convert 1.0.4、MIT 与 Node >=18 声明，用当场生成的三张样例验证 dry-run 不写输出、JSON、尺寸、透明通道和原图哈希；96 字节 WebP 重编码为 812 字节。旧截图与三张旧图的 39%／+19.7% 明确保留为 2026-08-17 历史记录）
 - [从零创建 Codex Skill：$skill-creator 或手写 SKILL.md，测试触发、禁用和打包](./04-从零创建Codex-Skill.md)
 - [Codex 用 Record & Replay 录制可复用 Skill：官方入口、录制步骤和 macOS 前提](./05-Codex用Record-and-Replay生成可复用Skill.md)
 - [Codex 检查 PHP2Shell 漏洞：安装 OpenAI 官方 php2shell-checker Skill](./07-Codex检查网站是否受PHP2Shell漏洞影响-官方php2shell-checker-Skill.md)

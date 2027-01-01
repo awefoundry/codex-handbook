@@ -1,9 +1,9 @@
 ---
 id: codex-batch-image-conversion-skill
-title: 用 Codex 批量压缩图片并转换为 WebP（合并版）：img-convert Skill 安装、dry-run 与结果核对
+title: "用 Codex 和 img-convert Skill 批量转 WebP：先用 dry-run 核对文件清单，再逐张检查尺寸和体积"
 seo_title: 用 Codex 批量压缩图片转 WebP：img-convert Skill 实测
-description: 用开源的 img-convert Skill 让 Codex 批量把图片限制到 1200px 宽并转成 WebP。本文记录安装 Skill 和命令行工具、先 dry-run 再执行、用 JSON 结果核对压缩率的完整过程，并说明哪些图转完反而变大。
-lede: 三张图，总体积减少约 39%，但其中一张 WebP 重新编码后变大了 19.7%。批量处理完一定要看每张的结果。
+description: 用第三方 img-convert 把自有样例批量转为 WebP。2027 年隔离实测保留三张合成的原图，先 dry-run 确认输出尚未写入，再核对每张的 JSON、尺寸、透明度、哈希与负压缩率；旧截图只作历史记录。
+lede: 批量成功不等于每张都更小。新样例里两张明显缩小，一张已经压过的极小 WebP 却从 96 字节涨到 812 字节；逐一读 JSON，再决定保留哪份文件。
 url: /guides/codex-batch-image-conversion-skill
 redirect_from: [/cases/img-convert-pi-liang-ya-suo-tu-pian]
 status: published
@@ -18,9 +18,8 @@ order: 3
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-08-17
-date_modified: 2026-11-04
-verified_on: 2026-08-17
-tested_cli_version: 0.147.0
+date_modified: 2027-01-01
+verified_on: 2027-01-01
 official_ref: https://github.com/dutchbase/img-converter
 keywords: [Codex 图片压缩, Codex WebP, img-convert Skill, Codex 批量转换图片, Codex Skill 实战]
 related: [create-codex-skill, mcp-getting-started]
@@ -28,18 +27,18 @@ faq:
   - q: Skill 装好了，为什么 Codex 说找不到 img-convert 命令？
     a: Skill 只告诉 Codex 怎么用工具，不会安装工具本身。还要执行 npm install -g @dutchbase/img-convert，然后用 img-convert --help 确认命令可用。
   - q: 为什么有的图转成 WebP 反而变大了？
-    a: 原图本来就是压缩过的 WebP 时，用质量 85 重新编码可能比原文件大。本次实测里那张 550×368 的 WebP 增大了 19.7%。处理完要看 JSON 结果里每张图的压缩比例，大于原图的可以保留原文件。
+    a: 会。2027-01-01 的合成小样例中，96×64 的纯色 WebP 从 96 字节变成 812 字节，JSON 的 reduction 为 -745.8。负值表示变大；应比较实际字节并保留较轻的文件。旧记录中的 19.7% 只属于 2026-08-17 的历史样本。
   - q: 会不会把小图放大到 1200px？
     a: 不会。img-convert 默认保持宽高比，也不放大小图。实测里 560×560 的 PNG 和 550×368 的 WebP 都保持原尺寸。
   - q: Windows 下 glob 一张图都匹配不到怎么办？
     a: 把路径里的反斜杠换成正斜杠，并用引号包住整个 glob，例如 "D:/images/original/**/*.{jpg,jpeg,png,webp}"。反斜杠可能被当成转义符。
 ---
 
-# 用 Codex 批量压缩图片并转换为 WebP（合并版）：img-convert Skill 安装、dry-run 与结果核对
+# 用 Codex 和 img-convert Skill 批量转 WebP：先用 dry-run 核对文件清单，再逐张检查尺寸和体积
 
 > 本文在线版：[codexguide.io/guides/codex-batch-image-conversion-skill](https://codexguide.io/guides/codex-batch-image-conversion-skill)
 
-> 核对依据：2026-08-17 在 Windows 11 24H2（26100.4652）上实测，环境为 Codex Desktop 26.810.7004.0、Codex CLI 0.147.0、Node.js 22.22.3、skills 1.5.22 和 img-convert 1.0.4。本文合并了原「真实案例复盘」里的《用开源 img-convert Skill 批量压缩图片》，两篇是同一次实测，旧网址已跳转到这里。2026-11-04 复查：npm 上 `@dutchbase/img-convert` 的最新版本仍是 1.0.4。
+> 核对依据：2027-01-01 从公开 npm 元数据确认软件包 `@dutchbase/img-convert` 为 1.0.4、许可证 MIT、`engines.node` 为 `>=18.0.0`；仓库 `package.json` 与 LICENSE 同口径。隔离环境为 Node.js 24.21.0，临时前缀安装 1.0.4，没有全局安装或改用户配置。下文 2026-08-17 的截图与 39%／+19.7% 是保留的历史证据，不是本次结果；新测试只用当场生成的三张样例。
 
 文章配图经常要做同几件事：限制宽度，转成 WebP，控制文件大小，最后确认原图没被覆盖。这套流程已经有开源工具和 Skill，不必从零写。
 
@@ -49,19 +48,36 @@ faq:
 
 | 项目 | 结果 |
 | --- | --- |
-| 图片数量 | 3 张，全部成功，失败 0 |
-| 总大小 | 237,357 → 144,698 字节，减少 92,659 字节，约 39.0% |
-| 单张变化 | JPG −48.8%，PNG −14.2%，WebP **+19.7%** |
-| 尺寸 | 1800×1200 的大图缩到 1200×800，两张小图保持原尺寸 |
-| 原图 | 没有被覆盖或删除 |
+| 图片数量 | 3 张全部返回成功，失败 0 |
+| 总大小 | 11,652,790 → 2,879,444 字节，约减少 75.3% |
+| 单张变化 | 大幅 PNG 减少 75.1%，带透明 PNG 减少 95.9%，极小 WebP 的 reduction 为 **−745.8** |
+| 尺寸 | 2400×1600、640×480、96×64 均未改变；本次没有传 `--width` |
+| 透明度 | 带 alpha 的 PNG 转成 WebP 后仍报告 `hasAlpha=true` |
+| 原图 | 转换前后逐文件 SHA-256 相同，输出写在独立目录 |
 
 要点：先 dry-run，输出目录和原图分开，处理完逐张看压缩比例。
+
+## 本次隔离实测：先计划，再逐张验收
+
+输入由隔离脚本刚刚合成：一张 2400×1600 的高熵 PNG、一张 640×480 且两侧透明度不同的 PNG，以及一张 96×64 的纯色 WebP。它们是工具行为样例，不是真实客户图片，也不代表普通照片的压缩收益。
+
+先对临时输入目录运行 `<绝对路径>/*`、`-f webp -q 85 -o <独立out> --dry-run --json`。退出码为 0，JSON 列出三张输入；随后检查输出目录，文件数为 **0**。确认后才能去掉 `--dry-run` 执行。实际转换退出码也为 0，结果有三项且没有失败项。
+
+| 样例 | 输入 → 输出 | JSON reduction | 尺寸 | 完整性核对 |
+| --- | --- | --- | --- | --- |
+| 高熵 PNG | 11,542,076 → 2,874,136 字节 | 75.1 | 2400×1600 → 2400×1600 | 无透明通道；原 SHA-256 不变 |
+| 透明 PNG | 110,618 → 4,496 字节 | 95.9 | 640×480 → 640×480 | 转换前后 `hasAlpha=true`；原 SHA-256 不变 |
+| 极小 WebP | 96 → 812 字节 | **−745.8** | 96×64 → 96×64 | 增长 716 字节；原 SHA-256 不变 |
+
+原图逐文件哈希在转换前后用 `diff` 比较，退出码 0。输出另取 SHA-256，可确认它确实是新文件。比如高熵 PNG 原图为 `85abde53…ca8237`，输出为 `9a661e82…eaaf7d`；透明 PNG 输出仍带 alpha。这里的哈希用于同一隔离目录的完整性检查，不用于识别图片内容或证明压缩画质无损失。
+
+本次没有执行实际 Codex 模型调用，也没有重装 Skill 或打开桌面端。它验证的是公开 npm 包的 CLI、Skill 文档描述的 JSON／dry-run 契约与三张样例；安装成功、退出码 0 和 negative reduction 都不能代替人工看图或像素级画质验收。
 
 ## 这个 Skill 能做什么、来源和许可证
 
 `img-convert` 基于 Sharp，仓库用 MIT 许可证。项目提供命令行工具、Node.js API、MCP 服务和一份 `SKILL.md`。本文只用最简单的组合：Codex 按 Skill 里的规则判断，再调用命令行工具处理本地图片。
 
-按仓库 README（2026-11-04 查看），它能读取 JPEG、PNG、WebP、AVIF、GIF、TIFF、HEIC 和 SVG，能输出 JPEG、PNG、WebP、AVIF、GIF 和 TIFF；还能调整尺寸、压缩质量、旋转、裁边和读取图片信息。批量任务可以传 glob 路径，也可以用 JSON 清单。
+按仓库 README 与 SKILL.md（2027-01-01 查看），它能读取 JPEG、PNG、WebP、AVIF、GIF、TIFF、HEIC 和 SVG，能输出 JPEG、PNG、WebP、AVIF、GIF 和 TIFF；还能调整尺寸、压缩质量、旋转、裁边和读取图片信息。批量任务可以传 glob 路径，也可以用 JSON 清单。
 
 ![GitHub 上的 dutchbase img-converter 公开仓库](../图片素材/07-Skills实战/03-批量图片压缩与格式转换Skill/01-img-converter公开仓库.png)
 
@@ -77,7 +93,7 @@ npx -y skills add https://github.com/dutchbase/img-converter --list
 
 ![skills 安装器识别出 img-convert](../图片素材/07-Skills实战/03-批量图片压缩与格式转换Skill/02-skills识别img-convert.png)
 
-> 图片来源：CodexGuide 实测。
+> 图片来源：CodexGuide 2026-08-17 历史实测，不是本次结果。
 
 ![仓库中的 img-convert SKILL 内容](../图片素材/07-Skills实战/03-批量图片压缩与格式转换Skill/03-img-convert-SKILL内容.png)
 
@@ -101,9 +117,9 @@ Skill 只告诉 Codex 怎么用工具，不会自动安装 `img-convert` 命令�
 npm install -g @dutchbase/img-convert
 ```
 
-实测时安装成功，npm 同时提示依赖的 `glob@10.5.0` 已弃用。这个警告没影响测试。用在生产目录或自动化流水线之前，要重新看一遍包版本、依赖审计结果和仓库更新情况，并且先拿可恢复的图片副本试。
+隔离安装 1.0.4 时 npm 提示依赖 `glob@10.5.0` 已弃用；这不代表本次样例转换失败，也不是安全审计通过。用在生产目录或自动化流水线前，应另行检查依赖与更新，并在可恢复的副本上试。
 
-当前 README 要求 Node.js 20.9.0 或更高，实测用的是 22.22.3。装完检查命令是否可用：
+当前 npm 1.0.4 的 `engines.node` 写 `>=18.0.0`；同一版本 SKILL.md 的全局安装注释却写 Node.js `>=20.9`。这是项目文档内的口径差异，本次用 Node.js 24.21.0 没有遇到安装问题。不要只凭 `engines` 断言每个旧 Node 都能运行全部依赖；在生产环境固定并验证自己的 Node 版本。装完检查帮助：
 
 ```powershell
 node --version
@@ -114,15 +130,15 @@ img-convert batch --help
 
 ![img-convert Skill 定向安装到 Codex](../图片素材/07-Skills实战/03-批量图片压缩与格式转换Skill/04-img-convert安装到Codex.png)
 
-> 图片来源：CodexGuide 实测。
+> 图片来源：CodexGuide 2026-08-17 历史实测，不是本次结果。
 
 ![CLI 安装结果和关键参数检查](../图片素材/07-Skills实战/03-批量图片压缩与格式转换Skill/05-CLI与参数检查.png)
 
-> 图片来源：CodexGuide 实测。
+> 图片来源：CodexGuide 2026-08-17 历史实测，不是本次结果。
 
 ## 写清处理规则
 
-这次用的参数：
+当年的参数：
 
 | 项目 | 设置 |
 | --- | --- |
@@ -139,7 +155,7 @@ img-convert batch --help
 
 ## 先用 dry-run 预演
 
-假设原图在 `D:\images\original`，先加 `--dry-run` 看看会处理哪些文件：
+当年示例假设原图在 `D:\images\original`，先加 `--dry-run` 看看会处理哪些文件：
 
 ```powershell
 img-convert "D:/images/original/**/*.{jpg,jpeg,png,webp}" `
@@ -157,7 +173,7 @@ glob 路径放在引号里，让 `img-convert` 自己展开文件列表。Window
 
 ![dry-run 列出三张图片且输出目录为空](../图片素材/07-Skills实战/03-批量图片压缩与格式转换Skill/06-dry-run预演结果.png)
 
-> 图片来源：CodexGuide 实测。
+> 图片来源：CodexGuide 2026-08-17 历史实测，不是本次结果。
 
 ## 确认后执行批量转换
 
@@ -176,7 +192,7 @@ img-convert "D:/images/original/**/*.{jpg,jpeg,png,webp}" `
 
 ![三张图片的批量转换 JSON 结果](../图片素材/07-Skills实战/03-批量图片压缩与格式转换Skill/07-批量转换JSON结果.png)
 
-> 图片来源：CodexGuide 实测。
+> 图片来源：CodexGuide 2026-08-17 历史实测，不是本次结果。
 
 不同图片要不同尺寸或格式时，可以让 Codex 先生成一个 JSON 清单，再跑批处理：
 
@@ -198,7 +214,9 @@ img-convert batch jobs.json --json
 
 这段话把检查、预演、执行、汇报写在了一起。Skill 本身也会提醒 Codex 先读陌生图片的信息，特别留意透明通道和动画图片。
 
-## 实测结果：哪张变小、哪张变大
+## 历史实测记录：2026-08-17 的旧样本
+
+以下文字、表格与截图保留的是 **2026-08-17** 那一次 Windows 环境的历史记录，便于追溯旧图和旧网址合并。它们不是 2027-01-01 的实测数据，不要把 39.0% 或 +19.7% 当作当前工具保证。
 
 测试集是三张公开图片：一张 1800×1200 的 JPG，一张 560×560 的 PNG，一张 550×368 的 WebP。大图等比缩到 1200×800，两张小图保持原尺寸，说明 `--width 1200` 不会放大小图。
 
@@ -216,7 +234,7 @@ img-convert batch jobs.json --json
 
 ![三组图片转换前后的尺寸和文件体积对比](../图片素材/07-Skills实战/03-批量图片压缩与格式转换Skill/08-转换前后对比.png)
 
-> 图片来源：CodexGuide 实测。
+> 图片来源：CodexGuide 2026-08-17 历史实测，不是本次结果。
 
 ## 完成后检查
 
@@ -243,3 +261,4 @@ img-convert batch jobs.json --json
 - [img-convert SKILL.md](https://github.com/dutchbase/img-converter/blob/main/SKILL.md)
 - [@dutchbase/img-convert（npm）](https://www.npmjs.com/package/@dutchbase/img-convert)
 - [MIT License](https://github.com/dutchbase/img-converter/blob/main/LICENSE)
+- [npm 元数据 @dutchbase/img-convert 1.0.4](https://registry.npmjs.org/@dutchbase%2Fimg-convert/1.0.4)

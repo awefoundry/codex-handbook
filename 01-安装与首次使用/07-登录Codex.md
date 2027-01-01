@@ -1,10 +1,10 @@
 ---
 id: deng-lu-codex
-title: 登录 Codex：ChatGPT 账号、API Key、Sign in another way 与凭据存储方式
+title: "登录 Codex 该选 ChatGPT 还是 API Key？核对无浏览器环境的设备码登录和工作区访问令牌适用范围"
 seo_title: Codex 怎么登录：ChatGPT 账号与 API Key 两种方式
 seo_description: Codex App、CLI 和 IDE 插件都支持 ChatGPT 账号登录和 API Key 两种方式。分入口说明登录步骤，包括 CLI 的 codex login，以及登录失败时的排查方法和凭据安全注意事项。
-description: Codex 可以用 ChatGPT 账号或 API Key 登录。桌面端把 API Key 放在 Sign in another way，IDE 扩展使用 Use API Key。本文说明三端步骤、MFA、cli_auth_credentials_store 的四种存法，以及怎样查看当前账号和工作区。
-lede: 先选一个入口登录。ChatGPT 账号走浏览器，API Key 从标准输入或桌面端的另一条入口进入。凭据按密码保管。
+description: ChatGPT 登录与 API Key 对应不同的用量和权限；无浏览器的设备码登录仍是一种 ChatGPT 登录流程，不是第三种计费身份。本文另按官方文档说明 Business 与 Enterprise 的 Codex 访问令牌用在哪里，并给出隔离的登录帮助与未登录状态检查。
+lede: 先判断任务需要 ChatGPT 工作区身份，还是 OpenAI Platform 的按量 API。设备码只改变怎样完成登录；企业访问令牌也不能拿来替代所有 API Key。
 url: /guides/deng-lu-codex
 status: published
 section: guides
@@ -18,9 +18,9 @@ order: 7
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-07-12
-date_modified: 2026-11-08
-verified_on: 2026-11-08
-tested_cli_version: 0.167.0
+date_modified: 2027-01-01
+verified_on: 2027-01-01
+tested_cli_version: 0.179.0
 official_ref: https://learn.chatgpt.com/docs/auth
 keywords: [Codex 登录, Sign in another way, API Key 登录, cli_auth_credentials_store, MFA, 工作区]
 related: [codex-switch-multiple-accounts, codex-access-tokens-service-accounts, codex-amazon-bedrock, windows-wsl-install-codex-cli]
@@ -35,22 +35,28 @@ faq:
     a: 写作环境没有完成 ChatGPT 或 API Key 登录，也没有桌面端。仓库里旧的 IDE 截图显示的是 GPT-5 时期的界面，没有放进这篇更新。
 ---
 
-# 登录 Codex：ChatGPT 账号、API Key、Sign in another way 与凭据存储方式
+# 登录 Codex 该选 ChatGPT 还是 API Key？核对无浏览器环境的设备码登录和工作区访问令牌适用范围
 
 > 本文在线版：[codexguide.io/guides/deng-lu-codex](https://codexguide.io/guides/deng-lu-codex)
 
-> 核对依据：2026-11-08 的 [Authentication](https://learn.chatgpt.com/docs/auth)、[Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)、[Sample Configuration](https://learn.chatgpt.com/docs/config-file/config-sample) 和 [Slash commands](https://learn.chatgpt.com/docs/cli/slash-commands)。CLI 行为来自 Linux 上的 `codex-cli 0.167.0`：`codex login --help` 与 `codex login status`。当时状态命令输出 `Not logged in`，退出码 1。没有打开桌面应用或 IDE，没有完成浏览器登录，没有配图。[0.167.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.167.0) 写了 “Sign in another way”。[0.166.0 发布说明](https://github.com/openai/codex/releases/tag/rust-v0.166.0) 的 #57366 写了在 `/status` 中显示所选 ChatGPT 工作区。
+> 核对依据：2027-01-01 打开的 [Authentication](https://learn.chatgpt.com/docs/auth) 与 [Access tokens](https://learn.chatgpt.com/docs/enterprise/access-tokens)，并保留 [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference)、[Sample Configuration](https://learn.chatgpt.com/docs/config-file/config-sample) 中的凭据存储背景。隔离环境运行 `codex-cli 0.179.0`：`codex --version` 退出码 0；`codex login --help` 列出 `status`、`--with-api-key`、`--with-access-token` 和 `--device-auth`，退出码 0；空的临时配置下 `codex login status` 输出 `Not logged in`、退出码 1。没有读取现有凭据、提交密钥或开始任何登录。
 
 本课只处理认证：选一个你已经安装好的入口，确认它认得出你的账号或 API Key。打开练习目录、读文件和改代码是下一课。Codex Cloud 的任务仍要 ChatGPT 登录，本课不把 Cloud 当作练习入口。
 
 ## 先看结论
 
-Authentication 文档写，使用 OpenAI 模型时有两种个人登录：
+Authentication 文档把本地客户端的认证分为 ChatGPT 与 API Key 两种。需要先按身份、权益与账单来选，不按按钮外观来选：
 
 - **Sign in with ChatGPT**：使用 ChatGPT 订阅或工作区提供的权限。用量遵守该工作区的权限、角色和 Enterprise 的保留与驻留设置。
 - **API Key**：按 OpenAI Platform 的 API 价格计费。用量遵守 API 组织的保留和数据共享设置，不使用 ChatGPT 套餐内的额度。
 
-本地的 ChatGPT 桌面应用、Codex CLI 和 IDE 扩展都支持这两种。Codex Cloud 要求 ChatGPT 登录。
+本地的 ChatGPT 桌面应用、Codex CLI 和 IDE 扩展都支持这两种。Codex Cloud，以及依赖 ChatGPT 工作区访问的部分能力，不能靠 API Key 或 Codex 访问令牌补齐。
+
+## 设备码是不是第三种登录身份？
+
+不是。设备码认证（beta）解决的是无浏览器、远程环境或 localhost 回调受阻时，怎样完成 **Sign in with ChatGPT**：终端给一次性代码，你在另一台有浏览器的设备打开链接并确认。它最后仍使用 ChatGPT 身份，仍看该账号或工作区的 Codex 权益、权限和用量规则。它不是独立套餐，也不是 API Key 的别名。
+
+需要先在个人账号的 ChatGPT 安全设置，或由工作区管理员在权限中启用设备码登录。然后在交互页面选择 **Sign in with Device Code**，或运行 `codex login --device-auth`。后一个选项出现在 0.179.0 的帮助里，只能证明这个客户端版本接受了该选项；本文没有完成设备授权，不能用帮助文本证明某个账号已经允许或登录成功。
 
 桌面应用在未登录屏幕上，ChatGPT 登录是 **Continue to sign in**。API Key 是 **Sign in another way**，输入密钥后选 Continue。0.167.0 发布说明把 API Key 和云厂商选项放在 “Sign in another way” 下面，并写可以通过启用 `gcp_setup_wizard` 用应用默认凭证或凭证文件配置 Google Cloud Vertex AI。云厂商的具体向导见 [Codex 接入 Amazon Bedrock](../12-官方工具与集成/16-Codex接入Amazon-Bedrock-登录向导与配置.md) 和 [Codex 接入 Google Cloud Vertex AI](../12-官方工具与集成/13-Codex接入Google-Cloud-Model-Garden.md)。本文没有打开这个子菜单。
 
@@ -79,7 +85,7 @@ API Key 登录按文档是同一屏幕上的 **Sign in another way**。密钥从
 codex login
 ```
 
-不带参数时，这是文档写的默认路径：打开浏览器做 ChatGPT OAuth。0.167.0 的 `codex login --help` 把这条命令写成 “Manage login”，并列出 `status` 子命令。
+不带参数时，这是文档写的默认路径：打开浏览器做 ChatGPT OAuth。0.179.0 的 `codex login --help` 把这条命令写成 “Manage login”，并列出 `status` 子命令。
 
 登录后：
 
@@ -103,33 +109,21 @@ codex logout
 printenv OPENAI_API_KEY | codex login --with-api-key
 ```
 
-0.167.0 的帮助把 `--with-api-key` 说明为从标准输入读密钥，示例与上面相同。不要把密钥写进命令行历史、仓库、提示词或截图。没有 API Key 需求时跳过这一节。
+0.179.0 的帮助把 `--with-api-key` 说明为从标准输入读密钥，示例与上面相同。不要把密钥写进命令行历史、仓库、提示词或截图。没有 API Key 需求时跳过这一节。
 
 API Key 登录可以做本地 Codex 流程。依赖 ChatGPT 工作区或云服务的功能会受限或不可用，文档让读者到功能对照表里看套餐差异。CLI 和桌面应用里，API Key 可以使用受支持的 OpenAI 精选插件；有些插件的连接需要 API Key 登录所没有的 OAuth，那些插件不可用。见 [插件入口](../08-插件工作流/04-Codex插件入口与工作流.md)。
 
-### 设备码
-
-远程或无图形界面、或者本机网络挡住登录回调时，文档把设备码认证（beta）写在前面：
-
-1. 在个人账号的 ChatGPT 安全设置，或工作区权限里，打开设备码登录。
-2. 在交互登录界面选 **Sign in with Device Code**，或直接运行 `codex login --device-auth`。
-3. 在浏览器打开终端给出的链接，登录，再输入一次性代码。
-
-0.167.0 的帮助里有 `--device-auth`，说明文字是空的。步骤以上面的 Authentication 页为准。本文没有走设备码。
-
-文档还写了两条退路：在有浏览器的机器上登录后，把文件形式的 `~/.codex/auth.json` 拷到无界面机器；或者用 SSH 把本机 `localhost:1455` 转发到远程，再在远程跑 `codex login`。凭据若在操作系统钥匙串里，拷贝 `auth.json` 这条不适用。把这个文件当成密码。具体命令以 Authentication 页为准，本文不重复粘贴。
-
 ### 企业访问令牌
 
-ChatGPT Enterprise 工作区里，管理员可以授予访问令牌权限。成员创建的 Codex access token 用于受信任的脚本、定时任务和私人 CI，让自动化带着工作区权限运行，而不打开浏览器。普通 OpenAI API 调用仍用 Platform 的 API Key。创建、轮换和撤销见 [Codex 访问令牌与服务账号](../11-自动化与高级工作流/14-Codex访问令牌与服务账号-CI和定时任务免浏览器登录.md)。
+ChatGPT **Business 与 Enterprise** 工作区可为获准成员开启创建 Codex access token 的权限。它是带工作区身份与 Codex 范围的凭据，适合受信任的非交互本地工作流，例如定时任务、私有 CI runner 或 app-server 自动化；普通 OpenAI API 调用仍用 Platform API key。它不是把 ChatGPT 登录换成按 API 计费，也不是允许把令牌带进不受信任的公共 CI、fork PR 或共享机器。
 
-已经有令牌时，文档的用法是：
+创建者最好通过官方控制台的 Access tokens 页面管理令牌；创建权限、本地 Codex 权限、过期时间与可撤销状态都要核对。把令牌交回 CLI 时，官方文档的输入示例是：
 
 ```bash
 printenv CODEX_ACCESS_TOKEN | codex login --with-access-token
 ```
 
-0.167.0 的帮助包含 `--with-access-token`，示例与此相同。本文没有 Business / Enterprise 工作区，没有创建令牌。
+不要把令牌值写在命令行、仓库、聊天或截图里。0.179.0 的帮助列出 `--with-access-token`，但帮助不会验证令牌是否有效；该文档还说明，公开 API 调用、工作区 Agent 触发和 Codex 自动化需要的凭据范围并不相同。仅用于普通 API 调用时，继续使用 API key。服务账号与轮换步骤另见 [Codex 访问令牌与服务账号](../11-自动化与高级工作流/14-Codex访问令牌与服务账号-CI和定时任务免浏览器登录.md)。
 
 ## IDE 扩展
 
@@ -210,7 +204,7 @@ Authentication 文档把 Codex Cloud 的多因素认证写成单独一节，因�
 | 没有打开浏览器 | 默认浏览器、弹窗拦截、网络和代理 |
 | 浏览器成功，客户端仍未登录 | 回到原来的窗口；看 `codex-login.log`；必要时重新打开登录面板 |
 | CLI 仍要求登录 | 在运行 Codex 的那个终端里执行 `codex login status`。Windows 原生和 WSL 的家目录默认各有一份配置，见 [Windows 和 WSL 安装 Codex CLI](./05-Windows和WSL安装Codex-CLI.md) |
-| 设备码不可用 | 个人安全设置或工作区权限里是否已打开；`--device-auth` 的帮助文字在 0.167.0 上是空的，以 Authentication 页为准 |
+| 设备码不可用 | 个人安全设置或工作区权限里是否已打开；`--device-auth` 的帮助文字在 0.179.0 上仍未写说明，以 Authentication 页为准 |
 | API Key 失败 | 密钥是否有效、组织是否允许调用。把密钥撤销后重发，不要把密钥发给别人排查 |
 | 能登录但不能发起任务 | 工作区是否有 Codex 权限、额度是否用完。认证成功不等于产品权限已经打开 |
 | 凭据立刻消失 | `cli_auth_credentials_store` 是否为 `ephemeral`；`keyring` 在系统凭据存储不可用时会失败 |

@@ -18,5 +18,5 @@
 3. [Codex 内容生产工作流：先建工作目录、交事实表再写稿，逐轮审校，并把发布数据带回下一轮选题](./03-Codex内容生产工作流.md)
 4. [Codex 插件入口怎么用：安装后分别检查本地会话和 Cloud 会话](./04-Codex插件入口与工作流.md)
 5. [Codex 从 GitHub Issue 到 Pull Request：云任务、@codex review、Security Review 与自动审查一篇讲清](./05-GitHub插件实战-从Issue到PullRequest让Codex跑完整流程.md)
-6. [Codex 插件开发入门：用 $plugin-creator 打包 Skills、MCP 与 Hooks，再用 marketplace 分发](./06-Codex插件开发入门-用plugin-creator打包并通过marketplace分发.md)（2026-12-10 按 Hooks 页的 Plugin-bundled hooks 和 0.175.0 补了 plugin.json 里的 hooks 声明。公开目录资格仍按 Package your plugin 的原句保留。没有安装插件，没有新增图片）
+6. [Codex 插件怎么提交到公开目录？从 ZIP 自动检查到人工审核，分清改 Skills 和更新远程 MCP 的流程](./06-Codex插件开发入门-用plugin-creator打包并通过marketplace分发.md)（2027-01-01 按官方提交与打包文档补齐 ZIP 上传、自动检查、审核、批准后发布，以及 Skills 新包与同 URL／认证远程工具扫描的区别；lifecycle hooks 仍不具备公开提交资格。隔离 CLI 0.179.0 用本地无网络最小包验证添加 marketplace 与安装为 local，没有上传、提交审核或新增图片）
 7. [Codex 安装 Superpowers 插件：让 Codex 按“先问需求、再写计划、测试先行”的流程干活](./07-Codex安装Superpowers插件-需求计划TDD工作流.md)

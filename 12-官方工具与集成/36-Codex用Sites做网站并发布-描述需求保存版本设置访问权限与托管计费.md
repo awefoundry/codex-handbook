@@ -1,8 +1,8 @@
 ---
 id: codex-sites-build-publish-website
-title: "Codex 用 Sites 做网站并发布：一句话描述需求，先存版本再上线，设置谁能访问，托管怎么计费"
+title: "用 Codex Sites 建站后怎么看用量？分清编辑消耗、托管流量和存储，核对免费期与计费计划"
 seo_title: "Codex Sites：描述需求、保存版本、访问权限与托管计费"
-description: "在 ChatGPT 网页或桌面端里，用一段描述做出网站、网页应用或小游戏，再用 Sites 发布。本文按官方文档说明怎么触发、为什么先保存版本、新站点默认谁能访问，以及托管额度和计划中的计费。"
+description: "Sites 的构建和编辑计入 Codex 用量，访客访问与存储另按托管用量计算。本文依据 2027 年 1 月 1 日公开文档，分清两类消耗、免费期、额度与计划中的计费，并给出核对方法。"
 lede: "每个部署网址都是正式环境。想先看效果，就让它保存版本、先不要部署。"
 url: /guides/codex-sites-build-publish-website
 status: published
@@ -17,8 +17,8 @@ order: 36
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-11-26
-date_modified: 2026-11-26
-verified_on: 2026-11-26
+date_modified: 2027-01-01
+verified_on: 2027-01-01
 official_ref: https://learn.chatgpt.com/docs/sites
 keywords: [Codex Sites, ChatGPT Sites, Codex 做网站, Codex 发布网站, Sites 托管计费]
 related: [codex-webmcp-site-tools, codex-browser-e2e-acceptance, codex-desktop-task-workflow]
@@ -29,16 +29,16 @@ faq:
   - q: "新站点默认谁能打开？"
     a: "官方写明，新站点只限所有者和工作区管理员，直到你改访问范围。访客能打开站点，并不等于能编辑。"
   - q: "现在就要为托管付钱吗？"
-    a: "Usage and cost 页写的是计划：托管到 2027-01-31 免费，计划 2027-02-01 起对 Plus、Pro、Business 超出月度额度的部分收费。帮助中心 FAQ 同时写，Plus 和 Pro 的托管目前包含在套餐里，Enterprise 的运行和托管费用目前免除。构建和修改计入 Codex 用量。以 2026-11-26 打开的页面为准。"
+    a: "按 2027-01-01 打开的 Usage and cost：托管免费到 2027-01-31，计划从 2027-02-01 起对 Plus、Pro、Business 超出月度额度的托管用量收费，Enterprise 按组织协议。文档计划从 1 月 1 日起在应用内显示托管用量，这不等于已经验证你的界面有该项，也不能据此推定实际扣费。构建和编辑另计入 Codex 用量。"
   - q: "这和 WebMCP 的 Site tools 是一回事吗？"
     a: "不是。Sites 是把你描述的网站发布出去。WebMCP 是网站把操作交给内置浏览器里的 Codex。两篇不要混用命令。"
 ---
 
-# Codex 用 Sites 做网站并发布：一句话描述需求，先存版本再上线，设置谁能访问，托管怎么计费
+# 用 Codex Sites 建站后怎么看用量？分清编辑消耗、托管流量和存储，核对免费期与计费计划
 
 > 本文在线版：[codexguide.io/guides/codex-sites-build-publish-website](https://codexguide.io/guides/codex-sites-build-publish-website)
 
-> 核对依据：2026-11-26 打开的官方文档 [Sites](https://learn.chatgpt.com/docs/sites)、[Create a site](https://learn.chatgpt.com/docs/sites/creating-a-site)、[Publish and share](https://learn.chatgpt.com/docs/sites/publishing-and-sharing)、[Data and connections](https://learn.chatgpt.com/docs/sites/data-and-connections)、[Manage a site](https://learn.chatgpt.com/docs/sites/managing-a-site)、[Usage and cost](https://learn.chatgpt.com/docs/sites/usage-and-cost)，以及帮助中心 [Creating and using ChatGPT Sites](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites)（页面自标 Updated: 18 days ago）。没有登录 ChatGPT，没有创建站点，没有配图。按钮名只写这两处文档里出现过的。
+> 核对依据：2027-01-01 打开的官方文档 [Sites](https://learn.chatgpt.com/docs/sites)、[Create a site](https://learn.chatgpt.com/docs/sites/creating-a-site)、[Publish and share](https://learn.chatgpt.com/docs/sites/publishing-and-sharing)、[Data and connections](https://learn.chatgpt.com/docs/sites/data-and-connections)、[Manage a site](https://learn.chatgpt.com/docs/sites/managing-a-site)、[Usage and cost](https://learn.chatgpt.com/docs/sites/usage-and-cost)，以及帮助中心 [Creating and using ChatGPT Sites](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites)（页面自标 Updated: 18 days ago）。没有登录 ChatGPT，没有创建站点，没有配图。按钮名只写这两处文档里出现过的。
 
 Sites 是在 ChatGPT 或 Codex 里描述一个网站、网页应用或游戏，再把它发布出去。你可以先说一个想法，也可以改编同事已有的站点，或带上一个已经能构建的项目。发布出去的每个部署网址都是正式环境。想先看效果，要明确说保存版本、先不要部署。
 
@@ -212,42 +212,40 @@ Publish and share 页把发布前收成三步。
 
 ## 托管计费
 
-这一节按 2026-11-26 打开的 [Usage and cost](https://learn.chatgpt.com/docs/sites/usage-and-cost) 转述。官方用了 plan（计划）和 approximate（约），下面保留这两个词，不把计划写成已经开始收费。
+先说清两种账。你在对话里让 Codex 创建、构建或编辑站点，这部分按官方说明计入套餐的 [Codex 用量](https://learn.chatgpt.com/docs/pricing)。站点发布后，访客加载页面和资源产生流量，数据库或文件占用空间产生存储用量，这两类才是 Sites 托管用量。一个计数器动了，不代表另一个也按同样的价格扣费。
 
-官方原意是：计划从 **2027-01-01** 起在应用里显示 Sites 托管用量。托管在 **2027-01-31** 之前免费。计划从 **2027-02-01** 起，对 Plus、Pro 和 Business 超出月度额度的托管用量收费。Enterprise 的账单按组织协议。
+按 2027-01-01 打开的官方 [Usage and cost](https://learn.chatgpt.com/docs/sites/usage-and-cost)，文档写的是以下安排：
 
-站点数量没有上限。构建和修改计入套餐的 [Codex 用量](https://learn.chatgpt.com/docs/pricing)。托管覆盖站点收到的流量和占用的存储。
+- 计划从 **2027-01-01** 起在应用里显示 Sites 托管用量。“计划”是文档原话；本文核对的是公开文档，没有登录看用量面板，不能替任何账号确认这项界面已经上线。
+- 托管在 **2027-01-31** 结束前免费。这里的免费指托管，不等于 Codex 的构建和编辑不计用量。
+- 计划从 **2027-02-01** 起，对 Plus、Pro 和 Business 超出月度托管额度的用量收费。这是公布的起算与规则，不是对某个账号已经扣费的确认。
+- Enterprise 的计费按组织协议。帮助中心的说明可能按当前工作区权益写成“免除”或说明限额；核对合同、管理员说明和账号内账单，比把不同页面的概括句当成统一承诺更可靠。
 
-Plus、Pro、Business 上，你的全部站点共用一份月度托管额度：
+站点数量没有固定的总量上限，但新站创建还可能有频率或周限额。Plus、Pro、Business 的所有站点共用一份月度托管额度：
 
-| 套餐 | 月度托管额度 |
+| 计划 | 月度托管额度 |
 | --- | --- |
 | Plus | 125 积分 |
 | Pro | 375 积分 |
 | Business | 每个席位 125 积分 |
-| Enterprise（按积分） | 从组织合同里的积分池扣 |
+| Enterprise（按积分） | 使用组织合同里的积分池 |
 
-Enterprise 如果是美元承诺，Codex token 和 Sites 托管费率分开，从同一笔承诺里扣。文档的例子是：10 美元 Codex 用量加 2 美元托管，用掉承诺里的 12 美元。具体费率问客户团队。
+不计流量的无存储站点大约为 0 积分；带存储的站点（**包括空数据库**）有每月 25 积分的站点基础项。流量按请求计，不是按访客人数计；文档列出的参考费率是每 10 万次请求约 15 积分，一次页面访问通常带来 30–50 次请求，取决于页面上有多少资源。数据库存储约每 1 GiB·月 150 积分；上传的图片、PDF 等文件存储约每 1 GiB·月 3.75 积分。自定义域名约每个每月 25 积分，注册费另付。Enterprise 的 Site–tunnel 约每条每 30 天 125 积分，按天分摊；同一站点连接两条 tunnel 算两次，即使没有流量也可能计入。
 
-估算用的是约数：
+这些数字适合做数量级估算，不应当作最终账单。官方估算器会按站点是否有数据库、请求量、数据库与文件存储和套餐计算；需要精确判断时，将实际用量按同一口径代入，并询问管理员或客户团队确认 Enterprise 的费率。
 
-| 使用 | 计费单位 | 约合积分 |
-| --- | --- | --- |
-| 没有存储的站点 | 每月 1 个站点 | 0 |
-| 有存储的站点，包括空数据库 | 每月 1 个站点 | 25 |
-| 流量 | 10 万次请求 | 15 |
-| 数据库存储（例如表单回复） | 存满一个月的 1 GiB | 150 |
-| 文件存储（图片、PDF 等） | 存满一个月的 1 GiB | 3.75 |
-| 自定义域名（域名注册另计） | 每月 1 个域名 | 25 |
-| Site–tunnel 连到私有系统（仅 Enterprise） | 一条连接 30 天 | 125 |
+### 为什么概览和这张账单看起来不一致
 
-一次请求是加载一个页面、一张图片或其他资源。一次页面访问通常产生约 30 到 50 次请求，视站点而定。带空数据库的站点，在产生流量之前大约每月 25 积分。如果记录存满一个月的 1 GiB，基础费和数据库存储合在一起大约 175 积分。1 GiB 大约是 1.07 GB。
+帮助中心的概览或 FAQ 更容易用一句话概括“是否包含”，计费文档则要把日期、套餐、额度和 Enterprise 协议写全。2027-01-01 打开帮助中心时，创建与使用说明仍把托管免费写到 **2027-01-31**，并说明工具调用、构建或编辑消耗另一份 Codex 用量。不要把旧概览里的“目前包含”外推成 2 月以后仍无限免费，也不要用计费计划反推每个账号的界面、权益或实际扣款已经变化。
 
-Enterprise 的 Site–tunnel：大约 125 积分 / 30 天，按天分摊。每一对 Site 和 tunnel 在每个 UTC 日只计一次，即使站点未发布或没有流量。当天没有挂上任何 Site 的 tunnel 计为 0。三个 Site 共用一条 tunnel 计三次。一个 Site 挂两条 tunnel 计两次，包括从一条换到另一条。同一 UTC 日断开再连上同一对，仍计一次。
+### 一次可复核的检查顺序
 
-页面上的估算器假设存满一个月。选 **This Site has a database** 会把基础费算进去，即使保存的记录是 0。自定义域名和 Enterprise 的 tunnel 要按上表另加。本文没有在估算器里代填数字。
+1. 先在已经授权的 Sites 界面确认账号与计划，不要拿个人账号的数字核对工作区账单。
+2. 分开记下 Codex 对话或任务用量与 Sites 托管用量。保存版本、反复修改说明文字属于编辑；访客请求、数据库记录和文件才进入托管核对。
+3. 有流量时，同时记录日期、请求量、数据库容量和文件容量；只有访问次数，算不出数据库的空库基础项或存储费用。
+4. 将免费期、套餐额度和账单显示状态分别核对。看到一个数字，不要补写官方没有说明的实时扣款结论。
 
-帮助中心 FAQ 和这一页要一起看，不要只记一句。FAQ 写：Plus 和 Pro 的 Sites 托管目前包含在套餐里，创建数量没有固定上限，构建或编辑仍计入 Codex 用量；Enterprise 的运行和托管费用目前免除，用量和存储上限仍然有效。这和「计划 2027-02-01 起对超额部分收费」不冲突：一个说的是今天，一个说的是计划中的起算日。Enterprise 将来按积分还是按美元，FAQ 写由工作区协议决定。
+本文没有创建或部署站点，也没有看到真实用量面板；所以这里不展示用量截图，也不声称某个面板已经按计划日期更新。
 
 ## 常见问题
 
@@ -264,6 +262,6 @@ Enterprise 的 Site–tunnel：大约 125 积分 / 30 天，按天分摊。每�
 - [Publish and share](https://learn.chatgpt.com/docs/sites/publishing-and-sharing)
 - [Data and connections](https://learn.chatgpt.com/docs/sites/data-and-connections)
 - [Manage a site](https://learn.chatgpt.com/docs/sites/managing-a-site)
-- [Usage and cost](https://learn.chatgpt.com/docs/sites/usage-and-cost)（2026-11-26 核对）
+- [Usage and cost](https://learn.chatgpt.com/docs/sites/usage-and-cost)（2027-01-01 核对）
 - [Creating and using ChatGPT Sites](https://help.openai.com/en/articles/20001339-creating-and-using-chatgpt-sites)
 - [ChatGPT Sites Terms](https://openai.com/policies/chatgpt-sites-terms/)
