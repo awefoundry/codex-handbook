@@ -62,10 +62,14 @@ faq:
 
 工作区管理员确实能做的，是给 Chat 和 Work/Codex 分别设置起始默认值：在受支持的地方选起始模型、推理强度、速度和新会话行为。但官方紧接着写了：**「Treat these choices as defaults, not permissions.」** 起始默认值不授予不可用模型的访问，也不能覆盖既有要求。可用模型仍取决于成员的席位、角色、工作区或 API 身份、强制生效的工作区要求，以及他正在使用的具体产品表面。
 
-这也解释了两个常见落差：
+这也解释了三个常见落差：
 
 - **同一个工作区，不同客户端看到的模型可能不同。** 用 ChatGPT 登录时，表格里的条件写的是「该客户端支持的模型」加上身份可用的访问——具体客户端得支持才有得选。
-- **不同模型的启用方式不同，默认还可能是关的。** 文档列出：GPT-6.2 Astra 与 GPT-6.2 Sol 在 Enterprise 和 Edu 发布时默认关闭；GPT-6 Sol 与 GPT-6 Luna 在 Enterprise 发布时默认关闭；GPT-6.1 Sol 在 Enterprise 和 Edu 默认关闭，都要管理员在工作区模型设置里启用。GPT-6 Astra 同样默认关闭，工作区所有者可通过模型设置给工作区或特定角色启用，而且「启用访问」和「选一个起始模型」是两个决定。快速模式（Fast）的可用性还取决于工作区、产品表面和 `requirements.toml` 里强制生效的 `features.fast_mode`；它不能覆盖工作区或产品的可用性。文档还说，管理员预览（Admin preview）里 Preview 与 Launch 是两套开关——预览决定谁可以在发布前试用，Launch 决定预览结束后谁有访问。
+- **不同模型的启用方式不同，默认还可能是关的。** 文档按模型分别列出范围和默认值：
+  - GPT-6.2 Astra 与 GPT-6.2 Sol 在 Enterprise 和 Edu 发布时默认关闭；GPT-6 Sol 与 GPT-6 Luna 在 Enterprise 发布时默认关闭；GPT-6.1 Sol 在 Enterprise 和 Edu 默认关闭——都要管理员在工作区模型设置里启用。
+  - **GPT-6 Astra 是另一个独立模型，不是 GPT-6.3 Astra。** 文档写明它在合资格的 ChatGPT Enterprise 和 Edu 工作区发布时默认关闭，要由工作区所有者通过模型设置给整个工作区或特定角色启用，既有产品资格仍然适用；「启用访问」和「选一个起始模型」是两个决定。
+  - 快速模式（Fast）的可用性取决于工作区、产品表面和 `requirements.toml` 里强制生效的 `features.fast_mode`。该设置只是把**受管本地 Codex 客户端**的 Fast 钉住为开或关，不是起始默认值，也不能覆盖工作区或产品的可用性。
+  - 文档还说，管理员预览（Admin preview）里 Preview 与 Launch 是两套开关——预览决定谁可以在发布前试用，Launch 决定预览结束后谁有访问。
 - **Codex cloud 的默认模型不能改。** 文档写明「Codex cloud doesn't support changing its default model」，工作区里给本地 Codex 设的默认不会自动变成 cloud 的默认。
 
 此外，Models 页还提到，你看到的模型和设置取决于计划、工作区和分批发布（rollout）。所以哪怕工作区同一、客户端同一，文档也没有承诺每个人同一时间看到完全相同的选项。
@@ -84,7 +88,7 @@ Roles and workspace permissions 的文档把这种关系概括成一句话：**�
 
 **权限 profile 和沙箱管的是「跑起来之后能做什么」。** 官方原文：「A permission profile can't grant model access. Model access also can't weaken the sandbox, approval policy, network controls, or source-system permissions that apply to a run.」本地权限 profile 可以收紧本地运行时的文件读写、网络与审批，但它不能授权工作区功能或模型；模型可用也不代表可以越出沙箱、审批或来源系统的限制。
 
-**起始默认值、角色权限、席位各管一层。** 管理员设的起始模型和最高推理强度、角色能用的功能、席位决定能进入哪些产品表面——任何一层都不替另一层授权。用 ChatGPT 登录时还要看当前客户端是否支持该模型；用 API key 时则回到 API 组织和项目。
+**起始默认值、角色权限、席位各管一层。** 管理员设的起始模型、角色能用的功能、席位决定能进入哪些产品表面——任何一层都不替另一层授权。对 Work 和 Codex，Enterprise 管理员还能给受支持的模型设最高推理等级与速度上限，限制成员能选到哪一档，而不必关掉该模型的访问；这是上限，不是起始默认值。用 ChatGPT 登录时还要看当前客户端是否支持该模型；用 API key 时则回到 API 组织和项目。
 
 ## 常见问题
 

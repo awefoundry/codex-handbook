@@ -30,7 +30,7 @@ faq:
   - q: "Top chats 是按最近 30 天的用量排的吗？"
     a: "不是。Top chats 先筛出本机可用、过去 30 天内活跃过的会话，再按每个会话的生命周期 credits 或 spend 排名，这个累计可以包含 30 天之前。"
   - q: "Personal Analytics 里的数字就是账单吗？"
-    a: "不是。它是用量与成本估计视图；美元金额只是估计，可能漏掉子代理、独立任务、图片、工具或后台活动。实际计费以工作区账单为准。"
+    a: "不是。Personal Analytics 是个人用量视图，不是账单。桌面端 Usage 或 Usage & billing 面板里，credit 计划中与 credits 并列显示的美元金额是估计值；帮助页列出的漏项只针对单个会话的用量估算。实际计费以工作区账单和发票为准。"
 ---
 
 # Codex 的 Personal Analytics 插件能看到同事的用量吗？个人记录与团队汇总的边界
@@ -76,22 +76,27 @@ faq:
 
 所以，「满五人仍缺分类」要先看**分类这一层**是否也满 5 名活跃 Codex 用户，而不是只数整个工作区的人头；再看工作区是否真的启用了它、以及当时是否有可用的聚合数据。
 
-## 30 天汇总、Top chats 和账单有何不同
+## 插件、桌面 Usage 面板与账单各看什么
 
-同一个界面里有好几套时间口径，混着看最容易得出错误结论：
+插件、桌面端面板和发票各有自己的入口与口径，混着看最容易得出错误结论：
 
-| 视图 | 覆盖范围 | 时间口径 | 是不是账单 |
+| 入口与视图 | 覆盖范围 | 时间或计量口径 | 是不是账单 |
 | --- | --- | --- | --- |
-| Personal Analytics 的工作区汇总 | 工作区聚合的 Work 与 Codex 趋势 | 固定回看 30 天 | 不是 |
-| Usage/Analytics 里的 7d、30d 图表 | 所选周期的用量，可按 product、model、reasoning、speed 分组 | 所选周期内 | 不是 |
-| Top chats | 本机可用的 Work 与 Codex 会话 | 先筛近 30 天内活跃过的会话，排名看会话**生命周期**的 credits 或 spend | 不是 |
-| Settings > Usage 与工作区账单 | 月度用量、剩余量与重置日；实际计费 | 按月 | 以工作区账单和发票为准 |
+| Personal Analytics 插件的工作区汇总 | 工作区聚合的 Work 与 Codex 趋势 | 固定回看 30 天 | 不是 |
+| Personal Analytics 插件的 Top chats | 本机可用的 Work 与 Codex 会话 | 先筛近 30 天内活跃过的会话，排名看会话**生命周期**的 credits 或 spend | 不是 |
+| 桌面端 Settings > Usage 或 Usage & billing 的 Overview | 工作区设置的月度限额：已用、剩余，以及可得时的重置日 | 帮助页称「Monthly limit」，不等于统一账单周期 | 不是 |
+| 桌面端 Settings > Usage 或 Usage & billing 的 Analytics | 该面板支持范围内的用量：7d、30d 图表与 credits 或 spend 历史，可按 product、model、reasoning、speed 分组 | 所选周期内 | 不是 |
+| 工作区账单与发票 | 实际计费 | 以工作区账单和发票为准 | 是 |
 
-**30 天汇总与 7d/30d 图表**：工作区汇总是固定回看 30 天；`7d` 和 `30d` 图表显示的是所选周期内的用量。帮助页还说明，月度用量和会话总计通常约每分钟刷新一次，历史图表更新更慢，最近的活动可能晚些才出现。
+**插件和桌面面板是两个入口。** Personal Analytics 是 ChatGPT 桌面端的可选插件；`Settings > Usage` 或 `Settings > Usage & billing` 里的 Overview 与 Analytics 是另一处面板，不装插件也能在受支持的工作区出现。帮助页说，Overview 与 Analytics 这两个标签适用于受支持的 credit 计费 Enterprise 与 Edu 计划以及按 token 计费的 Enterprise 计划，**FedRAMP 工作区除外**——这条例外说的是桌面 Usage 面板，不能套到 Personal Analytics 插件上。
 
-**Top chats**：它列的是「这台设备上可用、过去 30 天内活跃过」的 Work 和 Codex 会话；每个会话的排名反映的是它的**生命周期** credits 或 spend，可以包含 30 天之前的历史。所以 30 天只是筛选「最近还活跃过的本机会话」，不是排名的统计窗口，其他设备上的会话也不在其中。
+**30 天汇总与 7d/30d 图表**：Personal Analytics 的工作区汇总是固定回看 30 天；桌面面板 Analytics 标签里的 `7d` 和 `30d` 图表显示的是所选周期内的用量。帮助页还说明，月度用量和会话总计通常约每分钟刷新一次，历史图表更新更慢，最近的活动可能晚些才出现。
 
-**账单**：帮助页说，credit 计划里与 credits 并列显示的美元金额是估计值；要确认实际计费，应让工作区所有者查看发票。月用量还可能包含没有出现在 Work 与 Codex 明细里的 Chat 或其他产品活动；按 token 计费的 Enterprise 计划里，连 Instant 的文本回复也按可计费 token 计算。单个会话的用量估计也可能漏掉委派给子代理或独立任务的工作、图片与其他单独计费的工具、后台活动，以及上报延迟。因此 Top chats 既不是 7d/30d 图表，也不是账单。
+**Top chats**：它列的是「这台设备上可用、过去 30 天内活跃过」的 Work 和 Codex 会话；每个会话的排名反映的是它的**生命周期** credits 或 spend，可以包含 30 天之前的历史。所以 30 天只是筛选「最近还活跃过的本机会话」，不是排名的统计窗口；本机不可用的会话不列入，但文档没有说会话必须在这台设备上创建。
+
+**月度限额与重置日**：面板的 Overview 在 `Plan limits` 下显示 `Monthly limit` 的已用、剩余和（可得时的）重置日。它是工作区为这个面板设置的月度限额，不是所有产品共用的一张账单，也不能当成统一账期。
+
+**账单**：帮助页说，在 credit 计划里，与 credits 并列显示的美元金额是估计值，不是另一笔收费；若页面只显示 credits，可由工作区所有者或管理员检查用量可见性里的估算费用设置。要确认实际计费，应让工作区所有者查看发票。月度限额还可能包含没有出现在 Work 与 Codex 明细里的 Chat 或其他产品活动；按 token 计费的 Enterprise 计划里，连 Instant 的文本回复也按可计费 token 计算，这些活动可能计入发票，即使没有出现在 Work 与 Codex 明细里。帮助页列出的会话估算漏项——委派给子代理或独立任务的工作、图片与其他单独计费的工具、后台活动，以及上报延迟——说的是**单个会话的用量估算**，不是 Personal Analytics 插件或面板的全部数据。因此 Top chats 既不是 7d/30d 图表，也不是账单。
 
 ## 常见问题
 
@@ -101,7 +106,7 @@ faq:
 
 **Top chats 是按最近 30 天的用量排的吗？** 不是。Top chats 先筛出本机可用、过去 30 天内活跃过的会话，再按每个会话的生命周期 credits 或 spend 排名，这个累计可以包含 30 天之前。
 
-**Personal Analytics 里的数字就是账单吗？** 不是。它是用量与成本估计视图；美元金额只是估计，可能漏掉子代理、独立任务、图片、工具或后台活动。实际计费以工作区账单为准。
+**Personal Analytics 里的数字就是账单吗？** 不是。Personal Analytics 是个人用量视图，不是账单。桌面端 Usage 或 Usage & billing 面板里，credit 计划中与 credits 并列显示的美元金额是估计值；帮助页列出的漏项只针对单个会话的用量估算。实际计费以工作区账单和发票为准。
 
 ## 下一步
 

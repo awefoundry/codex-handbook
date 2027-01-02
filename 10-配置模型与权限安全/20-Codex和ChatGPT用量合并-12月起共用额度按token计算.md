@@ -2,6 +2,7 @@
 id: codex-chatgpt-shared-usage-limits
 title: "ChatGPT 和 Codex 共用额度时，Instant、语音和 dot 任务怎么算？"
 seo_title: "ChatGPT 与 Codex 共用额度：哪些席位共享，Instant、语音和 dot 任务怎么算"
+seo_description: "ChatGPT 与 Codex 的共享额度按套餐和席位分开：已启用共享额度的 Plus 与合资格自助 Business Standard 同时看 5 小时和每周两个窗口，Pro 各档与 Business Premium 只看每周。Instant 文本回复不计入，语音、生图、更高推理和 deep research 报告可能计入；dot 自身目前不扣，代开任务计。"
 description: "2026 年 12 月起 ChatGPT 与 Codex 的共享额度按套餐和席位分开：已启用共享额度的 Plus 与合资格自助 Business Standard 同时看 5 小时和每周两个窗口，Pro 各档与 Business Premium 只看每周。Instant 文本不计入共享额度，语音、生图、更高推理和 dot 代开任务要计；文件上传仍有独立限制。"
 lede: "共享额度不是一个桶配一个窗口。Plus 和合资格 Business Standard 要 5 小时与每周都有余量，Pro 和 Business Premium 只看每周；Instant 文本不计入，语音、生图、更高推理和 dot 代开的任务要计。"
 url: /guides/codex-chatgpt-shared-usage-limits
@@ -67,9 +68,9 @@ faq:
 
 这一节回答一个常见疑问：「周额度明明还有，为什么已经不能用了？」
 
-- **Plus 与 Business Standard 要两个窗口都有余量。** 官方原话是这两个席位「require usage left in both the 5-hour and weekly periods」，并且「The 5-hour reset doesn't refill the weekly allowance」。所以 5 小时窗口用完时，即使每周窗口还显示有剩余，也只能等 5 小时重置；而 5 小时重置不会给周额度补回来。
+- **Plus 与 Business Standard 要两个窗口都有余量。** 官方原话是这两个席位「require usage left in both the 5-hour and weekly periods」，并且「The 5-hour reset doesn't refill the weekly allowance」。所以要继续使用内含额度，5 小时和每周两个窗口都要有余量；可以在 Settings > Usage 里查看两个重置时间，5 小时重置不会给周额度补回来。
 - **Pro 与 Business Premium 的共享额度只有每周限制。** 但如果通知里点名的是某个模型或某项功能的独立限制，就看那条通知上的重置时间，不要和共享额度的窗口混在一起。
-- **用完共享额度之后**，仍然可以新开一个 Instant 对话做文本聊天；想继续用更高推理、进阶模型或 Codex，要等额度重置。Plus 或 Pro 可以升级，或在符合条件时购买个人 credits；Business 的合资格请求可以用工作区 credits，但受支出上限约束——买个人 credits 不会抬高那项上限。
+- **用完共享额度之后**，仍然可以新开一个 Instant 对话做文本聊天；想继续用更高推理、进阶模型或 Codex，可以等额度重置，也可以看有没有可用的 banked reset 或升级套餐。按 11369540，完整的 banked reset（full banked reset）会把每个未到 100% 的受覆盖额度补满；如果你用的是共享额度，它会同时作用于 ChatGPT 与 Codex，周额度被恢复时每周重置日期可能改变。此外，Plus 或 Pro 可以在符合条件时购买个人 credits；Business 的合资格请求可以用工作区 credits，但受支出上限约束——买个人 credits 不会抬高那项上限。
 - 到了共享额度上限，在已有对话里选择 Instant **不一定能让 Send 重新可用**；官方说若还是发不出去，就新开一个 Instant 对话或等重置。切回 Instant 也不会让已经停下的 Codex 任务重新开始。
 - 剩余共享额度下降不代表你多付了钱：使用内含额度不产生额外费用。想在 Plus 或 Pro 上确认是否用了购买的 credits，官方指到桌面端的 Settings → Usage & billing → Analytics 里的 Credits history。
 
