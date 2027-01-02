@@ -1,152 +1,120 @@
 ---
 id: codex-data-controls-training
-title: Codex 对话会被用来训练吗：Improve the model、Include environments 和例外情况
-seo_title: Codex 对话会被用来训练吗：数据控制与 Include environments
-description: Codex 任务会不会被拿去训练模型，取决于账号类型和几个开关。本文按 OpenAI 帮助中心整理：个人账号在哪里关、Include environments 为什么要单独关、点赞点踩和 Daybreak 会话的例外，以及怎么确认设置没被改回去。
-lede: 个人账号默认开着。关掉 Improve the model 还不够，Codex 设置里的 Include environments 要单独看。
+title: "Codex 对话会被用来训练吗？个人偏好、反馈和 Daybreak Blue 的例外"
+seo_title: "Codex 对话会被用来训练吗：个人训练偏好、反馈和 Daybreak Blue 的例外"
+description: "个人 ChatGPT 账号的模型训练偏好适用于 Codex 对话：关掉 Improve the model for everyone，或在 Privacy Portal 选择不训练，任选其一即可；退出针对新内容，不删除历史。个人主动反馈仍可能让整段对话进入训练；组织默认不训练，要另签协议或主动 opt in；Daybreak Blue 有单独且默认开启的设置，安全分类器标记的互动另算。"
+lede: "个人账号的训练偏好适用于 Codex 对话；退出训练不删除历史，但主动反馈仍可能关联整段对话。组织默认不训练，另有协议或 opt in 的例外；Daybreak Blue 有自己的设置，也单列安全分类器例外。"
 url: /guides/codex-data-controls-training
 status: published
 section: guides
 category: F-config-model-security
 topic: 配置、模型与权限
-content_type: 教程
-source_tag: 社区热点
+content_type: 解释
+source_tag: 官方功能
 entry_tags: [App, CLI, Web]
 difficulty: 入门
 order: 23
 author: CodexGuide
 contributors: [CodexGuide]
 date_published: 2026-11-04
-date_modified: 2026-11-04
-verified_on: 2026-11-04
-official_ref: https://help.openai.com/en/articles/7730893
-keywords: [Codex 训练数据, Codex 数据控制, Improve the model for everyone, Codex Include environments, Codex 隐私设置, Codex 关闭训练]
-related: [codex-daybreak-blue, permissions-sandbox-approvals, codex-plugin-hook-audit]
+date_modified: 2027-01-02
+verified_on: 2027-01-02
+official_ref: https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt
+keywords: [模型训练, 数据控制, Include environments, 反馈, Daybreak Blue]
+related: [codex-daybreak-blue, codex-unix-session-log-permissions, codex-desktop-git-diff-analytics]
 faq:
-  - q: Plus 和 Pro 用户的 Codex 任务默认会被用来训练吗？
-    a: 会。帮助中心写明，Free、Plus、Pro 的个人工作区默认开启数据共享。要关，就在 Settings → Data controls 里关掉 Improve the model for everyone，或者在 Privacy Portal 里选 Do not train on my content，二选一即可。
-  - q: 关了 Improve the model 之后，Codex 还要另外设置什么？
-    a: Codex 设置里有一个单独的 Include environments，控制 Codex 环境里的额外上下文能不能用于训练。改 ChatGPT 设置或走 Privacy Portal 都不会改到它，要去 Codex 设置里单独确认。
-  - q: 有人说开关被偷偷打开了，是真的吗？
-    a: 2026-11 和 2026-09 的 Hacker News 上都有用户这么报告，OpenAI 没有确认过设置被重置。本文没法验证，只建议定期去设置页看一眼。
-  - q: Business 和 Enterprise 账号呢？
-    a: 帮助中心写明，ChatGPT Business、Enterprise、Edu 和 API 的内容默认不用于训练。在这些工作区里点赞点踩，也不会让对应对话进入训练。
+  - q: "关了 Improve the model for everyone，Codex 还要另外关 Include environments 吗？"
+    a: "现行官方文档没有这项要求。帮助中心写明个人 ChatGPT 账号的 ChatGPT model-training preference 适用于 Codex 对话；关掉 Improve the model for everyone，或在 Privacy Portal 选 Do not train on my content，两者选一就够。旧版文章要求另关 Include environments，本版已删去；这也不等于断言该设置项已从界面消失。"
+  - q: "退出训练会把以前的对话删掉吗？"
+    a: "不会。帮助中心明确说关掉 Improve the model for everyone 不会删除或隐藏已保存的对话；要删内容得单独删对话或删账号。退出只针对新的对话与任务，文档也没有承诺追溯删除此前的内容。"
+  - q: "我已经退出了训练，主动给回复点赞还算不算是例外？"
+    a: "算。对个人计划，即使已退出训练，主动提交反馈（如赞或踩）仍可能让与那条反馈相关的整段对话被用于改进模型。"
+  - q: "公司账号也是同一个规则吗？"
+    a: "不是。Business、Enterprise、Edu 默认不使用工作区内容训练；Enterprise/Edu 要组织另签协议，Business 要组织主动 opt in 才行，主动反馈本身不会授权训练。"
+  - q: "Daybreak Blue 的对话有什么不同？"
+    a: "Daybreak Blue 有单独的模型改进设置，默认开启，可以关闭，按账号级生效；它关闭后，被安全分类器标记的互动仍可能用于改进系统级与模型级防护。"
 ---
 
-# Codex 对话会被用来训练吗：Improve the model、Include environments 和例外情况
+# Codex 对话会被用来训练吗？个人偏好、反馈和 Daybreak Blue 的例外
 
 > 本文在线版：[codexguide.io/guides/codex-data-controls-training](https://codexguide.io/guides/codex-data-controls-training)
 
-> 核对依据：OpenAI 帮助中心 [Data controls in ChatGPT](https://help.openai.com/en/articles/7730893)（2026-11-04 抓取时页面显示当天更新）、[How your data is used to improve model performance](https://help.openai.com/en/articles/5722486) 和 [Advanced Account Security](https://help.openai.com/en/articles/20001221-advanced-account-security)。设置项名称按英文界面原文写。本文没有截图：编辑部的测试机没有登录 ChatGPT 账号，没有拍到设置页。
+> 核对依据：2027-01-02 重读 OpenAI 帮助中心 [Data controls in ChatGPT](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt)（页面标示 2026-12-31 07:45 北京时间更新）与 [How your data is used to improve model performance](https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance)（2026-12-29 02:08 更新），并参照 [Using Codex with your ChatGPT plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)。本文只解释文档里的政策口径：没有登录账号，没有修改任何设置或验证界面，没有截图。
+>
+> 2027-01-02 改写：旧版曾要求到 Codex 设置里另找 Include environments 并单独关闭。现行两篇帮助页写明，个人 ChatGPT 账号的模型训练偏好适用于 Codex 对话；本文删去这项额外开关要求，也不断言那个设置项是否已从界面消失。
 
-## 先看结论：按账号类型看默认值
+「Codex 里的对话会不会被拿去训练？」答案并不只取决于一个开关。官方现行的文字把问题分成几层：你是谁（个人账号还是组织工作区）、你处在什么场景（普通对话还是 Daybreak Blue 这类 Trusted Access）、你有没有主动点反馈。这几层的默认值和例外各不相同。
 
-| 账号 | 默认会不会用于训练 | 要做什么 |
-| --- | --- | --- |
-| Free、Plus、Pro 个人工作区 | 会 | 关 Improve the model for everyone，再查 Codex 的 Include environments |
-| ChatGPT Business、Enterprise、Edu | 不会 | 以组织的策略为准 |
-| API Key（Platform） | 不会 | 组织所有者开启数据共享时例外 |
+一句话结论：**对个人 ChatGPT 账号，ChatGPT 的模型训练偏好同样管 Codex 对话**——在 ChatGPT 的 Data controls 里关掉 Improve the model for everyone，或在 Privacy Portal 选 Do not train on my content，任选其一即可；退出只影响新内容，不删除历史。个人若主动提交反馈，与该反馈相关的整段对话仍可能被用于训练。组织（Business、Enterprise、Edu）默认不训练，Enterprise/Edu 要另签协议、Business 要主动 opt in；Daybreak Blue 有单独且默认开启的设置，安全分类器标记的互动仍可能用于改进防护。
 
-个人账号还有两个例外。**点赞或点踩**会让那段对话可以被用于训练，即使你已经关了开关。**Daybreak 等 Trusted Access 会话**里的内容也可能被用于训练。详见下文。
+## 个人偏好覆盖什么
 
-## 这次为什么又有人问
+帮助中心 [How your data is used to improve model performance](https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance) 的 Codex 一节只有一句，但很关键：**「When you use Codex with a personal ChatGPT account, your ChatGPT model-training preference applies to your Codex conversations.」** Data controls 帮助页也给出同一路径：在 ChatGPT 的 Data controls 里调整 Improve the model for everyone，决定你的对话是否帮助训练模型。
 
-2026-11-03 22:53（北京时间），Hacker News 上出现一帖 [「OpenAI seems to be silently re-enabling model training on Codex chats」](https://news.ycombinator.com/item?id=50352757)，截至 11-04 有 432 分、134 条评论。发帖人说，他和公司同事发现 Codex 的训练开关又被打开了。帖子里还提到 2026-09-10 的一帖 [Tell HN](https://news.ycombinator.com/item?id=49643556)，那次有 487 分、189 条评论，报告的现象差不多。
+具体看几条官方的说法：
 
-这些都是**用户报告，OpenAI 没有确认**设置会被自动改回去。本文没法验证。下面只讲官方文档怎么写、开关在哪里，以及怎么定期确认。
+- **默认值。** 个人工作区（ChatGPT Free、Plus、Pro）默认开启数据共享。
+- **两种退出方式等效。** 在 ChatGPT 的 Settings > Data controls 关掉 **Improve the model for everyone**，或在 OpenAI 的 Privacy Portal 选择 **Do not train on my content**——官方明确说「Either option is sufficient for ChatGPT conversations and Codex tasks. You don't need to do both.」
+- **退出后管什么。** 退出之后，新的对话不会被用于改进模型；官方 FAQ 补充，这既包括新对话，也包括它们衍生的数据（如基于你的对话生成的合成数据或推理链）。
+- **不管什么。** 主动提交的反馈是例外（见下文）；Daybreak Blue 有单独的设置；语音模式另有一个独立的数据共享开关。临时对话在保持临时状态时不用于改进模型，保存后变成普通对话，跟随账号设置。
 
-## 个人账号：关闭 Improve the model for everyone
+另外，登录状态下 Improve the model for everyone 会作用于你账号的网页与移动设备。旧版曾把「到 Codex 设置里另找 Include environments 并单独关闭」列为必需动作；现行两篇帮助页都把个人 ChatGPT 账号的训练偏好直接用于 Codex 对话，不再要求额外关闭某一项 Codex 设置。本文因此删去这一要求。但文档没有说明该设置项现在是否还存在，我们也不写「界面上已经没有它」。
 
-帮助中心写明，Free、Plus、Pro 的个人工作区默认开启数据共享。关掉它不会删除聊天记录。
+## 退出训练会不会删除历史
 
-**网页版（已登录）**
+不会。Data controls 帮助页在「What happens to saved chats」里写得很直接：**关闭 Improve the model for everyone 不会删除或隐藏已保存的对话。**
 
-1. 打开账号菜单。
-2. 选 **Settings**。
-3. 选 **Data controls**。
-4. 点 **Improve the model for everyone**，关掉，点 **Done**。
+- 普通对话留在历史里，归档的仍在归档里；锁定的对话仍被保存，只是从常规侧栏、搜索、最近记录、通知和预览中隐藏；
+- 项目里的对话仍在项目中；
+- **归档一个对话不改变它能不能用于训练**，训练与否仍看你的 Improve the model for everyone 设置；
+- 想删内容要另外删对话或删账号，这是另一件事。
 
-**iOS 和 Android**
+也不要把「退出」理解成「把过去抹掉」：帮助中心说的是退出后不会用你的**新**对话改进模型，并没有承诺追溯删除此前的内容或撤回已经发生的训练。
 
-1. 打开侧边栏。
-2. 点头像进入 **Settings**。
-3. 选 **Data controls**。
-4. 关掉 **Improve the model for everyone**。
+顺便说清临时对话：保持临时状态时，它不出现在历史里，不创建或更新记忆，也不用于改进模型，但可能为安全目的保留最多 30 天；一旦保存，它就变成普通对话，按账号的模型改进设置处理。
 
-登录状态下，这个开关对你账号下的网页和手机端都生效。没登录时用 ChatGPT，选择只保存在当前浏览器里。
+## 反馈和组织政策如何改变答案
 
-## Privacy Portal：两种方式二选一
+**个人账号：主动反馈是例外。** 帮助中心写得很清楚——即使你已经退出训练，「if you submit feedback on a response—for example, by selecting thumbs up or thumbs down—we may use the entire conversation associated with that feedback to improve our models, even if you have opted out of model training.」换句话说，点赞或点踩会让**与那条反馈相关的整段对话**可能被用于改进模型，而不是只涉及你点反馈的那一条回复。
 
-另一种方式是在 OpenAI 的 Privacy Portal 里选 **Do not train on my content**。帮助中心说：「Either option is sufficient for ChatGPT conversations and Codex tasks. You don't need to do both.」也就是说，对 ChatGPT 对话和 Codex 任务来说，两种方式选一种就够了，不用都做。
+**组织账号：默认不训练，例外要另约或 opt in。**
 
-关掉之后，**新的**对话和任务不再用于训练。帮助中心没有说关掉会追溯以前的内容。
+- **Business、Enterprise、Edu** 默认不使用工作区内容训练模型。
+- **Enterprise 和 Edu** 只有在组织另签协议允许时才可能使用提示、回复和文件；**Business** 则需要组织主动接受适用条款 opt in。
+- 对 Enterprise 和 Edu，提交回复反馈不会授权 OpenAI 用相关对话训练——除非组织已另签允许的协议；对 Business，除非组织已 opt in，否则反馈同样不会授权。管理员可以在 Admin Console 的 Workspace settings > Allow response feedback 里开关回复反馈。
+- **API**：默认 API 的输入输出不用于训练基础模型；另有一项独立用途——对部分未启用修改留存、也不由销售团队管理的 API 客户，OpenAI 可能用 API 内容训练安全分类器并做安全评估，这类用途不需要 opt in。API 组织所有者可以开启数据共享，之后成员可以选择分享反馈和当前的 API Playground 对话。
 
-## Codex 的 Include environments 要单独设置
+## Daybreak Blue 为什么单列
 
-这是最容易漏掉的一项。两篇帮助文章都写了：
+Daybreak Blue 属于 Trusted Access 项目，面向更敏感的工作，所以在训练设置上**单独列了一条**，而不是沿用个人账号的 Improve the model for everyone：
 
-> Codex has a separate Include environments setting in Codex settings that controls whether additional context from your Codex environments can be used to train OpenAI models. Changing your ChatGPT setting or opting out through the Privacy Portal does not change that setting.
+- **它有自己的模型改进设置，默认开启**；关闭后可以退出「用你的 Daybreak Blue 互动改进模型」。
+- 这个配置在 Data controls 里，**按账号级别生效**，不按每个应用的安装分别设置。
+- 你的 Improve the model for everyone 设置，在不处于 Daybreak Blue 会话时仍适用于其他活动。
+- **安全分类器例外**：为了让高级防御能力保持可用，OpenAI 需要识别滥用同时尽量减少对正当安全工作的误拒。因此，**被安全分类器标记的互动，即使在该设置关闭时，也可能被用于改进系统级与模型级的防护措施**。
 
-意思是：Codex 设置里有一个单独的 **Include environments**，控制 Codex 环境里的额外上下文（另一篇的说法是「完整环境」）能不能用于训练。改 ChatGPT 的设置、走 Privacy Portal，**都不会改到它**。
-
-所以关完 Improve the model for everyone 之后，还要去 Codex 设置里找到 Include environments，确认它是关的。帮助中心只写了「在 Codex 设置里」，没给逐级菜单路径；界面改版时，以你看到的设置页为准。
-
-## 例外：点赞点踩、Daybreak 会话
-
-**点赞或点踩。** 个人账号（Free、Plus、Pro）即使已经关闭训练，只要你对某条回复点了赞或踩，**这条反馈对应的整段对话**都可能被用于训练。不想让某个 Codex 任务进入训练，就别在里面点反馈。
-
-CLI 里的 `/feedback` 是另一回事：按官方命令文档，它把日志或诊断信息发给 Codex 维护者，用来排查问题，发送前会提示你选要附带什么。
-
-**Daybreak 等 Trusted Access 会话。** 帮助中心写明：在个人账号上的 Daybreak 会话里，即使关了 Improve the model for everyone，OpenAI 也可能用这些交互内容改进模型，目的是加强防范网络滥用的安全措施。出了 Trusted Access 会话，你的开关照常生效。Daybreak 怎么申请和开启，见 [Codex Daybreak Blue](./10-Codex-Daybreak-Blue申请开启与排障.md)。
-
-## 不会用于训练的情况
-
-- **临时对话**：保持临时状态时，不进历史、不更新记忆、不用于改进模型，出于安全原因最多保留 30 天。你把它保存下来，它就变成普通对话，按账号设置处理。
-- **ChatGPT Business、Enterprise、Edu、ChatGPT for Healthcare 工作区**：默认不用于训练。帮助中心还写明，这些工作区里的点赞点踩也不会让对应对话进入训练，除非组织另外签了允许训练的协议。管理员可以在 Admin Console 的 Workspace settings > Allow response feedback 里开关反馈。
-- **API**：通过 API Platform 提交的输入和输出默认不用于训练。API 组织所有者可以开启数据共享，开了以后成员才能选择分享反馈和当前的 Playground 对话。用 API Key 登录 Codex 的情况，按 API 规则处理。
-
-## 开关被改回去了？HN 报告和自查方法
-
-官方没有确认会改回去，但检查一次花不了多少时间：
-
-1. 每隔一段时间，或者账号套餐变动、换设备登录之后，去 **Settings → Data controls** 看一眼 Improve the model for everyone。
-2. 同时打开 Codex 设置，看 **Include environments**。
-3. 同一个账号有多个工作区（比如个人和公司）的，要分别看。默认值和管理权限按工作区区分。
-4. 怀疑设置被改动过，可以在 Privacy Portal 再提交一次 Do not train on my content，作为第二道保险。帮助中心说两种方式都有效。
-
-## 更严的做法：Advanced Account Security
-
-个人账号还可以开启 [Advanced Account Security](https://help.openai.com/en/articles/20001221-advanced-account-security)。帮助中心写明：开启期间，对话不用于训练 OpenAI 模型。
-
-代价不小：
-
-- 至少要准备两种安全登录方式（通行密钥或 FIDO 安全密钥），其中一种能跨设备用。
-- 密码登录、邮件和短信验证码、邮件找回账号都会被关闭。
-- 设置完成后，所有设备都会退出登录，要用通行密钥或安全密钥重新登录。
-- 登录方式和恢复密钥全丢了，可能永久进不了账号，OpenAI 支持也没法帮你恢复。
-
-[OpenAI 的发布文章](https://openai.com/index/advanced-account-security/)（2026-04-30）说明，保护范围包括用同一个登录使用的 Codex。文章还写到，从 2026-06-01 起，Trusted Access for Cyber 的个人成员必须开启它。Daybreak 会话那条例外和这里的「不用于训练」同时出现时以哪条为准，两篇文档都没有说明，本文不做推断。
-
-它在 **Settings → Security → Advanced Account Security** 里开启。企业管理的账号用不了。
+Daybreak Blue 的申请、开关与排障另见 [Codex Daybreak Blue 怎么用](./10-Codex-Daybreak-Blue申请开启与排障.md)。
 
 ## 常见问题
 
-**关掉以后，以前的 Codex 任务会被删掉吗？** 不会。关训练不会删除或隐藏已保存的对话。要删内容，单独删对话或删账号。
+**关了 Improve the model for everyone，Codex 还要另外关 Include environments 吗？** 现行官方文档没有这项要求。帮助中心写明个人 ChatGPT 账号的 ChatGPT model-training preference 适用于 Codex 对话；关掉 Improve the model for everyone，或在 Privacy Portal 选 Do not train on my content，两者选一就够。旧版文章要求另关 Include environments，本版已删去；这也不等于断言该设置项已从界面消失。
 
-**我在 CLI 里用 ChatGPT 账号登录，设置在哪里改？** 训练相关的开关都在账号层面，不在 `config.toml` 里。到网页版或桌面端的 Settings 里改，Codex 的 Include environments 在 Codex 设置里改。
+**退出训练会把以前的对话删掉吗？** 不会。帮助中心明确说关掉 Improve the model for everyone 不会删除或隐藏已保存的对话；要删内容得单独删对话或删账号。退出只针对新的对话与任务，文档也没有承诺追溯删除此前的内容。
 
-**Business 工作区里，我还要关 Include environments 吗？** 帮助中心说 Business 工作区的内容默认不用于训练，Include environments 在这种工作区里怎么显示，文档没有说。以管理员的策略为准，拿不准就问管理员。
+**我已经退出了训练，主动给回复点赞还算不算是例外？** 算。对个人计划，即使已退出训练，主动提交反馈（如赞或踩）仍可能让与那条反馈相关的整段对话被用于改进模型。
 
-**这和 Codex 的沙箱权限有关系吗？** 没有。沙箱和审批决定 Codex 能在你电脑上做什么，见 [权限沙箱与审批](../02-核心概念与任务方法/06-权限沙箱与审批-什么时候放行什么时候收紧.md)。训练开关决定内容会不会被拿去改进模型。两件事要分开管。
+**公司账号也是同一个规则吗？** 不是。Business、Enterprise、Edu 默认不使用工作区内容训练；Enterprise/Edu 要组织另签协议，Business 要组织主动 opt in 才行，主动反馈本身不会授权训练。
+
+**Daybreak Blue 的对话有什么不同？** Daybreak Blue 有单独的模型改进设置，默认开启，可以关闭，按账号级生效；它关闭后，被安全分类器标记的互动仍可能用于改进系统级与模型级防护。
 
 ## 下一步
 
-本地这边的风险，比如第三方程序改了你的 Codex 配置，见 [Codex 插件和 Hook 自查](./22-Codex插件与Hook自查-第三方应用自动安装与信任记录.md)。
+- 想了解 Daybreak Blue 的申请、Trusted Access 与开关，读 [Codex Daybreak Blue 怎么用](./10-Codex-Daybreak-Blue申请开启与排障.md)。
+- 想分清「本地会话日志的读取权限」和「对话是否外发、是否用于训练」，读 [Codex 本地会话日志谁能读？](./37-Codex本地会话日志权限-Unix新建文件与旧记录核对.md)。
+- 想对照一份第三方桌面端报告与官方统计、训练文档的边界，读 [Codex 桌面端 Git diff 公开报告与隐私政策有什么区别？](./39-Codex桌面端Git差异报告-遥测与训练偏好的边界.md)。
 
 ## 参考资料
 
-- [Data controls in ChatGPT](https://help.openai.com/en/articles/7730893)
-- [How your data is used to improve model performance](https://help.openai.com/en/articles/5722486)
-- [Advanced Account Security（帮助中心）](https://help.openai.com/en/articles/20001221-advanced-account-security)
-- [Advanced Account Security（OpenAI 发布文章）](https://openai.com/index/advanced-account-security/)
-- [Hacker News：OpenAI seems to be silently re-enabling model training on Codex chats](https://news.ycombinator.com/item?id=50352757)
+- [Data controls in ChatGPT](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt)（OpenAI 帮助中心）
+- [How your data is used to improve model performance](https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance)（OpenAI 帮助中心）
+- [Using Codex with your ChatGPT plan](https://help.openai.com/en/articles/11369540-using-codex-with-your-chatgpt-plan)（OpenAI 帮助中心）
