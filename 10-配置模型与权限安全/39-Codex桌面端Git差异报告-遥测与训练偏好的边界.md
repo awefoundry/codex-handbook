@@ -24,7 +24,7 @@ keywords: [Git diff 公开报告, 分析统计, 模型训练, 数据控制]
 related: [config-toml-guide, codex-data-controls-training, codex-unix-session-log-permissions]
 faq:
   - q: "这份第三方报告到底说了什么？"
-    a: "本文只记录它存在：Clark Holton 于 2026-12-31 在 Mooth 博客发表的第三方文章，指向 macOS 上的桌面构建 26.1218.102019。此后 openai/codex 上有用户 jimmykane 于 2026-12-31 08:33 UTC 提交的 issue #71902；Hacker News 上 2026-12-31 15:01 UTC 的投稿链接该博客文章，2027-01-01 07:21 UTC 的投稿链接该 issue。我们不复述其中的技术细节，也不把它当作官方认定或自己的验证结果。"
+    a: "本文只记录它存在：Clark Holton 于 2026-12-31 在 Mooth 博客发表的第三方文章，指向 macOS 上的桌面构建 26.1218.102019。另有 openai/codex 上用户 jimmykane 于 2026-12-31 08:33 UTC 提交的 issue #71902；Hacker News 上 2026-12-31 15:01 UTC 的投稿链接该博客文章，2027-01-01 07:21 UTC 的投稿链接该 issue。我们不复述其中的技术细节，也不把它当作官方认定或自己的验证结果。"
   - q: "关了 analytics，对话就不会用于训练了吗？"
     a: "不是一回事。analytics.enabled 说的是客户端内置统计或指标导出是否启用；训练与否看 ChatGPT 的模型训练偏好。两者不能互相替代。"
   - q: "analytics.enabled 设为 false，是不是所有导出都停了？"
@@ -37,7 +37,7 @@ faq:
 
 > 核对依据：Clark Holton 于 2026-12-31 在 Mooth 博客发表的第三方文章 [ChatGPT Desktop uploads local code with training and analytics off](https://mooth.ai/blog/chatgpt-desktop-privacy-switch-bypass)，openai/codex 的用户 [issue #71902](https://github.com/openai/codex/issues/71902)（jimmykane 于 2026-12-31 08:33 UTC 提交），Hacker News 的 [51133672](https://news.ycombinator.com/item?id=51133672)（2026-12-31 15:01 UTC，链接该博客文章）与 [51143884](https://news.ycombinator.com/item?id=51143884)（2027-01-01 07:21 UTC，链接该 issue）；官方侧对照 ChatGPT Learn [Configuration Reference](https://learn.chatgpt.com/docs/config-file/config-reference) 的 `analytics.enabled`、`otel.metrics_exporter`，[Advanced Configuration](https://learn.chatgpt.com/docs/config-file/config-advanced) 的 Metrics 一节，以及 Help Center 的 [How your data is used to improve model performance](https://help.openai.com/en/articles/5722486-how-your-data-is-used-to-improve-model-performance) 和 [Data controls in ChatGPT](https://help.openai.com/en/articles/7730893-data-controls-in-chatgpt)。第三方报告只记其存在，本文没有复现，也没有登录账号或查看设置页。
 
-2026-12-31，Clark Holton 在 Mooth 博客发表的一篇文章把 macOS 上 ChatGPT 桌面端的 Codex 构建 26.1218.102019 带进了公开讨论；随后 openai/codex 仓库里出现了用户提交的 issue，Hacker News 上也先后出现两条投稿，分别链接这篇博客文章和那条 issue。一边是社区里的观察，另一边是 OpenAI 现行的统计配置说明与训练偏好文档——它们说的其实不是同一件事。
+2026-12-31，Clark Holton 在 Mooth 博客发表的一篇文章把 macOS 上 ChatGPT 桌面端的 Codex 构建 26.1218.102019 带进了公开讨论；同日另有用户在 openai/codex 仓库提交了 issue，Hacker News 上也先后出现两条投稿，分别链接这篇博客文章和那条 issue。一边是社区里的观察，另一边是 OpenAI 现行的统计配置说明与训练偏好文档——它们说的其实不是同一件事。
 
 ## 公开报告是谁的说法
 
@@ -74,7 +74,7 @@ faq:
 
 就截至 2027-01-02 能读到的公开文字：
 
-- **不能据此证明实际训练。** 报告不涉及训练；能不能用于训练，看的是上面那套账号偏好与组织政策。两者不在同一层。
+- **不能据此证明实际训练。** 报告提到训练偏好不等同于证明实际训练；能不能用于训练，看的是上面那套账号偏好与组织政策。两者不在同一层。
 - **不能把报告外推到整个桌面端，或所有平台、所有版本。** 它指向 macOS 上的具体构建 26.1218.102019；本文也没有把它当成对 Codex CLI、IDE 扩展或其他版本的描述。
 - **不能推断「已修复」或「仍未修复」。** 我们核对的官方文档里没有对应的修复说明；没有修复记录就不写修复结论，也不写「仍然存在」的断言。
 - **不能凭 `analytics.enabled` 一个字段断言所有外发已停止。** 配置参考自己就写着显式 OTLP 导出器不受它控制，指标采集也与 OTel 日志/追踪导出相互独立。
@@ -85,7 +85,7 @@ faq:
 
 ## 常见问题
 
-**这份第三方报告到底说了什么？** 本文只记录它存在：Clark Holton 于 2026-12-31 在 Mooth 博客发表的第三方文章，指向 macOS 上的桌面构建 26.1218.102019。此后 openai/codex 上有用户 jimmykane 于 2026-12-31 08:33 UTC 提交的 issue #71902；Hacker News 上 2026-12-31 15:01 UTC 的投稿链接该博客文章，2027-01-01 07:21 UTC 的投稿链接该 issue。我们不复述其中的技术细节，也不把它当作官方认定或自己的验证结果。
+**这份第三方报告到底说了什么？** 本文只记录它存在：Clark Holton 于 2026-12-31 在 Mooth 博客发表的第三方文章，指向 macOS 上的桌面构建 26.1218.102019。另有 openai/codex 上用户 jimmykane 于 2026-12-31 08:33 UTC 提交的 issue #71902；Hacker News 上 2026-12-31 15:01 UTC 的投稿链接该博客文章，2027-01-01 07:21 UTC 的投稿链接该 issue。我们不复述其中的技术细节，也不把它当作官方认定或自己的验证结果。
 
 **关了 analytics，对话就不会用于训练了吗？** 不是一回事。`analytics.enabled` 说的是客户端内置统计或指标导出是否启用；训练与否看 ChatGPT 的模型训练偏好。两者不能互相替代。
 

@@ -2,7 +2,7 @@
 id: codex-personal-analytics-scope
 title: "Codex 的 Personal Analytics 插件能看到同事的用量吗？个人记录与团队汇总的边界"
 seo_title: "Codex Personal Analytics 能看到同事的用量吗：个人记录与团队汇总的边界"
-description: "Personal Analytics 是 ChatGPT 桌面端的可选插件。本文按 OpenAI 帮助中心说明：合资格的 Enterprise 和 Edu 工作区由所有者或管理员先启用安装资格；连接只读，范围限于已登录身份与当前活动账号，不能选择其他用户或工作区；工作区汇总固定回看 30 天，要求当前工作区及每个返回分类各至少有 5 名活跃 Codex 用户；Top chats 按本机可用会话的生命周期用量排名，不等于 7d/30d 图表，也不是账单。"
+description: "Personal Analytics 是 ChatGPT 桌面端的可选插件。本文按 OpenAI 帮助中心说明：合资格的 Enterprise 和 Edu 工作区由所有者或管理员先启用安装资格；连接只读，范围限于已登录身份与当前活动账号，不能选择其他用户或工作区；工作区汇总固定回看 30 天，要求当前工作区及每个返回分类各至少有 5 名活跃 Codex 用户；桌面端 Usage 面板的 Top chats（如可见）按本机可用会话的生命周期用量排名，不等于 7d/30d 图表，也不是账单。"
 lede: "Personal Analytics 让你看自己的 Work 与 Codex 活动，以及人数达标后的工作区聚合趋势。它不能查看同事的个人用量；满五人是看到分类汇总的最低门槛，30 天汇总、Top chats 和账单也各按不同口径计算。"
 url: /guides/codex-personal-analytics-scope
 status: published
@@ -83,7 +83,7 @@ faq:
 | 入口与视图 | 覆盖范围 | 时间或计量口径 | 是不是账单 |
 | --- | --- | --- | --- |
 | Personal Analytics 插件的工作区汇总 | 工作区聚合的 Work 与 Codex 趋势 | 固定回看 30 天 | 不是 |
-| Personal Analytics 插件的 Top chats | 本机可用的 Work 与 Codex 会话 | 先筛近 30 天内活跃过的会话，排名看会话**生命周期**的 credits 或 spend | 不是 |
+| 桌面端 Settings > Usage 或 Usage & billing 的 Top chats（如可见） | 本机可用的 Work 与 Codex 会话 | 先筛近 30 天内活跃过的会话，排名看会话**生命周期**的 credits 或 spend | 不是 |
 | 桌面端 Settings > Usage 或 Usage & billing 的 Overview | 工作区设置的月度限额：已用、剩余，以及可得时的重置日 | 帮助页称「Monthly limit」，不等于统一账单周期 | 不是 |
 | 桌面端 Settings > Usage 或 Usage & billing 的 Analytics | 该面板支持范围内的用量：7d、30d 图表与 credits 或 spend 历史，可按 product、model、reasoning、speed 分组 | 所选周期内 | 不是 |
 | 工作区账单与发票 | 实际计费 | 以工作区账单和发票为准 | 是 |
@@ -92,7 +92,7 @@ faq:
 
 **30 天汇总与 7d/30d 图表**：Personal Analytics 的工作区汇总是固定回看 30 天；桌面面板 Analytics 标签里的 `7d` 和 `30d` 图表显示的是所选周期内的用量。帮助页还说明，月度用量和会话总计通常约每分钟刷新一次，历史图表更新更慢，最近的活动可能晚些才出现。
 
-**Top chats**：它列的是「这台设备上可用、过去 30 天内活跃过」的 Work 和 Codex 会话；每个会话的排名反映的是它的**生命周期** credits 或 spend，可以包含 30 天之前的历史。所以 30 天只是筛选「最近还活跃过的本机会话」，不是排名的统计窗口；本机不可用的会话不列入，但文档没有说会话必须在这台设备上创建。
+**Top chats**：它出现在桌面端的 `Settings > Usage` 或 `Usage & billing` 面板里（如可见），不是 Personal Analytics 插件的功能，不需要先安装或连接插件。它列的是「这台设备上可用、过去 30 天内活跃过」的 Work 和 Codex 会话；每个会话的排名反映的是它的**生命周期** credits 或 spend，可以包含 30 天之前的历史。所以 30 天只是筛选「最近还活跃过的本机会话」，不是排名的统计窗口；本机不可用的会话不列入，但文档没有说会话必须在这台设备上创建。
 
 **月度限额与重置日**：面板的 Overview 在 `Plan limits` 下显示 `Monthly limit` 的已用、剩余和（可得时的）重置日。它是工作区为这个面板设置的月度限额，不是所有产品共用的一张账单，也不能当成统一账期。
 
